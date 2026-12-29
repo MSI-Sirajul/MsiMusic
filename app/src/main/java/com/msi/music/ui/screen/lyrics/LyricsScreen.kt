@@ -58,6 +58,7 @@ import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
+import coil3.request.allowHardware
 import coil3.toBitmap
 import com.msi.music.R
 import com.msi.music.core.model.LibraryMargin
@@ -179,6 +180,7 @@ fun LyricsScreen(
                 val result = SingletonImageLoader.get(context).execute(
                     ImageRequest.Builder(context)
                         .data(song)
+                        .allowHardware(false)
                         .build()
                 )
                 gradientColors = if (result is SuccessResult) {

@@ -10,6 +10,7 @@ import coil3.SingletonImageLoader
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
+import coil3.request.allowHardware
 import coil3.toBitmap
 import com.msi.music.coil.model.ArtistImage
 import com.msi.music.data.model.Artist
@@ -58,6 +59,7 @@ class CustomArtistImageManager(private val context: Context) {
             val result = SingletonImageLoader.get(context).execute(
                 ImageRequest.Builder(context)
                     .data(uri)
+                    .allowHardware(false)
                     .memoryCachePolicy(CachePolicy.DISABLED)
                     .size(MAX_BITMAP_SIZE)
                     .build()

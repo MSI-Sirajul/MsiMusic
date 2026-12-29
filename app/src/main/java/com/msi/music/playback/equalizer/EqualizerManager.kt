@@ -38,6 +38,7 @@ import com.msi.music.core.audio.AutoEqParser
 import com.msi.music.core.model.audiodevice.AudioDevice
 import com.msi.music.core.model.audiodevice.AudioDeviceType
 import com.msi.music.core.model.audiodevice.BitPerfectState
+import com.msi.music.core.model.equalizer.AudioPerformancePreset
 import com.msi.music.core.model.equalizer.BalanceState
 import com.msi.music.core.model.equalizer.BassBoostState
 import com.msi.music.core.model.equalizer.CompressorState
@@ -74,6 +75,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNot
@@ -126,6 +128,12 @@ class EqualizerManager(
     val liveSoundSettings: StateFlow<SoundSettings> =
         combine(soundSettings, _liveSoundPreview) { persisted, live -> live ?: persisted }
             .stateIn(eqScope, SharingStarted.Eagerly, SoundSettings.Unspecified)
+
+    private val _sessionAudioFloatOutput = MutableStateFlow<Boolean?>(null)
+    val isRestartRequired: StateFlow<Boolean> =
+        combine(_sessionAudioFloatOutput, soundSettings) { appliedFloat, settings ->
+            appliedFloat != null && settings != SoundSettings.Unspecified && appliedFloat != settings.audioFloatOutput
+        }.stateIn(eqScope, SharingStarted.Eagerly, false)
 
     var eqSession = EqSession(SessionType.Internal, NO_SESSION_ID, false)
         private set
@@ -636,21 +644,54 @@ class EqualizerManager(
         }
     }
 
+    fun markSessionAudioFloatOutput(enabled: Boolean) {
+        _sessionAudioFloatOutput.value = enabled
+    }
+
     suspend fun setEnableAudioOffload(audioOffload: Boolean) {
         context.eqDataStore.edit { prefs ->
             prefs[Keys.AUDIO_OFFLOAD] = audioOffload
+            if (audioOffload) {
+                prefs[Keys.AUDIO_FLOAT_OUTPUT] = false
+            }
         }
     }
 
     suspend fun setEnableAudioFloatOutput(audioFloatOutput: Boolean) {
         context.eqDataStore.edit { prefs ->
             prefs[Keys.AUDIO_FLOAT_OUTPUT] = audioFloatOutput
+            if (audioFloatOutput) {
+                prefs[Keys.AUDIO_OFFLOAD] = false
+            }
         }
     }
 
     suspend fun setEnableSkipSilence(skipSilence: Boolean) {
         context.eqDataStore.edit { prefs ->
             prefs[Keys.SKIP_SILENCE] = skipSilence
+        }
+    }
+
+    suspend fun applyAudioPerformancePreset(preset: AudioPerformancePreset) {
+        context.eqDataStore.edit { prefs ->
+            when (preset) {
+                AudioPerformancePreset.Battery -> {
+                    prefs[Keys.AUDIO_OFFLOAD] = true
+                    prefs[Keys.AUDIO_FLOAT_OUTPUT] = false
+                    prefs[Keys.SKIP_SILENCE] = false
+                }
+
+                AudioPerformancePreset.Balanced -> {
+                    prefs[Keys.AUDIO_OFFLOAD] = false
+                    prefs[Keys.AUDIO_FLOAT_OUTPUT] = false
+                }
+
+                AudioPerformancePreset.Audiophile -> {
+                    prefs[Keys.AUDIO_OFFLOAD] = false
+                    prefs[Keys.AUDIO_FLOAT_OUTPUT] = true
+                    prefs[Keys.SKIP_SILENCE] = false
+                }
+            }
         }
     }
 

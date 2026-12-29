@@ -21,6 +21,7 @@ import android.annotation.SuppressLint
 import android.content.ClipDescription
 import android.content.ContentResolver
 import android.content.Context
+import android.content.SharedPreferences
 import android.database.Cursor
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -31,6 +32,8 @@ import android.provider.MediaStore.Audio.AudioColumns
 import android.provider.OpenableColumns
 import android.util.Log
 import androidx.media3.common.MediaItem
+import com.msi.music.core.MediaEventBus
+import com.msi.music.core.model.MediaEvent
 import com.msi.music.core.sort.SongSortMode
 import com.msi.music.data.local.MediaQueryDispatcher
 import com.msi.music.data.local.room.InclExclDao
@@ -46,8 +49,18 @@ import com.msi.music.extensions.utilities.getStringSafe
 import com.msi.music.extensions.utilities.mapIfValid
 import com.msi.music.extensions.utilities.takeOrDefault
 import com.msi.music.playback.resolvedFromFile
+import com.msi.music.util.BLACKLIST_ENABLED
+import com.msi.music.util.IGNORE_ARTICLES_WHEN_SORTING
+import com.msi.music.util.MINIMUM_SONG_DURATION
 import com.msi.music.util.Preferences
+import com.msi.music.util.WHITELIST_ENABLED
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import okhttp3.internal.toLongOrDefault
+import java.util.concurrent.atomic.AtomicLong
 
 interface SongRepository {
     fun song(songId: Long): Song
@@ -61,15 +74,47 @@ interface SongRepository {
     suspend fun songByMediaItem(mediaItem: MediaItem?, ignoreLibrarySettings: Boolean): Song
     fun songByFilePath(filePath: String, ignoreLibrarySettings: Boolean = false): Song
     suspend fun initializeBlacklist()
+    fun invalidateCache()
 }
 
 @SuppressLint("InlinedApi")
 class RealSongRepository(
     private val context: Context,
-    private val inclExclDao: InclExclDao
+    private val inclExclDao: InclExclDao,
+    preferences: SharedPreferences,
+    mediaEventBus: MediaEventBus
 ) : SongRepository {
 
     private val nonIndexedFiles = mutableMapOf<String, UnindexedSong>()
+
+    private val cacheScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val cacheLock = Any()
+    private val cacheVersion = AtomicLong(0L)
+
+    @Volatile
+    private var cachedAllSongs: List<Song>? = null
+
+    private val preferenceChangeListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key in CACHE_INVALIDATION_PREF_KEYS) {
+            invalidateCache()
+        }
+    }
+
+    init {
+        preferences.registerOnSharedPreferenceChangeListener(preferenceChangeListener)
+        mediaEventBus.eventFlow
+            .onEach { event ->
+                if (event == MediaEvent.MediaContentChanged) {
+                    invalidateCache()
+                }
+            }
+            .launchIn(cacheScope)
+    }
+
+    override fun invalidateCache() {
+        cacheVersion.incrementAndGet()
+        cachedAllSongs = null
+    }
 
     override fun song(songId: Long): Song {
         return resolveSongById(songId, false)
@@ -80,8 +125,18 @@ class RealSongRepository(
     }
 
     override fun songs(): List<Song> {
-        val songs = songs(makeSongCursor(null, null))
-        return with(SongSortMode.AllSongs) { songs.sorted() }
+        cachedAllSongs?.let { return it }
+        synchronized(cacheLock) {
+            cachedAllSongs?.let { return it }
+            val version = cacheVersion.get()
+            val cursor = makeSongCursor(null, null) ?: return emptyList()
+            val songs = songs(cursor)
+            val sorted = with(SongSortMode.AllSongs) { songs.sorted() }
+            if (cacheVersion.get() == version) {
+                cachedAllSongs = sorted
+            }
+            return sorted
+        }
     }
 
     override fun songs(songIds: List<Long>): List<Song> {
@@ -257,6 +312,7 @@ class RealSongRepository(
         for (path in excludedPaths) {
             inclExclDao.insertPath(InclExclEntity(path.getCanonicalPathSafe(), InclExclDao.BLACKLIST))
         }
+        invalidateCache()
     }
 
     private fun resolveSongById(songId: Long, resolvedFromFile: Boolean): Song {
@@ -442,6 +498,15 @@ class RealSongRepository(
 
     companion object {
         private val TAG = RealSongRepository::class.java.simpleName
+
+        private val CACHE_INVALIDATION_PREF_KEYS = setOf(
+            MINIMUM_SONG_DURATION,
+            WHITELIST_ENABLED,
+            BLACKLIST_ENABLED,
+            IGNORE_ARTICLES_WHEN_SORTING,
+            "song_sort_order",
+            "song_descending"
+        )
 
         const val BASE_SELECTION = "${AudioColumns.TITLE} != '' AND ${AudioColumns.IS_MUSIC} = 1"
         const val SEARCH_SELECTION = "(${AudioColumns.TITLE} LIKE ? OR ${AudioColumns.ARTIST} LIKE ? OR ${AudioColumns.ALBUM} LIKE ?)"

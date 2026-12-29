@@ -26,6 +26,7 @@ import android.view.ViewGroup
 import coil3.SingletonImageLoader
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
+import coil3.request.allowHardware
 import coil3.toBitmap
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.msi.music.R
@@ -125,6 +126,7 @@ class ArtistTagEditorActivity : AbsTagEditorActivity() {
                 .enqueue(
                     ImageRequest.Builder(this)
                         .data(artist)
+                        .allowHardware(false)
                         .memoryCachePolicy(CachePolicy.DISABLED)
                         .listener(
                             onError = { _, _ ->

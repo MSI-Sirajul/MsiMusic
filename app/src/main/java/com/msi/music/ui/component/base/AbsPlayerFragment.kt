@@ -44,6 +44,7 @@ import androidx.navigation.findNavController
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.navOptions
 import coil3.load
+import coil3.request.allowHardware
 import coil3.request.crossfade
 import coil3.request.transformations
 import coil3.size.Precision
@@ -391,6 +392,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                 it.isVisible = true
                 it.load(song) {
                     size(256)
+                    allowHardware(false)
                     precision(Precision.INEXACT)
                     scale(Scale.FILL)
                     memoryCacheKey("nowplaying:song:${song.id}")

@@ -22,6 +22,7 @@ import coil3.SingletonImageLoader
 import coil3.dispose
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
+import coil3.request.allowHardware
 import coil3.request.crossfade
 import coil3.target.Target
 import coil3.toBitmap
@@ -145,6 +146,7 @@ abstract class AbsTagEditorActivity : AbsBaseActivity(),
         SingletonImageLoader.get(this).enqueue(
             ImageRequest.Builder(this)
                 .data(url)
+                .allowHardware(false)
                 .crossfade(false)
                 .target(imageViewTarget)
                 .build()
@@ -155,6 +157,7 @@ abstract class AbsTagEditorActivity : AbsBaseActivity(),
         SingletonImageLoader.get(this).enqueue(
             ImageRequest.Builder(this)
                 .data(selectedFileUri)
+                .allowHardware(false)
                 .crossfade(false)
                 .memoryCachePolicy(CachePolicy.READ_ONLY)
                 .target(imageViewTarget)

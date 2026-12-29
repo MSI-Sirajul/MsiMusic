@@ -512,6 +512,15 @@
     <string name="enable_audio_float_output_description">Enables 32-bit floating-point output for maximum fidelity. App restart required.</string>
     <string name="skip_silence_title">Skip Silence</string>
     <string name="skip_silence_description">Automatically detects and omits silent sections. Ideal for podcasts and voice recordings.</string>
+    <string name="audio_performance_preset_title">Audio performance mode</string>
+    <string name="audio_preset_battery">Battery</string>
+    <string name="audio_preset_battery_description">Hardware offload lowers CPU usage to save battery. Equalizer and audio effects are paused.</string>
+    <string name="audio_preset_balanced">Balanced</string>
+    <string name="audio_preset_balanced_description">Standard pipeline with equalizer, ReplayGain, balance, and audio effects enabled.</string>
+    <string name="audio_preset_audiophile">Audiophile</string>
+    <string name="audio_preset_audiophile_description">32-bit floating-point output for maximum fidelity without silence skipping or effects processing.</string>
+    <string name="audio_restart_required_message">App restart required for 32-bit float audio output change.</string>
+    <string name="action_restart_app">Restart</string>
 
     <!-- Lyrics viewer -->
     <string name="action_show_lyrics">Show lyrics</string>

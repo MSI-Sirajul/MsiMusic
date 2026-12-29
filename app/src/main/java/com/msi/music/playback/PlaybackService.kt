@@ -141,6 +141,7 @@ class PlaybackService :
     private val libraryProvider = LibraryProvider(repository)
     private val songPlayCountHelper = SongPlayCountHelper()
     private val mediaStoreObserver = MediaStoreObserver(uiHandler) {
+        repository.invalidateSongCache()
         WidgetDataSource.invalidate()
         dispatchPlayQueue(player)
         mediaSession?.broadcastCustomCommand(
@@ -271,11 +272,14 @@ class PlaybackService :
                         .build(), handleAudioFocus
                 )
                 .setRenderersFactory(
-                    MSiMusicRenderersFactory(this, balanceProcessor, replayGainProcessor)
-                        .setEnableAudioFloatOutput(equalizerManager.soundSettings.value.audioFloatOutput)
-                        .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
-                        .setMediaCodecSelector(AlacWorkaroundCodecSelector())
-                        .setEnableDecoderFallback(true)
+                    equalizerManager.soundSettings.value.audioFloatOutput.let { audioFloatOutput ->
+                        equalizerManager.markSessionAudioFloatOutput(audioFloatOutput)
+                        MSiMusicRenderersFactory(this, balanceProcessor, replayGainProcessor)
+                            .setEnableAudioFloatOutput(audioFloatOutput)
+                            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+                            .setMediaCodecSelector(AlacWorkaroundCodecSelector())
+                            .setEnableDecoderFallback(true)
+                    }
                 )
                 .setMediaSourceFactory(
                     DefaultMediaSourceFactory(

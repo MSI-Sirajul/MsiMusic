@@ -91,20 +91,10 @@ android {
         }
     }
     namespace = "com.msi.music"
-    ndkVersion = "30.0.16248370"
 
     defaultConfig {
         minSdk = 26
         targetSdk = 36
-
-        ndk {
-            abiFilters.addAll(listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86"))
-        }
-        externalNativeBuild {
-            cmake {
-                arguments += listOf("-DANDROID_STL=c++_static")
-            }
-        }
 
         applicationId = namespace
         versionCode = 2450300
@@ -117,6 +107,13 @@ android {
     }
 
     val signingProperties = getProperties("keystore.properties")
+
+    val debugConfig = signingConfigs.create("debugConfig") {
+        storeFile = file("${rootDir}/debug.keystore")
+        storePassword = "android"
+        keyAlias = "androiddebugkey"
+        keyPassword = "android"
+    }
 
     val releaseSigning = if (System.getenv("KEYSTORE_FILE") != null) {
         signingConfigs.create("release") {
@@ -141,26 +138,9 @@ android {
             storeFile = file(signingProperties.property("storeFile"))
         }
     } else {
-        signingConfigs.getByName("debug").also {
-            it.enableV1Signing = true
-            it.enableV2Signing = true
-            it.enableV3Signing = true
-            it.enableV4Signing = true
-            if (it.storeFile == null) {
-                it.storeFile = File(System.getProperty("user.home"), ".android/debug.keystore")
-            }
-            if (it.storePassword == null) it.storePassword = "android"
-            if (it.keyAlias == null) it.keyAlias = "androiddebugkey"
-            if (it.keyPassword == null) it.keyPassword = "android"
-        }
+        debugConfig
     }
     configuredReleaseCertSha256 = signingCertificateSha256(releaseSigning)
-    externalNativeBuild {
-        cmake {
-            path = file("src/main/cpp/CMakeLists.txt")
-            version = "4.1.2"
-        }
-    }
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -173,6 +153,7 @@ android {
             versionNameSuffix = "_release"
         }
         debug {
+            signingConfig = debugConfig
             applicationIdSuffix = ".debug"
             versionNameSuffix = "_debug"
         }
@@ -188,22 +169,7 @@ android {
     }
     splits {
         abi {
-            // Detect app bundle and conditionally disable split abis
-            // This is needed due to a "Sequence contains more than one matching element" error
-            // present since AGP 8.9.0, for more info see:
-            // https://issuetracker.google.com/issues/402800800
-
-            // AppBundle tasks usually contain "bundle" in their name
-            //noinspection WrongGradleMethod
-            val isCI = System.getenv("RELEASE_TYPE") == "CI"
-            val isBuildingBundle = gradle.startParameter.taskNames.any { it.lowercase().contains("bundle") }
-
-            // Disable split abis when building app bundle
-            isEnable = !isCI && !isBuildingBundle
-
-            reset()
-            include("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
-            isUniversalApk = true
+            isEnable = false
         }
     }
     packaging {
@@ -256,10 +222,10 @@ androidComponents {
             variant.buildConfigFields?.put(key.toString(), BuildConfigField("String", "\"$value\"", null))
         }
 
-        val localProperties = getProperties("local.properties")
-        val lastFmKey = localProperties?.getProperty("LASTFM_API_KEY")
+        val envProperties = getProperties(".env")
+        val lastFmKey = envProperties?.getProperty("LASTFM_API_KEY")
             ?: System.getenv("LASTFM_API_KEY") ?: ""
-        val lastFmSecret = localProperties?.getProperty("LASTFM_SECRET")
+        val lastFmSecret = envProperties?.getProperty("LASTFM_SECRET")
             ?: System.getenv("LASTFM_SECRET") ?: ""
 
         variant.buildConfigFields?.putAll(
@@ -273,12 +239,6 @@ androidComponents {
             variant.makeResValueKey("bool", "enable_lastfm_integration"),
             ResValue(lastFmKey.isNotEmpty().toString(), "Enable LastFM integration")
         )
-
-        variant.outputs.forEach { output ->
-            val filter = output.filters.joinToString("-") { it.identifier }
-            val abi = filter.ifEmpty { "universal" }
-            output.outputFileName = "MSiMusic-${output.versionName.get()}-$abi.apk"
-        }
     }
 }
 
@@ -356,21 +316,22 @@ dependencies {
 }
 
 fun signingCertificateSha256(signingConfig: ApkSigningConfig): String {
-    val storeFile = signingConfig.storeFile
-        ?: error("Signing store file is not configured")
-    val storePassword = signingConfig.storePassword
-        ?: error("Signing store password is not configured")
-    val keyAlias = signingConfig.keyAlias
-        ?: error("Signing key alias is not configured")
-    val keyStore = KeyStore.getInstance(KeyStore.getDefaultType())
-    storeFile.inputStream().use { input ->
-        keyStore.load(input, storePassword.toCharArray())
+    val storeFile = signingConfig.storeFile ?: return ""
+    if (!storeFile.exists()) return ""
+    val storePassword = signingConfig.storePassword ?: return ""
+    val keyAlias = signingConfig.keyAlias ?: return ""
+    return try {
+        val keyStore = KeyStore.getInstance(KeyStore.getDefaultType())
+        storeFile.inputStream().use { input ->
+            keyStore.load(input, storePassword.toCharArray())
+        }
+        val certificate = keyStore.getCertificate(keyAlias) ?: return ""
+        MessageDigest.getInstance("SHA-256")
+            .digest(certificate.encoded)
+            .joinToString(separator = "") { String.format(Locale.US, "%02x", it) }
+    } catch (_: Exception) {
+        ""
     }
-    val certificate = keyStore.getCertificate(keyAlias)
-        ?: error("No certificate found for alias '$keyAlias' in ${storeFile.name}")
-    return MessageDigest.getInstance("SHA-256")
-        .digest(certificate.encoded)
-        .joinToString(separator = "") { String.format(Locale.US, "%02x", it) }
 }
 
 fun getProperties(fileName: String): Properties? {

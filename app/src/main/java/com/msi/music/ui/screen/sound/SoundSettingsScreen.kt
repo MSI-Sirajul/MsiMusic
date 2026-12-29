@@ -1,5 +1,7 @@
 package com.msi.music.ui.screen.sound
 
+import android.app.Activity
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,6 +24,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,9 +32,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -48,6 +54,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -57,9 +64,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.msi.music.App
 import com.msi.music.R
 import com.msi.music.core.model.audiodevice.AudioDevice
 import com.msi.music.core.model.audiodevice.BitPerfectState
+import com.msi.music.core.model.equalizer.AudioPerformancePreset
 import com.msi.music.extensions.hasR
 import com.msi.music.ui.component.compose.BottomSheetDialogSurface
 import com.msi.music.ui.component.compose.IconifiedSliderTrack
@@ -82,6 +91,7 @@ fun SoundSettingsSheet(
     val bitPerfectState by viewModel.bitPerfectState.collectAsStateWithLifecycle()
 
     val soundSettings by viewModel.soundSettings.collectAsStateWithLifecycle()
+    val isRestartRequired by viewModel.isAudioRestartRequired.collectAsStateWithLifecycle()
 
     val volume = soundSettings.volume
     val bitPerfect = soundSettings.bitPerfect
@@ -91,6 +101,9 @@ fun SoundSettingsSheet(
     val balance = soundSettings.balance
     val tempo = soundSettings.tempo
 
+    val activePreset by remember(soundSettings) {
+        derivedStateOf { AudioPerformancePreset.fromSoundSettings(soundSettings) }
+    }
     val isBitPerfectActuallyActive by remember {
         derivedStateOf { bitPerfect && bitPerfectState.isActive }
     }
@@ -130,6 +143,21 @@ fun SoundSettingsSheet(
                     outputDevice = outputDevice,
                     bitPerfectState = bitPerfectState,
                     onClick = { viewModel.showOutputDeviceSelector(context) }
+                )
+            }
+
+            item {
+                AudioPerformancePresetCard(
+                    activePreset = activePreset,
+                    enabled = bitPerfect.not(),
+                    isRestartRequired = isRestartRequired,
+                    onSelectPreset = { preset ->
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
+                        viewModel.applyAudioPerformancePreset(preset)
+                    },
+                    onRestartClick = {
+                        (context as? Activity)?.let { App.restart(it) }
+                    }
                 )
             }
 
@@ -503,7 +531,8 @@ fun SoundSettingsSheet(
                             checked = audioOffload,
                             title = stringResource(R.string.enable_audio_offload_title),
                             description = stringResource(R.string.enable_audio_offload_description),
-                            enabled = bitPerfect.not()
+                            enabled = bitPerfect.not(),
+                            modifier = Modifier.testTag("audio_offload_switch")
                         ) { checked ->
                             viewModel.setEnableAudioOffload(checked)
                         }
@@ -511,7 +540,8 @@ fun SoundSettingsSheet(
                         LabeledSwitch(
                             checked = audioFloatOutput,
                             title = stringResource(R.string.enable_audio_float_output_title),
-                            description = stringResource(R.string.enable_audio_float_output_description)
+                            description = stringResource(R.string.enable_audio_float_output_description),
+                            modifier = Modifier.testTag("audio_float_output_switch")
                         ) { checked ->
                             viewModel.setEnableAudioFloatOutput(checked)
                         }
@@ -520,9 +550,142 @@ fun SoundSettingsSheet(
                             checked = skipSilence,
                             enabled = enableAudioEffects,
                             title = stringResource(R.string.skip_silence_title),
-                            description = stringResource(R.string.skip_silence_description)
+                            description = stringResource(R.string.skip_silence_description),
+                            modifier = Modifier.testTag("skip_silence_switch")
                         ) { checked ->
                             viewModel.setEnableSkipSilences(checked)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AudioPerformancePresetCard(
+    activePreset: AudioPerformancePreset?,
+    enabled: Boolean,
+    isRestartRequired: Boolean,
+    onSelectPreset: (AudioPerformancePreset) -> Unit,
+    onRestartClick: () -> Unit
+) {
+    TitledCard(
+        title = stringResource(R.string.audio_performance_preset_title),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("audio_performance_preset_card")
+    ) { cardContentPadding ->
+        Column(
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(cardContentPadding)
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                AudioPerformancePreset.entries.forEachIndexed { index, preset ->
+                    val isSelected = activePreset == preset
+                    val shape = when (index) {
+                        0 -> ButtonGroupDefaults.connectedLeadingButtonShape
+                        AudioPerformancePreset.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShape
+                        else -> ShapeDefaults.Small
+                    }
+                    if (isSelected) {
+                        FilledTonalButton(
+                            onClick = { onSelectPreset(preset) },
+                            enabled = enabled,
+                            shape = shape,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag(preset.testTag)
+                        ) {
+                            Icon(
+                                painter = painterResource(preset.iconRes),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(preset.titleRes),
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = { onSelectPreset(preset) },
+                            enabled = enabled,
+                            shape = shape,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag(preset.testTag)
+                        ) {
+                            Icon(
+                                painter = painterResource(preset.iconRes),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(preset.titleRes),
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+
+            AnimatedContent(
+                targetState = activePreset,
+                label = "preset_description"
+            ) { preset ->
+                if (preset != null) {
+                    Text(
+                        text = stringResource(preset.descriptionRes),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
+                }
+            }
+
+            AnimatedVisibility(visible = isRestartRequired) {
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.audio_restart_required_message),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(
+                            onClick = onRestartClick,
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("audio_restart_button")
+                        ) {
+                            Text(text = stringResource(R.string.action_restart_app))
                         }
                     }
                 }

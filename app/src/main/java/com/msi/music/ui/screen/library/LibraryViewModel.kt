@@ -256,6 +256,7 @@ class LibraryViewModel(
 
     fun blacklistPath(file: File) = viewModelScope.launch(IO) {
         inclExclDao.insertPath(InclExclEntity(file.getCanonicalPathSafe(), InclExclDao.BLACKLIST))
+        repository.invalidateSongCache()
         forceReload(ReloadType.Folders)
     }
 

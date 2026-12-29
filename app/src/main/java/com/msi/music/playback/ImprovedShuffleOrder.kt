@@ -124,16 +124,44 @@ class ImprovedShuffleOrder private constructor(
     }
 
     override fun cloneAndMove(indexFrom: Int, indexToExclusive: Int, newIndexFrom: Int): ShuffleOrder {
-        if (length == 0 || (indexToExclusive - indexFrom) <= 0)
+        val moveCount = indexToExclusive - indexFrom
+        if (length == 0 || moveCount <= 0 || indexFrom !in shuffled.indices || newIndexFrom !in shuffled.indices) {
             return this
+        }
+        if (moveCount == 1 && indexFrom == newIndexFrom) {
+            return this
+        }
 
-        // TODO could this logic be improved?
-        val newShuffled = shuffled.toMutableList()
-        newShuffled.remove(indexFrom)
-        newShuffled.replaceAll { if (it > indexFrom) it - 1 else it }
-        newShuffled.replaceAll { if (it >= newIndexFrom) it + 1 else it }
-        newShuffled.add(indexInShuffled[newIndexFrom], newIndexFrom)
-        return ImprovedShuffleOrder(newShuffled.toIntArray(), random)
+        val newShuffled = IntArray(shuffled.size)
+        if (moveCount == 1) {
+            val removePos = indexInShuffled[indexFrom]
+            val insertPos = indexInShuffled[newIndexFrom]
+            var writeIdx = 0
+            for (i in shuffled.indices) {
+                if (i == removePos) continue
+                if (writeIdx == insertPos) {
+                    writeIdx++
+                }
+                var value = shuffled[i]
+                if (value > indexFrom) value--
+                if (value >= newIndexFrom) value++
+                newShuffled[writeIdx++] = value
+            }
+            newShuffled[insertPos] = newIndexFrom
+        } else {
+            val clampedTo = indexToExclusive.coerceAtMost(shuffled.size)
+            val actualCount = clampedTo - indexFrom
+            for (i in shuffled.indices) {
+                val value = shuffled[i]
+                newShuffled[i] = if (value in indexFrom until clampedTo) {
+                    newIndexFrom + (value - indexFrom)
+                } else {
+                    val afterRemove = if (value >= clampedTo) value - actualCount else value
+                    if (afterRemove >= newIndexFrom) afterRemove + actualCount else afterRemove
+                }
+            }
+        }
+        return ImprovedShuffleOrder(newShuffled, Random(random.nextLong()))
     }
 
     override fun cloneAndClear(): ShuffleOrder {

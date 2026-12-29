@@ -19,6 +19,7 @@ package com.msi.music
 
 import android.app.Activity
 import android.app.Application
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -139,7 +140,7 @@ class App : Application(), SingletonImageLoader.Factory {
     override fun newImageLoader(context: PlatformContext): ImageLoader {
         return ImageLoader.Builder(context)
             .crossfade(true)
-            .allowHardware(false)
+            .allowHardware(true)
             .components {
                 // Song/album
                 add(SongMapper(preferences = get()))
@@ -202,12 +203,25 @@ class App : Application(), SingletonImageLoader.Factory {
             .build()
     }
 
+    @Suppress("DEPRECATION")
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        ReplayGainTagExtractor.clearCache()
+        when {
+            level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN ||
+                level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE -> Unit
 
-        val imageLoader = SingletonImageLoader.get(this)
-        imageLoader.memoryCache?.clear()
+            level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
+                level == ComponentCallbacks2.TRIM_MEMORY_BACKGROUND -> {
+                SingletonImageLoader.get(this).memoryCache?.let { cache ->
+                    cache.trimToSize(cache.size / 2)
+                }
+            }
+
+            else -> {
+                ReplayGainTagExtractor.clearCache()
+                SingletonImageLoader.get(this).memoryCache?.clear()
+            }
+        }
     }
 
     private fun enableStrictMode() {

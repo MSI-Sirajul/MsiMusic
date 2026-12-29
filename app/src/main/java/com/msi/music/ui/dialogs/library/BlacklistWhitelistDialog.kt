@@ -31,6 +31,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.msi.music.R
 import com.msi.music.data.local.room.InclExclDao
 import com.msi.music.data.local.room.InclExclEntity
+import com.msi.music.data.repository.Repository
 import com.msi.music.databinding.DialogProgressRecyclerViewBinding
 import com.msi.music.extensions.create
 import com.msi.music.extensions.extraNotNull
@@ -56,6 +57,7 @@ class BlacklistWhitelistDialog : DialogFragment(), FolderCallback, SimpleItemAda
     private val binding get() = _binding!!
 
     private val inclExclDao: InclExclDao by inject<InclExclDao>()
+    private val repository: Repository by inject<Repository>()
     private val isBlacklist: Boolean
         get() = listType == InclExclDao.BLACKLIST
 
@@ -110,6 +112,7 @@ class BlacklistWhitelistDialog : DialogFragment(), FolderCallback, SimpleItemAda
                 .setPositiveButton(R.string.remove_action) { _: DialogInterface, _: Int ->
                     lifecycleScope.launch(IO) {
                         inclExclDao.deletePath(InclExclEntity(item, listType))
+                        repository.invalidateSongCache()
                         refreshData()
                     }
                 }
@@ -121,6 +124,7 @@ class BlacklistWhitelistDialog : DialogFragment(), FolderCallback, SimpleItemAda
     override fun onFolderSelection(dialog: FolderChooserDialog, folder: File) {
         lifecycleScope.launch(IO) {
             inclExclDao.insertPath(InclExclEntity(folder.getCanonicalPathSafe(), listType))
+            repository.invalidateSongCache()
             refreshData()
         }
     }
@@ -134,6 +138,7 @@ class BlacklistWhitelistDialog : DialogFragment(), FolderCallback, SimpleItemAda
             .setPositiveButton(R.string.clear_action) { _: DialogInterface, _: Int ->
                 lifecycleScope.launch(IO) {
                     inclExclDao.clearPaths(listType)
+                    repository.invalidateSongCache()
                     refreshData()
                 }
             }

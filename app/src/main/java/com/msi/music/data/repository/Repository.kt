@@ -137,6 +137,7 @@ interface Repository {
     suspend fun historySongIds(limit: Int): List<Long>
     suspend fun notRecentlyPlayedSongs(): List<Song>
     suspend fun initializeBlacklist()
+    fun invalidateSongCache()
     suspend fun search(query: SearchQuery, filter: SearchFilter?): List<Any>
     suspend fun searchSongs(query: String): List<Song>
     fun getLoginState(service: ScrobblingService): Flow<LoginState>
@@ -272,6 +273,7 @@ class RealRepository(
             playlistRepository.deleteSongFromAllPlaylists(songId)
             smartRepository.deleteSongInHistory(songId)
             smartRepository.deleteSongInPlayCount(songId)
+            songRepository.invalidateCache()
         }
         return song
     }
@@ -283,6 +285,7 @@ class RealRepository(
         playlistRepository.deleteSongsFromAllPlaylists(deletableIds)
         smartRepository.deleteSongsInHistory(deletableIds)
         smartRepository.deleteSongsInPlayCount(deletableIds)
+        songRepository.invalidateCache()
     }
 
     override fun updatePlaylistsContainingIds(songIds: List<Long>) =
@@ -516,6 +519,10 @@ class RealRepository(
 
     override suspend fun initializeBlacklist() {
         songRepository.initializeBlacklist()
+    }
+
+    override fun invalidateSongCache() {
+        songRepository.invalidateCache()
     }
 
     override suspend fun search(query: SearchQuery, filter: SearchFilter?): List<Any> =

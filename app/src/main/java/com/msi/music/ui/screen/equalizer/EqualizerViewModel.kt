@@ -29,6 +29,7 @@ import androidx.lifecycle.viewModelScope
 import com.msi.music.R
 import com.msi.music.core.audio.AudioOutputObserver
 import com.msi.music.core.model.audiodevice.AudioDeviceType
+import com.msi.music.core.model.equalizer.AudioPerformancePreset
 import com.msi.music.core.model.equalizer.CompressorState
 import com.msi.music.core.model.equalizer.EqEngineMode
 import com.msi.music.core.model.equalizer.EqProfile
@@ -73,6 +74,7 @@ class EqualizerViewModel(
 
     val equalizerSettings = equalizerManager.equalizerSettings
     val soundSettings = equalizerManager.soundSettings
+    val isAudioRestartRequired = equalizerManager.isRestartRequired
 
     val audioDevice = audioOutputObserver.audioDevice
     val bitPerfectState = audioOutputObserver.bitPerfectState
@@ -176,6 +178,10 @@ class EqualizerViewModel(
 
     fun setEnableSkipSilences(enabled: Boolean) = viewModelScope.launch {
         equalizerManager.setEnableSkipSilence(enabled)
+    }
+
+    fun applyAudioPerformancePreset(preset: AudioPerformancePreset) = viewModelScope.launch {
+        equalizerManager.applyAudioPerformancePreset(preset)
     }
 
     fun setVolume(volume: Float, apply: Boolean = true) = viewModelScope.launch {
