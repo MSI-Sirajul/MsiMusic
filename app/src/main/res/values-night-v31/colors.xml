@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <color name="splash_background_color">@color/material_dynamic_neutral_variant10</color>
+    <color name="splash_icon_tint">@color/m3_sys_color_dynamic_dark_on_surface</color>
+</resources>

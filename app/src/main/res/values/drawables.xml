@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <drawable name="shadow_start_gradient">@drawable/shadow_left_gradient</drawable>
+</resources>
