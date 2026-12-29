@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-private val Context.sleepTimerDataStore by preferencesDataStore("sleep_timer")
+val Context.sleepTimerDataStore by preferencesDataStore("sleep_timer")
 
 class SleepTimerViewModel(
     application: Application,

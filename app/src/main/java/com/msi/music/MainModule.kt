@@ -154,6 +154,7 @@ private val mainModule = module {
             repository = get(),
             playCountDao = get(),
             lyricsDao = get(),
+            inclExclDao = get(),
             customArtistImageManager = get()
         )
     }

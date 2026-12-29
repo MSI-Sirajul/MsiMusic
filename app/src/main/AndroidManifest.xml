@@ -138,9 +138,9 @@
 
                 <data android:scheme="content" />
                 <data android:host="*" />
-                <data android:pathPattern=".*\\.bmgbak" />
-                <data android:pathPattern=".*\\..*\\.bmgbak" />
-                <data android:pathPattern=".*\\..*\\..*\\.bmgbak" />
+                <data android:pathPattern=".*\\.msibak" />
+                <data android:pathPattern=".*\\..*\\.msibak" />
+                <data android:pathPattern=".*\\..*\\..*\\.msibak" />
             </intent-filter>
         </activity>
 

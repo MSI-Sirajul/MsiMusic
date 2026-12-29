@@ -27,13 +27,28 @@ import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import android.provider.MediaStore.Audio.AudioColumns
 import android.util.Log
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.collection.LruCache
 import androidx.core.content.edit
 import androidx.core.content.pm.PackageInfoCompat
+import androidx.core.os.LocaleListCompat
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences as DataStorePreferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.documentfile.provider.DocumentFile
+import androidx.preference.PreferenceManager
 import com.msi.music.coil.CustomArtistImageManager
 import com.msi.music.core.appwidgets.config.WidgetConfigStore
 import com.msi.music.core.model.lyrics.LyricsViewSettings
+import com.msi.music.data.local.room.InclExclDao
+import com.msi.music.data.local.room.InclExclEntity
 import com.msi.music.data.local.room.LyricsDao
 import com.msi.music.data.local.room.LyricsEntity
 import com.msi.music.data.local.room.PlayCountDao
@@ -48,10 +63,18 @@ import com.msi.music.extensions.files.getFileProviderUri
 import com.msi.music.extensions.files.getFormattedFileName
 import com.msi.music.extensions.utilities.sanitize
 import com.msi.music.playback.PersistentStorage
+import com.msi.music.playback.equalizer.EqualizerManager
+import com.msi.music.playback.equalizer.eqDataStore
+import com.msi.music.ui.screen.sleeptimer.sleepTimerDataStore
+import com.msi.music.util.AUTO_LANGUAGE
 import com.msi.music.util.FileTypeVerifier
 import com.msi.music.util.FileUtil
+import com.msi.music.util.LANGUAGE_NAME
+import com.msi.music.util.Preferences
 import com.msi.music.util.m3u.M3UWriter
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Dispatchers.IO
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import org.koin.core.component.get
@@ -66,6 +89,7 @@ class BackupManager(
     private val repository: Repository,
     private val playCountDao: PlayCountDao,
     private val lyricsDao: LyricsDao,
+    private val inclExclDao: InclExclDao,
     private val customArtistImageManager: CustomArtistImageManager
 ) : BackupComponent() {
 
@@ -75,6 +99,27 @@ class BackupManager(
 
         // Storage access grants are device-local; older backups do not contain these keys.
         private const val STORAGE_GRANT_PREFIX = "saf_trees_"
+
+        private const val DATASTORE_EQUALIZER = "equalizer"
+        private const val DATASTORE_SLEEP_TIMER = "sleep_timer"
+
+        private val EXCLUDED_SHARED_PREFS_PREFIXES = listOf(
+            "androidx.",
+            "com.google.",
+            "com.android.",
+            "WebView",
+            "org.chromium.",
+            "caoc",
+            "firebase",
+            "Crashlytics"
+        )
+
+        private val HARDWARE_SUPPORTED_EQ_KEYS = setOf(
+            EqualizerManager.Keys.EQ_SUPPORTED.name,
+            EqualizerManager.Keys.VIRTUALIZER_SUPPORTED.name,
+            EqualizerManager.Keys.BASS_BOOST_SUPPORTED.name,
+            EqualizerManager.Keys.LOUDNESS_SUPPORTED.name
+        )
     }
 
     private val backupFiles = object : LruCache<Uri, File>(10) {
@@ -116,19 +161,17 @@ class BackupManager(
                 val backedUpContents = mutableListOf<BackupContent>()
                 val zipItems = mutableListOf<ZipItem>()
 
-                // Preferences
+                // Preferences, DataStores, library folder filters, and custom lyrics fonts
                 if (contents.contains(BackupContent.Settings)) {
-                    val mainPreferences = setOf(
-                        "${context.packageName}_preferences",
-                        PersistentStorage.PREFERENCE_NAME,
-                        WidgetConfigStore.PREFERENCES_NAME
-                    )
+                    zipItems.addAll(createSettingsFontsContent())
                     zipItems.add(
                         createSettingsContent(
-                            preferences = mainPreferences,
+                            preferences = discoverSettingsPreferences(),
                             settingsName = MAIN_SETTINGS_NAME
                         )
                     )
+                    zipItems.addNotNull(createDataStoreContent())
+                    zipItems.add(createLibraryFoldersContent())
                     backedUpContents.add(BackupContent.Settings)
                 }
 
@@ -183,7 +226,7 @@ class BackupManager(
         context.contentResolver.openBackupZipFile(
             backupUri = source,
             onZipFile = { zipFile ->
-                val metadataEntry = zipFile.getEntry("metadata.json")
+                val metadataEntry = zipFile.getEntry(METADATA_NAME)
                 if (metadataEntry == null) {
                     restoreLegacyBackup(contents, zipFile, FIRST_BACKUP_VERSION, LEGACY_DB_VERSION)
                 } else {
@@ -192,12 +235,14 @@ class BackupManager(
                             metadataInput.reader().use { reader -> reader.readText() }
                         )
                     }
-                    if (metadata.backupVersion == CURRENT_BACKUP_VERSION) {
-                        restoreBackupWithMetadata(metadata, contents, zipFile)
-                    } else if (metadata.backupVersion < CURRENT_BACKUP_VERSION) {
-                        restoreLegacyBackup(contents, zipFile, metadata.backupVersion, metadata.databaseVersion)
-                    } else {
-                        throw IllegalStateException("Unsupported backup version")
+                    when {
+                        metadata.backupVersion in SECOND_BACKUP_VERSION..CURRENT_BACKUP_VERSION -> {
+                            restoreBackupWithMetadata(metadata, contents, zipFile)
+                        }
+                        metadata.backupVersion == FIRST_BACKUP_VERSION -> {
+                            restoreLegacyBackup(contents, zipFile, metadata.backupVersion, metadata.databaseVersion)
+                        }
+                        else -> throw IllegalStateException("Unsupported backup version: ${metadata.backupVersion}")
                     }
                 }
             },
@@ -228,10 +273,10 @@ class BackupManager(
                     val name = cursor.getString(cursor.getColumnIndexOrThrow(Document.COLUMN_DISPLAY_NAME))
                     val extension = name.substringAfterLast('.', "").lowercase()
                     if (extension == BACKUP_EXTENSION) {
-                        val documentId = cursor.getString(cursor.getColumnIndexOrThrow(Document.COLUMN_DOCUMENT_ID))
+                        val docId = cursor.getString(cursor.getColumnIndexOrThrow(Document.COLUMN_DOCUMENT_ID))
                         val lastModified = cursor.getLong(cursor.getColumnIndexOrThrow(Document.COLUMN_LAST_MODIFIED))
                         val size = cursor.getLong(cursor.getColumnIndexOrThrow(Document.COLUMN_SIZE))
-                        val uri = DocumentsContract.buildDocumentUriUsingTree(directoryUri, documentId)
+                        val uri = DocumentsContract.buildDocumentUriUsingTree(directoryUri, docId)
                         add(
                             BackupFile(
                                 name = name.substringBeforeLast('.'),
@@ -252,7 +297,7 @@ class BackupManager(
         return context.contentResolver.openBackupZipFile(
             backupUri = backupUri,
             onZipFile = { zipFile ->
-                val metadataEntry = zipFile.getEntry("metadata.json")
+                val metadataEntry = zipFile.getEntry(METADATA_NAME)
                 if (metadataEntry == null) {
                     BackupFileWithMetadata(backupUri, BackupMetadata(FIRST_BACKUP_VERSION, LEGACY_DB_VERSION))
                 } else {
@@ -355,26 +400,87 @@ class BackupManager(
         return null
     }
 
+    private fun discoverSettingsPreferences(): Set<String> {
+        val preferenceNames = linkedSetOf(
+            "${context.packageName}_preferences",
+            PersistentStorage.PREFERENCE_NAME,
+            WidgetConfigStore.PREFERENCES_NAME
+        )
+        val sharedPrefsDir = resolveSharedPrefsDir()
+        sharedPrefsDir?.listFiles { file ->
+            file.isFile && file.extension.equals("xml", ignoreCase = true)
+        }?.forEach { file ->
+            val name = file.nameWithoutExtension
+            if (!isExcludedSharedPrefsFile(name)) {
+                preferenceNames.add(name)
+            }
+        }
+        return preferenceNames
+    }
+
+    private fun resolveSharedPrefsDir(): File? {
+        val appDataDir = File(context.applicationInfo.dataDir)
+        val primary = File(appDataDir, "shared_prefs")
+        if (primary.isDirectory) return primary
+        return context.filesDir.parentFile?.let { File(it, "shared_prefs") }?.takeIf { it.isDirectory }
+    }
+
+    private fun isExcludedSharedPrefsFile(name: String): Boolean {
+        if (name.isBlank()) return true
+        if (name == CustomArtistImageManager.PREFERENCE_NAME ||
+            name == CustomArtistImageManager.SIGNATURES_PREFERENCE_NAME
+        ) {
+            return true
+        }
+        return EXCLUDED_SHARED_PREFS_PREFIXES.any { prefix -> name.startsWith(prefix) }
+    }
+
     private fun createSettingsContent(preferences: Set<String>, settingsName: String): ZipItem {
         val prefs = mutableMapOf<String, List<PreferenceContent>>()
         for (preferenceName in preferences) {
             val sharedPrefs = context.getSharedPreferences(preferenceName, Context.MODE_PRIVATE)
-            val contents = sharedPrefs.all.mapNotNull {
-                val typeWithValue = when (val value = it.value) {
-                    is String -> PreferenceContent.Type.String to value
-                    is Int -> PreferenceContent.Type.Integer to value.toString()
-                    is Long -> PreferenceContent.Type.Long to value.toString()
-                    is Float -> PreferenceContent.Type.Float to value.toString()
-                    is Boolean -> PreferenceContent.Type.Boolean to value.toString()
-                    is Set<*> -> PreferenceContent.Type.Set to value.joinToString(",")
-                    else -> null
+            val contents = sharedPrefs.all.mapNotNull { (key, rawValue) ->
+                if (key.isEmpty() || key.startsWith(STORAGE_GRANT_PREFIX)) {
+                    return@mapNotNull null
                 }
-                typeWithValue?.let { (type, value) ->
-                    PreferenceContent(
-                        key = it.key,
-                        value = value,
-                        type = type
+                when (rawValue) {
+                    is String -> PreferenceContent(
+                        key = key,
+                        value = rawValue,
+                        type = PreferenceContent.Type.String
                     )
+                    is Int -> PreferenceContent(
+                        key = key,
+                        value = rawValue.toString(),
+                        type = PreferenceContent.Type.Integer
+                    )
+                    is Long -> PreferenceContent(
+                        key = key,
+                        value = rawValue.toString(),
+                        type = PreferenceContent.Type.Long
+                    )
+                    is Float -> PreferenceContent(
+                        key = key,
+                        value = rawValue.toString(),
+                        type = PreferenceContent.Type.Float
+                    )
+                    is Double -> PreferenceContent(
+                        key = key,
+                        value = rawValue.toString(),
+                        type = PreferenceContent.Type.Double
+                    )
+                    is Boolean -> PreferenceContent(
+                        key = key,
+                        value = rawValue.toString(),
+                        type = PreferenceContent.Type.Boolean
+                    )
+                    is Set<*> -> PreferenceContent(
+                        key = key,
+                        value = "",
+                        type = PreferenceContent.Type.Set,
+                        setItems = rawValue.filterIsInstance<String>()
+                    )
+                    else -> null
                 }
             }
             if (contents.isNotEmpty()) {
@@ -387,6 +493,120 @@ class BackupManager(
             zipPath = SETTINGS_PATH.child(settingsName),
             fileContent = backupJson,
         )
+    }
+
+    private suspend fun createDataStoreContent(): ZipItem? {
+        val prefs = mutableMapOf<String, List<PreferenceContent>>()
+
+        val eqContents = serializeDataStorePreferences(
+            preferences = context.eqDataStore.data.first(),
+            skipKeys = HARDWARE_SUPPORTED_EQ_KEYS
+        )
+        if (eqContents.isNotEmpty()) {
+            prefs[DATASTORE_EQUALIZER] = eqContents
+        }
+
+        val sleepTimerContents = serializeDataStorePreferences(
+            preferences = context.sleepTimerDataStore.data.first()
+        )
+        if (sleepTimerContents.isNotEmpty()) {
+            prefs[DATASTORE_SLEEP_TIMER] = sleepTimerContents
+        }
+
+        if (prefs.isEmpty()) return null
+        return ZipItem(
+            zipPath = SETTINGS_PATH.child(DATASTORE_SETTINGS_NAME),
+            fileContent = json.encodeToString(PreferenceBackup(prefs))
+        )
+    }
+
+    private fun serializeDataStorePreferences(
+        preferences: DataStorePreferences,
+        skipKeys: Set<String> = emptySet()
+    ): List<PreferenceContent> {
+        return preferences.asMap().mapNotNull { (key, value) ->
+            val keyName = key.name
+            if (keyName.isEmpty() || keyName in skipKeys) {
+                return@mapNotNull null
+            }
+            when (value) {
+                is String -> PreferenceContent(
+                    key = keyName,
+                    value = value,
+                    type = PreferenceContent.Type.String
+                )
+                is Int -> PreferenceContent(
+                    key = keyName,
+                    value = value.toString(),
+                    type = PreferenceContent.Type.Integer
+                )
+                is Long -> PreferenceContent(
+                    key = keyName,
+                    value = value.toString(),
+                    type = PreferenceContent.Type.Long
+                )
+                is Float -> PreferenceContent(
+                    key = keyName,
+                    value = value.toString(),
+                    type = PreferenceContent.Type.Float
+                )
+                is Double -> PreferenceContent(
+                    key = keyName,
+                    value = value.toString(),
+                    type = PreferenceContent.Type.Double
+                )
+                is Boolean -> PreferenceContent(
+                    key = keyName,
+                    value = value.toString(),
+                    type = PreferenceContent.Type.Boolean
+                )
+                is Set<*> -> PreferenceContent(
+                    key = keyName,
+                    value = "",
+                    type = PreferenceContent.Type.Set,
+                    setItems = value.filterIsInstance<String>()
+                )
+                else -> null
+            }
+        }
+    }
+
+    private suspend fun createLibraryFoldersContent(): ZipItem {
+        val whitelist = inclExclDao.getPaths(InclExclDao.WHITELIST)
+        val blacklist = inclExclDao.getPaths(InclExclDao.BLACKLIST)
+        val folderBackup = LibraryFolderBackup(
+            folders = (whitelist + blacklist).map { entity ->
+                LibraryFolderContent(path = entity.path, type = entity.type)
+            }
+        )
+        return ZipItem(
+            zipPath = SETTINGS_PATH.child(LIBRARY_FOLDERS_SETTINGS_NAME),
+            fileContent = json.encodeToString(folderBackup)
+        )
+    }
+
+    private fun createSettingsFontsContent(): List<ZipItem> {
+        val fontFilesByName = linkedMapOf<String, File>()
+        val fontsDir = FileUtil.fontsDirectory()
+        fontsDir?.listFiles { file ->
+            file.isFile && isValidFontPath(file.absolutePath)
+        }?.forEach { file ->
+            fontFilesByName[file.name] = file
+        }
+
+        val selectedFontPath = PreferenceManager.getDefaultSharedPreferences(context)
+            .getString(LyricsViewSettings.Key.SELECTED_CUSTOM_FONT, null)
+        if (!selectedFontPath.isNullOrBlank() && isValidFontPath(selectedFontPath)) {
+            val selectedFile = File(selectedFontPath)
+            fontFilesByName.putIfAbsent(selectedFile.name, selectedFile)
+        }
+
+        return fontFilesByName.values.map { fontFile ->
+            ZipItem(
+                zipPath = SETTINGS_FONTS_PATH.child(fontFile.name),
+                filePath = fontFile.absolutePath
+            )
+        }
     }
 
     private suspend fun createLyricsContent(): ZipItem? {
@@ -406,7 +626,10 @@ class BackupManager(
         if (customImageFiles.isNotEmpty()) {
             zipItems.add(
                 createSettingsContent(
-                    preferences = setOf(CustomArtistImageManager.PREFERENCE_NAME),
+                    preferences = setOf(
+                        CustomArtistImageManager.PREFERENCE_NAME,
+                        CustomArtistImageManager.SIGNATURES_PREFERENCE_NAME
+                    ),
                     settingsName = ARTIST_IMAGES_SETTINGS_NAME
                 )
             )
@@ -475,12 +698,37 @@ class BackupManager(
     ): Boolean {
         return try {
             var errors = 0
-            for (entry in zipFile.entries()) {
+            val entries = zipFile.entries().toList()
+
+            // Restore custom font files before SharedPreferences so SELECTED_CUSTOM_FONT resolves on disk.
+            if (contents.contains(BackupContent.Settings)) {
+                for (entry in entries) {
+                    if (entry.isSettingsFontEntry()) {
+                        if (!restoreSettingsFont(zipFile, entry)) errors++
+                    }
+                }
+            }
+
+            for (entry in entries) {
                 when {
+                    entry.isSettingsFontEntry() -> Unit
+
                     entry.isSettingsEntry(MAIN_SETTINGS_NAME) -> {
                         if (contents.contains(BackupContent.Settings)) {
                             if (!restoreSettings(zipFile, entry, metadata, getPackageInfo())) errors++
                         } else Log.d(TAG, "Skipping settings entry")
+                    }
+
+                    entry.isSettingsEntry(DATASTORE_SETTINGS_NAME) -> {
+                        if (contents.contains(BackupContent.Settings)) {
+                            if (!restoreDataStoreSettings(zipFile, entry)) errors++
+                        } else Log.d(TAG, "Skipping datastore settings entry")
+                    }
+
+                    entry.isSettingsEntry(LIBRARY_FOLDERS_SETTINGS_NAME) -> {
+                        if (contents.contains(BackupContent.Settings)) {
+                            if (!restoreLibraryFolders(zipFile, entry)) errors++
+                        } else Log.d(TAG, "Skipping library folders entry")
                     }
 
                     entry.isSettingsEntry(ARTIST_IMAGES_SETTINGS_NAME) -> {
@@ -521,6 +769,45 @@ class BackupManager(
         }
     }
 
+    private fun restoreSettingsFont(zipFile: ZipFile, zipEntry: ZipEntry): Boolean {
+        try {
+            val fontsDir = FileUtil.fontsDirectory() ?: return false
+            val fileName = zipEntry.getFileName().sanitize()
+            val lowerName = fileName.lowercase()
+            if (fileName.isEmpty() || (!lowerName.endsWith(".ttf") && !lowerName.endsWith(".otf"))) {
+                return false
+            }
+
+            val destFile = File(fontsDir, fileName)
+            if (!destFile.belongsTo(fontsDir)) return false
+
+            val tempFontFile = File(context.cacheDir, "restore_font_${System.nanoTime()}_$fileName")
+            return try {
+                zipFile.getInputStream(zipEntry).buffered().use { input ->
+                    tempFontFile.outputStream().buffered().use { output ->
+                        input.copyTo(output)
+                    }
+                }
+                val isFont = with(FileTypeVerifier) {
+                    tempFontFile.inputStream().use { it.isFontFile() }
+                }
+                if (!isFont) return false
+
+                tempFontFile.inputStream().buffered().use { input ->
+                    destFile.outputStream().buffered().use { output ->
+                        input.copyTo(output)
+                    }
+                }
+                destFile.length() > 0
+            } finally {
+                if (tempFontFile.exists()) tempFontFile.delete()
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error restoring custom font", e)
+            return false
+        }
+    }
+
     @SuppressLint("ApplySharedPref")
     private suspend fun restoreSettings(
         zipFile: ZipFile,
@@ -532,51 +819,220 @@ class BackupManager(
             val preferenceBackup = zipFile.getInputStream(entry).use { stream ->
                 json.decodeFromString<PreferenceBackup>(stream.bufferedReader().use { it.readText() })
             }
-            if (preferenceBackup.prefs.isNotEmpty()) {
-                for ((preferenceName, contents) in preferenceBackup.prefs) {
-                    val appPackageName = packageInfo?.packageName
-                    val preferenceName =
-                        if (appPackageName != null && metadata.appName != null &&
-                            appPackageName != metadata.appName) {
-                            if (preferenceName == "${metadata.appName}_preferences") null else preferenceName
-                        } else preferenceName
+            if (preferenceBackup.prefs.isEmpty()) return@withContext false
 
-                    if (preferenceName == null) continue
+            val appPackageName = packageInfo?.packageName
+            val defaultPrefsName = "${appPackageName ?: context.packageName}_preferences"
+            var restoredLanguageTag: String? = null
+            var defaultPrefsRestored = false
 
-                    val sharedPrefs = context.getSharedPreferences(preferenceName, Context.MODE_PRIVATE)
-                    val modifiedKeys = mutableSetOf<String>()
-                    val currentKeys = sharedPrefs.all.keys
-                    sharedPrefs.edit(commit = true) {
-                        for ((prefKey, prefValue, prefType) in contents) {
-                            if (prefKey.isEmpty()) continue
-                            if (prefKey == LyricsViewSettings.Key.SELECTED_CUSTOM_FONT) {
-                                if (!isValidFontPath(prefValue)) continue
-                            }
-                            when (prefType) {
-                                PreferenceContent.Type.String -> putString(prefKey, prefValue)
-                                PreferenceContent.Type.Integer -> putInt(prefKey, prefValue.toInt())
-                                PreferenceContent.Type.Long -> putLong(prefKey, prefValue.toLong())
-                                PreferenceContent.Type.Float -> putFloat(prefKey, prefValue.toFloat())
-                                PreferenceContent.Type.Boolean -> putBoolean(prefKey, prefValue.toBoolean())
-                                PreferenceContent.Type.Set -> putStringSet(prefKey, prefValue.split(",").toSet())
-                            }
+            for ((rawPreferenceName, contents) in preferenceBackup.prefs) {
+                val targetPreferenceName =
+                    if (appPackageName != null && metadata.appName != null &&
+                        appPackageName != metadata.appName &&
+                        rawPreferenceName == "${metadata.appName}_preferences"
+                    ) {
+                        defaultPrefsName
+                    } else {
+                        rawPreferenceName
+                    }
+
+                if (isExcludedSharedPrefsFile(targetPreferenceName) &&
+                    targetPreferenceName != CustomArtistImageManager.PREFERENCE_NAME &&
+                    targetPreferenceName != CustomArtistImageManager.SIGNATURES_PREFERENCE_NAME
+                ) {
+                    continue
+                }
+
+                val sharedPrefs = context.getSharedPreferences(targetPreferenceName, Context.MODE_PRIVATE)
+                val modifiedKeys = mutableSetOf<String>()
+                val currentKeys = sharedPrefs.all.keys.toSet()
+
+                sharedPrefs.edit(commit = true) {
+                    for (content in contents) {
+                        val prefKey = content.key
+                        val prefValue = content.value
+                        val prefType = content.type
+
+                        if (prefKey.isEmpty() || prefKey.startsWith(STORAGE_GRANT_PREFIX)) continue
+
+                        if (prefKey == LyricsViewSettings.Key.SELECTED_CUSTOM_FONT) {
+                            val resolvedFontPath = resolveRestoredFontPath(prefValue) ?: continue
+                            putString(prefKey, resolvedFontPath)
                             modifiedKeys.add(prefKey)
+                            continue
                         }
-                        if (currentKeys.isNotEmpty() && modifiedKeys.isNotEmpty()) {
-                            for (currentKey in currentKeys) {
-                                if (!modifiedKeys.contains(currentKey) &&
-                                    !currentKey.startsWith(STORAGE_GRANT_PREFIX)
-                                ) {
-                                    remove(currentKey)
-                                }
+
+                        if (targetPreferenceName == defaultPrefsName &&
+                            prefKey == LANGUAGE_NAME &&
+                            prefType == PreferenceContent.Type.String
+                        ) {
+                            restoredLanguageTag = prefValue
+                        }
+
+                        when (prefType) {
+                            PreferenceContent.Type.String -> putString(prefKey, prefValue)
+                            PreferenceContent.Type.Integer -> putInt(prefKey, prefValue.toInt())
+                            PreferenceContent.Type.Long -> putLong(prefKey, prefValue.toLong())
+                            PreferenceContent.Type.Float -> putFloat(prefKey, prefValue.toFloat())
+                            PreferenceContent.Type.Double -> putFloat(prefKey, prefValue.toFloat())
+                            PreferenceContent.Type.Boolean -> putBoolean(prefKey, prefValue.toBoolean())
+                            PreferenceContent.Type.Set -> {
+                                val values = content.setItems?.toSet()
+                                    ?: if (prefValue.isEmpty()) emptySet() else prefValue.split(",").toSet()
+                                putStringSet(prefKey, values)
+                            }
+                        }
+                        modifiedKeys.add(prefKey)
+                    }
+                    if (currentKeys.isNotEmpty() && modifiedKeys.isNotEmpty()) {
+                        for (currentKey in currentKeys) {
+                            if (!modifiedKeys.contains(currentKey) &&
+                                !currentKey.startsWith(STORAGE_GRANT_PREFIX)
+                            ) {
+                                remove(currentKey)
                             }
                         }
                     }
                 }
-                true
-            } else false
+
+                if (targetPreferenceName == defaultPrefsName) {
+                    defaultPrefsRestored = true
+                }
+            }
+
+            if (defaultPrefsRestored) {
+                withContext(Dispatchers.Main) {
+                    restoredLanguageTag?.let { tag ->
+                        val localeTag = tag.takeIf { it != AUTO_LANGUAGE }
+                        AppCompatDelegate.setApplicationLocales(
+                            LocaleListCompat.forLanguageTags(localeTag)
+                        )
+                    }
+                    AppCompatDelegate.setDefaultNightMode(Preferences.getDayNightMode())
+                }
+            }
+            true
         } catch (e: Exception) {
             Log.e(TAG, "Error restoring settings", e)
+            false
+        }
+    }
+
+    private suspend fun restoreDataStoreSettings(
+        zipFile: ZipFile,
+        entry: ZipEntry
+    ): Boolean = withContext(IO) {
+        try {
+            val backup = zipFile.getInputStream(entry).use { stream ->
+                json.decodeFromString<PreferenceBackup>(stream.bufferedReader().use { it.readText() })
+            }
+            if (backup.prefs.isEmpty()) return@withContext true
+
+            backup.prefs[DATASTORE_EQUALIZER]?.let { eqContents ->
+                context.eqDataStore.edit { mutablePrefs ->
+                    val preservedHardwareFlags = mutableMapOf<String, Boolean>()
+                    mutablePrefs.asMap().forEach { (key, value) ->
+                        if (key.name in HARDWARE_SUPPORTED_EQ_KEYS && value is Boolean) {
+                            preservedHardwareFlags[key.name] = value
+                        }
+                    }
+                    mutablePrefs.clear()
+                    preservedHardwareFlags.forEach { (name, supported) ->
+                        mutablePrefs[booleanPreferencesKey(name)] = supported
+                    }
+                    applyDataStorePreferences(
+                        mutablePrefs = mutablePrefs,
+                        contents = eqContents,
+                        skipKeys = HARDWARE_SUPPORTED_EQ_KEYS
+                    )
+                }
+            }
+
+            backup.prefs[DATASTORE_SLEEP_TIMER]?.let { sleepTimerContents ->
+                context.sleepTimerDataStore.edit { mutablePrefs ->
+                    mutablePrefs.clear()
+                    applyDataStorePreferences(
+                        mutablePrefs = mutablePrefs,
+                        contents = sleepTimerContents
+                    )
+                }
+            }
+
+            true
+        } catch (e: Exception) {
+            Log.e(TAG, "Error restoring datastore settings", e)
+            false
+        }
+    }
+
+    private fun applyDataStorePreferences(
+        mutablePrefs: MutablePreferences,
+        contents: List<PreferenceContent>,
+        skipKeys: Set<String> = emptySet()
+    ) {
+        for (content in contents) {
+            val keyName = content.key
+            if (keyName.isEmpty() || keyName in skipKeys) continue
+
+            when (content.type) {
+                PreferenceContent.Type.String -> {
+                    mutablePrefs[stringPreferencesKey(keyName)] = content.value
+                }
+                PreferenceContent.Type.Integer -> {
+                    content.value.toIntOrNull()?.let {
+                        mutablePrefs[intPreferencesKey(keyName)] = it
+                    }
+                }
+                PreferenceContent.Type.Long -> {
+                    content.value.toLongOrNull()?.let {
+                        mutablePrefs[longPreferencesKey(keyName)] = it
+                    }
+                }
+                PreferenceContent.Type.Float -> {
+                    content.value.toFloatOrNull()?.let {
+                        mutablePrefs[floatPreferencesKey(keyName)] = it
+                    }
+                }
+                PreferenceContent.Type.Double -> {
+                    content.value.toDoubleOrNull()?.let {
+                        mutablePrefs[doublePreferencesKey(keyName)] = it
+                    }
+                }
+                PreferenceContent.Type.Boolean -> {
+                    mutablePrefs[booleanPreferencesKey(keyName)] = content.value.toBoolean()
+                }
+                PreferenceContent.Type.Set -> {
+                    val values = content.setItems?.toSet()
+                        ?: if (content.value.isEmpty()) emptySet() else content.value.split(",").toSet()
+                    mutablePrefs[stringSetPreferencesKey(keyName)] = values
+                }
+            }
+        }
+    }
+
+    private suspend fun restoreLibraryFolders(
+        zipFile: ZipFile,
+        entry: ZipEntry
+    ): Boolean = withContext(IO) {
+        try {
+            val folderBackup = zipFile.getInputStream(entry).use { stream ->
+                json.decodeFromString<LibraryFolderBackup>(stream.bufferedReader().use { it.readText() })
+            }
+            inclExclDao.clearPaths(InclExclDao.WHITELIST)
+            inclExclDao.clearPaths(InclExclDao.BLACKLIST)
+
+            val entities = folderBackup.folders
+                .filter { it.path.isNotBlank() && (it.type == InclExclDao.WHITELIST || it.type == InclExclDao.BLACKLIST) }
+                .map { InclExclEntity(path = it.path, type = it.type) }
+
+            if (entities.isNotEmpty()) {
+                inclExclDao.insertPaths(entities)
+            }
+            repository.invalidateSongCache()
+            true
+        } catch (e: Exception) {
+            Log.e(TAG, "Error restoring library folders", e)
             false
         }
     }
@@ -696,12 +1152,16 @@ class BackupManager(
             val customArtistImagesDir = FileUtil.customArtistImagesDirectory()
                 ?: return false
 
+            val sanitizedName = zipEntry.getFileName().sanitize()
+            if (sanitizedName.isEmpty()) return false
+            val file = File(customArtistImagesDir, sanitizedName)
+            if (!file.belongsTo(customArtistImagesDir)) return false
+
             zipFile.getInputStream(zipEntry).buffered().use { input ->
                 input.mark(3) //limit to 3 bytes to check for JPEG
                 val isJpegImage = with(FileTypeVerifier) { input.isJpegImage() }
                 if (isJpegImage) {
                     input.reset()
-                    val file = File(customArtistImagesDir, zipEntry.getFileName())
                     val bytesCopied = file.outputStream().buffered().use { bos ->
                         input.copyTo(bos)
                     }
@@ -780,11 +1240,21 @@ class BackupManager(
         }
     }
 
+    private fun resolveRestoredFontPath(rawPath: String): String? {
+        if (isValidFontPath(rawPath)) return rawPath
+        val fontsDir = FileUtil.fontsDirectory() ?: return null
+        val fileName = File(rawPath).name.sanitize()
+        if (fileName.isEmpty()) return null
+        val candidate = File(fontsDir, fileName)
+        return candidate.absolutePath.takeIf { isValidFontPath(it) }
+    }
+
     private fun isValidFontPath(path: String): Boolean {
-        if (path.endsWith(".ttf") || path.endsWith(".otf")) {
+        val lower = path.lowercase()
+        if (lower.endsWith(".ttf") || lower.endsWith(".otf")) {
             val fontsDir = FileUtil.fontsDirectory() ?: return false
             val fontFile = File(path)
-            if (fontFile.belongsTo(fontsDir)) {
+            if (fontFile.isFile && fontFile.belongsTo(fontsDir)) {
                 return with(FileTypeVerifier) { fontFile.inputStream().use { it.isFontFile() } }
             }
         }
@@ -803,5 +1273,5 @@ class BackupManager(
         return zipItem != null && this.add(zipItem)
     }
 
-    private fun String.child(child: String) = this + File.separator + child
+    private fun String.child(child: String) = "$this/$child"
 }

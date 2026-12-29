@@ -30,7 +30,7 @@ class CustomArtistImageManager(private val context: Context) {
         context.getSharedPreferences(PREFERENCE_NAME, Context.MODE_PRIVATE)
     }
     private val signaturesPreferences by lazy {
-        context.getSharedPreferences("artist_signatures", Context.MODE_PRIVATE)
+        context.getSharedPreferences(SIGNATURES_PREFERENCE_NAME, Context.MODE_PRIVATE)
     }
 
     // shared prefs saves us many IO operations
@@ -153,6 +153,7 @@ class CustomArtistImageManager(private val context: Context) {
     companion object {
         private const val MAX_BITMAP_SIZE = 2048
         const val PREFERENCE_NAME = "custom_artist_images"
+        const val SIGNATURES_PREFERENCE_NAME = "artist_signatures"
         private const val IMAGE_EXTENSION = "jpeg"
     }
 }

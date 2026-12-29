@@ -54,12 +54,28 @@ data class PreferenceBackup(
 data class PreferenceContent(
     val key: String,
     val value: String,
-    val type: Type
+    val type: Type,
+    @SerialName("set_items")
+    val setItems: List<String>? = null
 ) {
     enum class Type {
-        String, Set, Integer, Long, Float, Boolean
+        String, Set, Integer, Long, Float, Double, Boolean
     }
 }
+
+@Serializable
+data class LibraryFolderBackup(
+    @SerialName("folders")
+    val folders: List<LibraryFolderContent>
+)
+
+@Serializable
+data class LibraryFolderContent(
+    @SerialName("path")
+    val path: String,
+    @SerialName("type")
+    val type: Int
+)
 
 @Serializable
 data class BackupMetadata(
