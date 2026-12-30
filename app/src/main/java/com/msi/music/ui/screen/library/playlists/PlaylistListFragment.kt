@@ -109,6 +109,10 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<PlaylistAdapt
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         super.onCreateMenu(menu, inflater)
         menu.removeItem(R.id.action_view_type)
+        menu.add(0, R.id.action_smart_playlists, 0, R.string.smart_playlists_title)
+            .setIcon(R.drawable.ic_instant_mix_24dp)
+            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
+        menu.add(0, R.id.action_duplicate_detector, 0, R.string.duplicate_detector_title)
         menu.add(0, R.id.action_new_playlist, 0, R.string.new_playlist_title)
         menu.add(0, R.id.action_import_playlist, 0, R.string.action_import_playlist)
         PlaylistSortMode.AllPlaylists.createMenu(menu)
@@ -120,6 +124,14 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<PlaylistAdapt
             return true
         }
         return when (item.itemId) {
+            R.id.action_smart_playlists -> {
+                findNavController().navigate(R.id.nav_smart_playlists)
+                true
+            }
+            R.id.action_duplicate_detector -> {
+                findNavController().navigate(R.id.nav_duplicate_detector)
+                true
+            }
             R.id.action_new_playlist -> {
                 CreatePlaylistDialog()
                     .show(childFragmentManager, "NEW_PLAYLIST")

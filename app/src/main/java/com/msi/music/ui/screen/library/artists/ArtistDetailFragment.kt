@@ -43,7 +43,6 @@ import com.msi.music.data.mapper.searchFilter
 import com.msi.music.data.model.Album
 import com.msi.music.data.model.Artist
 import com.msi.music.data.model.Song
-import com.msi.music.data.remote.lastfm.model.LastFmArtist
 import com.msi.music.databinding.FragmentArtistDetailBinding
 import com.msi.music.extensions.applyHorizontalWindowInsets
 import com.msi.music.extensions.defaultGridColumns
@@ -69,7 +68,6 @@ import com.msi.music.ui.ISongCallback
 import com.msi.music.ui.adapters.HeaderAdapter
 import com.msi.music.ui.adapters.HorizontalListAdapter
 import com.msi.music.ui.adapters.SectionHeaderAdapter
-import com.msi.music.ui.adapters.WikiAdapter
 import com.msi.music.ui.adapters.album.SimpleAlbumAdapter
 import com.msi.music.ui.adapters.artist.ArtistAdapter
 import com.msi.music.ui.adapters.song.SimpleSongAdapter
@@ -82,7 +80,6 @@ import com.msi.music.ui.component.menu.onSongsMenu
 import com.msi.music.util.Preferences
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
-import java.util.Locale
 
 /**
  * @author MSi M. A. (Sirajul)
@@ -105,11 +102,7 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
     private lateinit var songHeaderAdapter: SectionHeaderAdapter
     private lateinit var songAdapter: SimpleSongAdapter
     private lateinit var similarArtistAdapter: HorizontalListAdapter
-    private lateinit var wikiAdapter: WikiAdapter
     private lateinit var concatAdapter: ConcatAdapter
-
-    private var lang: String? = null
-    private var biography: String? = null
 
     private val isAlbumArtist: Boolean
         get() = !arguments.artistName.isNullOrEmpty()
@@ -228,9 +221,6 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
         )
         similarArtistAdapter = HorizontalListAdapter(getString(R.string.similar_artists), similarAdapter)
 
-        // Wiki
-        wikiAdapter = WikiAdapter()
-
         val spanCount = defaultGridColumns()
         val layoutManager = GridLayoutManager(requireContext(), spanCount)
         layoutManager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
@@ -262,7 +252,6 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
         adapters.add(songHeaderAdapter)
         adapters.add(songAdapter)
         adapters.add(similarArtistAdapter)
-        adapters.add(wikiAdapter)
 
         concatAdapter = ConcatAdapter(config, adapters)
         if (_binding != null) {
@@ -293,7 +282,6 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
         val albumText = plurals(R.plurals.albums, artist.albumCount)
 
         headerAdapter.notifyItemChanged(0)
-        loadBiography(artist.name)
 
         songHeaderAdapter.updateTitle(songText)
         songAdapter.dataSet = artist.sortedSongs
@@ -315,31 +303,6 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
         val hasAlbums = getArtist().sortedAlbums.isNotEmpty()
         albumHorizontalAdapter.setVisible(hasAlbums && Preferences.horizontalArtistAlbums)
         albumHeaderAdapter.setVisible(hasAlbums && !Preferences.horizontalArtistAlbums)
-    }
-
-    private fun loadBiography(name: String, lang: String? = Locale.getDefault().language) {
-        this.biography = null
-        this.lang = lang
-        detailViewModel.getArtistBio(name, lang, null).observe(viewLifecycleOwner) { lastFmArtist ->
-            if (lastFmArtist != null) {
-                artistInfo(lastFmArtist)
-            }
-        }
-    }
-
-    private fun artistInfo(lastFmArtist: LastFmArtist?) {
-        if (lastFmArtist?.artist?.bio != null) {
-            val bioContent = lastFmArtist.artist.bio.content
-            if (bioContent != null && bioContent.trim().isNotEmpty()) {
-                biography = bioContent
-                wikiAdapter.update(getString(R.string.about_x_title, getArtist().name), biography)
-            }
-        }
-
-        // If the "lang" parameter is set and no biography is given, retry with default language
-        if (biography == null && lang != null) {
-            loadBiography(getArtist().name, null)
-        }
     }
 
     private fun loadSimilarArtists(artist: Artist) {

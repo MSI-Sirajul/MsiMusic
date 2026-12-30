@@ -92,7 +92,6 @@ import com.msi.music.util.GENERAL_THEME
 import com.msi.music.util.IGNORE_AUDIO_FOCUS
 import com.msi.music.util.IGNORE_MEDIA_STORE
 import com.msi.music.util.LANGUAGE_NAME
-import com.msi.music.util.LASTFM_LOGIN
 import com.msi.music.util.LIBRARY_CATEGORIES
 import com.msi.music.util.LISTENBRAINZ_LOGIN
 import com.msi.music.util.MATERIAL_YOU
@@ -399,7 +398,6 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
                 COVER_LONG_PRESS_ACTION,
                 COVER_LEFT_DOUBLE_TAP_ACTION,
                 COVER_RIGHT_DOUBLE_TAP_ACTION -> ActionOnCoverPreferenceDialog.newInstance(preference.key)
-                LASTFM_LOGIN -> ScrobblingServiceLoginFragment.create(ScrobblingService.Lastfm)
                 LISTENBRAINZ_LOGIN -> ScrobblingServiceLoginFragment.create(ScrobblingService.ListenBrainz)
                 else -> null
             }

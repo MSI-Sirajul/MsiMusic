@@ -1,6 +1,5 @@
 import com.android.build.api.dsl.ApkSigningConfig
 import com.android.build.api.variant.BuildConfigField
-import com.android.build.api.variant.ResValue
 import java.io.File
 import java.security.KeyStore
 import java.security.MessageDigest
@@ -228,24 +227,6 @@ androidComponents {
         publicProps.forEach { (key, value) ->
             variant.buildConfigFields?.put(key.toString(), BuildConfigField("String", "\"$value\"", null))
         }
-
-        val envProperties = getProperties(".env")
-        val lastFmKey = envProperties?.getProperty("LASTFM_API_KEY")
-            ?: System.getenv("LASTFM_API_KEY") ?: ""
-        val lastFmSecret = envProperties?.getProperty("LASTFM_SECRET")
-            ?: System.getenv("LASTFM_SECRET") ?: ""
-
-        variant.buildConfigFields?.putAll(
-            mapOf(
-                "LASTFM_API_KEY" to BuildConfigField("String", "\"$lastFmKey\"", "LastFM API Key"),
-                "LASTFM_SECRET" to BuildConfigField("String", "\"$lastFmSecret\"", "LastFM Secret")
-            )
-        )
-
-        variant.resValues.put(
-            variant.makeResValueKey("bool", "enable_lastfm_integration"),
-            ResValue(lastFmKey.isNotEmpty().toString(), "Enable LastFM integration")
-        )
     }
 }
 

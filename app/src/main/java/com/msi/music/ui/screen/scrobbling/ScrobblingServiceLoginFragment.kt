@@ -109,7 +109,6 @@ class ScrobblingServiceLoginFragment : BottomSheetDialogFragment() {
         val uiState by viewModel.getLoginState(service).collectAsStateWithLifecycle(null)
 
         val serviceName = when (service) {
-            ScrobblingService.Lastfm -> stringResource(R.string.lastfm_title)
             ScrobblingService.ListenBrainz -> stringResource(R.string.listenbrainz_title)
         }
 
@@ -131,15 +130,6 @@ class ScrobblingServiceLoginFragment : BottomSheetDialogFragment() {
                     is LoginState.LoggingIn,
                     is LoginState.Failure -> {
                         when (service) {
-                            ScrobblingService.Lastfm -> {
-                                LastFmForm(
-                                    loginState = loginState,
-                                    onLoginClick = { params ->
-                                        viewModel.logInToService(service, params)
-                                    }
-                                )
-                            }
-
                             ScrobblingService.ListenBrainz -> {
                                 ListenBrainzForm(
                                     loginState = loginState,
@@ -181,108 +171,6 @@ class ScrobblingServiceLoginFragment : BottomSheetDialogFragment() {
                         }
                     }
                 }
-            }
-        }
-    }
-
-    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-    @Composable
-    private fun LastFmForm(
-        loginState: LoginState,
-        onLoginClick: (LoginParams) -> Unit,
-        modifier: Modifier = Modifier
-    ) {
-        var username by remember { mutableStateOf("") }
-        var password by remember { mutableStateOf("") }
-        var passwordVisible by remember { mutableStateOf(false) }
-
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(top = 8.dp, bottom = 24.dp)
-        ) {
-            OutlinedTextField(
-                value = username,
-                onValueChange = { username = it },
-                label = { Text(stringResource(R.string.lastfm_login_username)) },
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_person_24dp),
-                        contentDescription = null
-                    )
-                },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                enabled = loginState.canLogIn,
-                shape = MaterialTheme.shapes.medium
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            OutlinedTextField(
-                value = password,
-                onValueChange = { password = it },
-                label = { Text(stringResource(R.string.lastfm_login_password)) },
-                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_lock_24dp),
-                        contentDescription = null
-                    )
-                },
-                trailingIcon = {
-                    val icon = if (passwordVisible) {
-                        painterResource(R.drawable.ic_visibility_off_24dp)
-                    } else {
-                        painterResource(R.drawable.ic_visibility_24dp)
-                    }
-                    IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                        Icon(
-                            painter = icon,
-                            contentDescription = stringResource(R.string.lastfm_login_toggle_password_visibility)
-                        )
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                enabled = loginState.canLogIn,
-                shape = MaterialTheme.shapes.medium
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            AnimatedVisibility(
-                visible = loginState.isLoading
-            ) {
-                LinearWavyProgressIndicator(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 16.dp)
-                )
-            }
-
-            ErrorMessage(loginState, R.string.error_lastfm_generic)
-
-            Button(
-                onClick = {
-                    onLoginClick(LoginParams.Lastfm(username, password))
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-                shape = MaterialTheme.shapes.extraLarge,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary
-                ),
-                enabled = username.isNotBlank() && password.isNotBlank() && loginState.canLogIn,
-            ) {
-                Text(
-                    text = stringResource(R.string.login_action),
-                    style = MaterialTheme.typography.labelLarge
-                )
             }
         }
     }

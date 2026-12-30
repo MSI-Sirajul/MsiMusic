@@ -127,6 +127,15 @@ class HomeFragment : AbsMainActivityFragment(), IScrollHelper {
                         onSettingsClick = {
                             findNavController().navigate(R.id.nav_settings)
                         },
+                        onInsightsClick = {
+                            findNavController().navigate(R.id.nav_listening_insights)
+                        },
+                        onSmartPlaylistsClick = {
+                            findNavController().navigate(R.id.nav_smart_playlists)
+                        },
+                        onDuplicateDetectorClick = {
+                            findNavController().navigate(R.id.nav_duplicate_detector)
+                        },
                         scrollToTopTrigger = scrollToTopTrigger,
                         onScrollToTopDone = { scrollToTopTrigger = false },
                     )

@@ -135,6 +135,9 @@ class EqualizerManager(
             appliedFloat != null && settings != SoundSettings.Unspecified && appliedFloat != settings.audioFloatOutput
         }.stateIn(eqScope, SharingStarted.Eagerly, false)
 
+    private val _isBypassedForCompare = MutableStateFlow(false)
+    val isBypassedForCompare: StateFlow<Boolean> = _isBypassedForCompare.asStateFlow()
+
     var eqSession = EqSession(SessionType.Internal, NO_SESSION_ID, false)
         private set
 
@@ -564,6 +567,9 @@ class EqualizerManager(
                 }
             }
         }
+        if (!state.enabled || state.isDisabledByReason) {
+            _isBypassedForCompare.value = false
+        }
         if (state.enabled && eqEngine == null && eqSession.id != NO_SESSION_ID && !state.isDisabledByReason) {
             eqEngine = createEngine(
                 mode = state.engineMode,
@@ -573,6 +579,21 @@ class EqualizerManager(
         }
         val targetProfile = newProfile ?: equalizerSettings.value.currentProfile
         applyChangesToEngine(state = state, profile = targetProfile)
+    }
+
+    fun setBypassForCompare(bypassed: Boolean) {
+        val next = bypassed && equalizerSettings.value.eqState.isUsable
+        if (_isBypassedForCompare.value != next) {
+            _isBypassedForCompare.value = next
+            applyChangesToEngine()
+        }
+    }
+
+    suspend fun resetCustomBandsToFlat() {
+        val bandCount = equalizerSettings.value.eqState.preferredBandCount.coerceAtLeast(1)
+        val flatProfile = getEmptyCustomProfile(bandCount)
+        _isBypassedForCompare.value = false
+        setCustomProfile(flatProfile, fromUser = true)
     }
 
     suspend fun setProMode(proModeEnabled: Boolean) {
@@ -836,6 +857,25 @@ class EqualizerManager(
 
     suspend fun searchAutoEqHeadphones(query: String) = eqRepository.searchHeadphones(query)
 
+    suspend fun suggestAutoEqForDevice(device: AudioDevice): List<AutoEqEntity> = withContext(IO) {
+        val query = device.getSuggestedAutoEqQuery() ?: return@withContext emptyList()
+        val directMatches = eqRepository.searchHeadphones(query)
+        if (directMatches.isNotEmpty()) {
+            return@withContext directMatches.take(8)
+        }
+        val tokens = query.split(' ')
+            .map { it.trim() }
+            .filter { it.length >= 3 }
+            .sortedByDescending { it.length }
+        for (token in tokens) {
+            val tokenMatches = eqRepository.searchHeadphones(token)
+            if (tokenMatches.isNotEmpty()) {
+                return@withContext tokenMatches.take(8)
+            }
+        }
+        emptyList()
+    }
+
     @OptIn(ExperimentalSerializationApi::class)
     suspend fun parseProfilesFromUri(uri: Uri): Result<List<EqProfile>> = withContext(IO) {
         runCatching {
@@ -967,7 +1007,8 @@ class EqualizerManager(
         limiterState: LimiterState
     ) {
         runCatching {
-            if (state.isUsable) {
+            val isBypassed = _isBypassedForCompare.value
+            if (state.isUsable && !isBypassed) {
                 // Apply profile gains before enabling engine to prevent audio pop/distortion
                 engine.setProfile(profile)
                 engine.setEnabled(true)
@@ -1005,6 +1046,9 @@ class EqualizerManager(
                     }
                 }.onFailure { Log.e(TAG, "Error setting up limiter!", it) }
             } else {
+                if (state.isUsable && isBypassed && profile.numberOfBands > 0) {
+                    engine.setProfile(EqProfile("Bypass", FloatArray(profile.numberOfBands)))
+                }
                 engine.setEnabled(false)
                 engine.setVirtualizerState(VirtualizerState.Unspecified)
                 engine.setBassBoostState(BassBoostState.Unspecified)
@@ -1160,6 +1204,7 @@ class EqualizerManager(
     }
 
     private suspend fun resetConfigurationWithNewEngineMode(newEngineMode: EqEngineMode) {
+        _isBypassedForCompare.value = false
         setBandCapabilities(EqBandCapabilities.Empty)
         context.eqDataStore.edit {
             it.clear()

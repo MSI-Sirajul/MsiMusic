@@ -5,15 +5,19 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class LRCLibResponse(
+    val id: Long? = null,
     @SerialName("trackName")
-    val title: String,
+    val title: String = "",
     @SerialName("artistName")
-    val artist: String,
-    val instrumental: Boolean,
+    val artist: String = "",
+    val albumName: String? = null,
+    val instrumental: Boolean = false,
     @SerialName("duration")
-    val durationInSeconds: Double?,
-    val plainLyrics: String?,
-    val syncedLyrics: String?
+    val durationInSeconds: Double? = null,
+    val plainLyrics: String? = null,
+    val syncedLyrics: String? = null,
+    val hasWordSync: Boolean? = null,
+    val lyricsfile: String? = null
 )
 
 @Serializable

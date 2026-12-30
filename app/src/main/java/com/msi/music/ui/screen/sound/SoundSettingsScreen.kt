@@ -82,6 +82,7 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SoundSettingsSheet(
+    onOpenEqualizer: () -> Unit = {},
     viewModel: EqualizerViewModel = koinViewModel()
 ) {
     val context = LocalContext.current
@@ -90,6 +91,7 @@ fun SoundSettingsSheet(
     val outputDevice by viewModel.audioDevice.collectAsStateWithLifecycle()
     val bitPerfectState by viewModel.bitPerfectState.collectAsStateWithLifecycle()
 
+    val equalizerSettings by viewModel.equalizerSettings.collectAsStateWithLifecycle()
     val soundSettings by viewModel.soundSettings.collectAsStateWithLifecycle()
     val isRestartRequired by viewModel.isAudioRestartRequired.collectAsStateWithLifecycle()
 
@@ -158,6 +160,24 @@ fun SoundSettingsSheet(
                     onRestartClick = {
                         (context as? Activity)?.let { App.restart(it) }
                     }
+                )
+            }
+
+            item {
+                val eqState = equalizerSettings.eqState
+                val currentProfileName = equalizerSettings.currentProfile.getName(context)
+                val dspSubtitle = when {
+                    eqState.disableReason != null -> stringResource(
+                        R.string.eq_dsp_status_bypassed,
+                        stringResource(eqState.disableReason.titleRes)
+                    )
+                    eqState.isUsable -> stringResource(R.string.eq_dsp_status_active, currentProfileName)
+                    else -> stringResource(R.string.eq_dsp_status_off)
+                }
+                EqualizerQuickLinkCard(
+                    subtitle = dspSubtitle,
+                    isActive = eqState.isUsable,
+                    onClick = onOpenEqualizer
                 )
             }
 
@@ -840,4 +860,73 @@ private fun SoundSettingsValueText(
         textAlign = TextAlign.Center,
         modifier = modifier
     )
+}
+
+@Composable
+private fun EqualizerQuickLinkCard(
+    subtitle: String,
+    isActive: Boolean,
+    onClick: () -> Unit
+) {
+    Card(
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = if (isActive) {
+                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
+            } else {
+                MaterialTheme.colorScheme.surfaceContainerHigh
+            }
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(MaterialTheme.shapes.medium)
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_equalizer_24dp),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.eq_dsp_pipeline_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            FilledTonalButton(
+                onClick = onClick,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("open_equalizer_button")
+            ) {
+                Text(text = stringResource(R.string.eq_open_equalizer_action))
+            }
+        }
+    }
 }

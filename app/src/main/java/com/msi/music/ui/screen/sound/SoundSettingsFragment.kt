@@ -27,7 +27,13 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.msi.music.MainActivity
+import com.msi.music.R
+import com.msi.music.extensions.currentFragment
 import com.msi.music.extensions.isLandscape
+import com.msi.music.ui.component.base.goToDestination
+import com.msi.music.ui.screen.equalizer.EqualizerFragment
+import com.msi.music.ui.screen.equalizer.EqualizerFragmentArgs
 import com.msi.music.ui.theme.MSiMusicTheme
 
 /**
@@ -56,7 +62,26 @@ class SoundSettingsFragment : BottomSheetDialogFragment() {
             )
             setContent {
                 MSiMusicTheme {
-                    SoundSettingsSheet()
+                    SoundSettingsSheet(
+                        onOpenEqualizer = {
+                            val hostActivity = activity
+                            dismissAllowingStateLoss()
+                            if (hostActivity is MainActivity) {
+                                if (hostActivity.currentFragment(R.id.fragment_container) is EqualizerFragment) {
+                                    hostActivity.collapsePanel()
+                                } else {
+                                    goToDestination(
+                                        activity = hostActivity,
+                                        destinationId = R.id.nav_equalizer,
+                                        args = EqualizerFragmentArgs.Builder()
+                                            .setFromPlayer(true)
+                                            .build()
+                                            .toBundle()
+                                    )
+                                }
+                            }
+                        }
+                    )
                 }
             }
         }

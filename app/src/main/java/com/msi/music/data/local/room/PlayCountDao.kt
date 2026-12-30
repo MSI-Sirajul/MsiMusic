@@ -76,6 +76,9 @@ interface PlayCountDao {
     @Query("SELECT id FROM PlayCountEntity WHERE play_count > 0 ORDER BY play_count DESC LIMIT :limit")
     suspend fun playCountSongIds(limit: Int = PLAY_COUNT_LIMIT): List<Long>
 
+    @Query("SELECT * FROM PlayCountEntity WHERE play_count > 0 ORDER BY play_count DESC, time_played DESC")
+    suspend fun allPlayedEntities(): List<PlayCountEntity>
+
     @Query("DELETE FROM PlayCountEntity")
     suspend fun clearPlayCount()
 }

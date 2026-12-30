@@ -65,6 +65,8 @@ interface SmartRepository {
     suspend fun deleteSongInHistory(songId: Long)
     suspend fun deleteSongsInHistory(songIds: List<Long>)
     suspend fun clearSongHistory()
+    suspend fun allPlayedEntities(): List<PlayCountEntity>
+    suspend fun historyEntities(cutoff: Long = 0): List<HistoryEntity>
 }
 
 class RealSmartRepository(
@@ -191,6 +193,12 @@ class RealSmartRepository(
     override suspend fun clearSongHistory() {
         historyDao.clearHistory()
     }
+
+    override suspend fun allPlayedEntities(): List<PlayCountEntity> =
+        playCountDao.allPlayedEntities()
+
+    override suspend fun historyEntities(cutoff: Long): List<HistoryEntity> =
+        historyDao.historyEntities(cutoff)
 
     private fun makeLastAddedCursor(query: String?, contentType: ContentType): Cursor? {
         val cutoff = Preferences.getLastAddedCutoff(context).interval

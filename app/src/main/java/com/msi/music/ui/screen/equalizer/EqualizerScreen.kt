@@ -23,26 +23,32 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -50,6 +56,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedListItem
@@ -58,6 +65,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.contentColorFor
@@ -79,6 +87,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -90,10 +99,13 @@ import androidx.core.app.ShareCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.msi.music.R
 import com.msi.music.core.model.LibraryMargin
+import com.msi.music.core.model.audiodevice.AudioDevice
 import com.msi.music.core.model.audiodevice.AudioDeviceType
+import com.msi.music.core.model.equalizer.AudioPerformancePreset
 import com.msi.music.core.model.equalizer.EqBand
 import com.msi.music.core.model.equalizer.EqEngineMode
 import com.msi.music.core.model.equalizer.EqProfile
+import com.msi.music.core.model.equalizer.EqState
 import com.msi.music.core.model.equalizer.ReplayGainState
 import com.msi.music.core.model.equalizer.autoeq.AutoEqProfile
 import com.msi.music.core.model.equalizer.autoeq.AutoEqSyncState
@@ -101,6 +113,7 @@ import com.msi.music.data.local.room.AutoEqEntity
 import com.msi.music.data.model.replaygain.ReplayGainMode
 import com.msi.music.extensions.MIME_TYPE_APPLICATION
 import com.msi.music.extensions.MIME_TYPE_PLAIN_TEXT
+import com.msi.music.extensions.hasR
 import com.msi.music.extensions.isLandscape
 import com.msi.music.extensions.showToast
 import com.msi.music.ui.component.compose.ButtonGroup
@@ -135,6 +148,7 @@ private enum class ProfilesMode(@StringRes val nameRes: Int) {
 @Composable
 fun EqualizerScreen(
     onBackClick: () -> Unit,
+    onOpenSoundSettings: () -> Unit = {},
     libraryViewModel: LibraryViewModel = koinActivityViewModel(),
     eqViewModel: EqualizerViewModel = koinViewModel()
 ) {
@@ -188,6 +202,9 @@ fun EqualizerScreen(
 
     val equalizerSettings by eqViewModel.equalizerSettings.collectAsStateWithLifecycle()
     val soundSettings by eqViewModel.soundSettings.collectAsStateWithLifecycle()
+    val audioDevice by eqViewModel.audioDevice.collectAsStateWithLifecycle()
+    val isBypassedForCompare by eqViewModel.isBypassedForCompare.collectAsStateWithLifecycle()
+    val deviceAutoEqSuggestions by eqViewModel.deviceAutoEqSuggestions.collectAsStateWithLifecycle(emptyList())
 
     val eqState = equalizerSettings.eqState
     val eqCurrentProfile = equalizerSettings.currentProfile
@@ -244,12 +261,17 @@ fun EqualizerScreen(
     var showShareProfileDialog by remember { mutableStateOf(false) }
     var showProfileSaverDialog by remember { mutableStateOf(false) }
     var showProfileSelectorDialog by remember { mutableStateOf(false) }
+    var profileSelectorInitialMode by remember { mutableStateOf(ProfilesMode.EQ) }
+    var profileSelectorInitialQuery by remember { mutableStateOf("") }
     var showSetEngineDialog by remember { mutableStateOf(false) }
     var showResetEqDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(showProfileSelectorDialog) {
-        if (!showProfileSelectorDialog)
+        if (!showProfileSelectorDialog) {
             eqViewModel.searchAutoEq("")
+        } else if (profileSelectorInitialMode == ProfilesMode.AutoEq && profileSelectorInitialQuery.isNotBlank()) {
+            eqViewModel.searchAutoEq(profileSelectorInitialQuery)
+        }
     }
 
     var showImportDialog by remember { mutableStateOf(false) }
@@ -467,8 +489,12 @@ fun EqualizerScreen(
             profiles = eqProfiles,
             autoEqProfiles = autoEqProfiles,
             autoEqSearchResults = autoEqSearchResults,
+            deviceAutoEqSuggestions = deviceAutoEqSuggestions,
+            connectedDeviceQuery = audioDevice.getSuggestedAutoEqQuery(),
             autoEqSyncState = autoEqSyncState,
             selectedProfile = eqCurrentProfile,
+            initialMode = profileSelectorInitialMode,
+            initialAutoEqQuery = profileSelectorInitialQuery,
             onSelectEqProfile = { profile ->
                 eqViewModel.setEqualizerProfile(profile)
                 showProfileSelectorDialog = false
@@ -604,11 +630,38 @@ fun EqualizerScreen(
                 .padding(contentPadding)
         ) {
             if (eqState.isDisabledByReason) {
-                eqState.disableReason?.let {
+                eqState.disableReason?.let { reason ->
                     item {
                         EmptyView(
                             icon = painterResource(R.drawable.ic_equalizer_24dp),
-                            title = stringResource(it.titleRes),
+                            title = stringResource(reason.titleRes),
+                            button = {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    if (reason == EqState.DisableReason.AudioOffload) {
+                                        FilledTonalButton(
+                                            onClick = {
+                                                eqViewModel.applyAudioPerformancePreset(AudioPerformancePreset.Balanced)
+                                            },
+                                            modifier = Modifier
+                                                .heightIn(min = 48.dp)
+                                                .testTag("switch_balanced_mode_button")
+                                        ) {
+                                            Text(stringResource(R.string.eq_switch_balanced_mode))
+                                        }
+                                    }
+                                    OutlinedButton(
+                                        onClick = onOpenSoundSettings,
+                                        modifier = Modifier
+                                            .heightIn(min = 48.dp)
+                                            .testTag("open_sound_settings_button")
+                                    ) {
+                                        Text(stringResource(R.string.eq_open_sound_settings))
+                                    }
+                                }
+                            },
                             modifier = Modifier.fillParentMaxSize()
                         )
                     }
@@ -626,11 +679,61 @@ fun EqualizerScreen(
                     )
                 }
 
+                item {
+                    ActiveDeviceAutoEqCard(
+                        audioDevice = audioDevice,
+                        suggestions = deviceAutoEqSuggestions,
+                        autoEqSyncState = autoEqSyncState,
+                        enabled = eqState.isUsable,
+                        onSelectDeviceSelector = {
+                            if (hasR()) {
+                                eqViewModel.showOutputDeviceSelector(context)
+                            }
+                        },
+                        onFindAutoEq = { suggestedQuery ->
+                            profileSelectorInitialMode = ProfilesMode.AutoEq
+                            profileSelectorInitialQuery = suggestedQuery.orEmpty()
+                            showProfileSelectorDialog = true
+                        },
+                        onApplySuggestion = { entity ->
+                            eqViewModel.setRemoteAutoEqProfile(entity)
+                        },
+                        onSyncAutoEq = {
+                            eqViewModel.syncAutoEqDatabase()
+                        }
+                    )
+                }
+
                 if (eqState.supported) {
                     item {
                         TitledCard(
                             title = stringResource(R.string.eq_profile_title),
-                            titleEndContent = { SyncProgressIndicator(autoEqSyncState) },
+                            titleEndContent = {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    SyncProgressIndicator(autoEqSyncState)
+                                    if (eqState.isUsable) {
+                                        FilterChip(
+                                            selected = isBypassedForCompare,
+                                            onClick = { eqViewModel.setBypassForCompare(!isBypassedForCompare) },
+                                            label = {
+                                                Text(
+                                                    text = if (isBypassedForCompare) {
+                                                        stringResource(R.string.eq_ab_bypass)
+                                                    } else {
+                                                        stringResource(R.string.eq_ab_active)
+                                                    }
+                                                )
+                                            },
+                                            modifier = Modifier
+                                                .heightIn(min = 48.dp)
+                                                .testTag("eq_ab_bypass_chip")
+                                        )
+                                    }
+                                }
+                            },
                             icon = painterResource(R.drawable.ic_equalizer_24dp),
                             color = MaterialTheme.colorScheme.surfaceContainerLow
                         ) { cardContentPadding ->
@@ -650,13 +753,19 @@ fun EqualizerScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
                                         .clip(MaterialTheme.shapes.medium)
                                         .background(containerColor)
                                         .clickable(
                                             enabled = eqState.isUsable,
-                                            onClick = { showProfileSelectorDialog = true }
+                                            onClick = {
+                                                profileSelectorInitialMode = ProfilesMode.EQ
+                                                profileSelectorInitialQuery = ""
+                                                showProfileSelectorDialog = true
+                                            }
                                         )
                                         .padding(horizontal = 16.dp, vertical = 12.dp)
+                                        .testTag("eq_profile_selector_row")
                                 ) {
                                     Text(
                                         text = eqCurrentProfile.getName(context),
@@ -667,10 +776,40 @@ fun EqualizerScreen(
                                         modifier = Modifier.weight(1f)
                                     )
 
+                                    if (eqCurrentProfile.isAutoEq) {
+                                        ShapedText(
+                                            text = stringResource(R.string.autoeq_label),
+                                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                            style = MaterialTheme.typography.labelSmall
+                                        )
+                                    }
+
                                     Icon(
                                         painter = painterResource(R.drawable.ic_arrow_drop_down_24dp),
-                                        contentDescription = null,
+                                        contentDescription = stringResource(R.string.select_profile),
                                         modifier = Modifier.size(24.dp)
+                                    )
+                                }
+
+                                if (eqCurrentProfile.associations.isNotEmpty()) {
+                                    LazyRow(
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        items(eqCurrentProfile.associations.toList()) { deviceType ->
+                                            ShapedText(
+                                                text = stringResource(deviceType.nameRes),
+                                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                                style = MaterialTheme.typography.labelSmall
+                                            )
+                                        }
+                                    }
+                                }
+
+                                AnimatedVisibility(visible = eqState.isUsable && isBypassedForCompare) {
+                                    TipView(
+                                        text = stringResource(R.string.eq_ab_bypass_banner),
+                                        containerColor = MaterialTheme.colorScheme.tertiaryContainer
                                     )
                                 }
 
@@ -695,7 +834,9 @@ fun EqualizerScreen(
                                         contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
                                         enabled = eqState.isUsable && !eqCurrentProfile.isCustom,
                                         interactionSource = deleteInteractionSource,
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 48.dp)
                                     ) {
                                         Icon(painterResource(R.drawable.ic_delete_24dp), null)
                                         Spacer(Modifier.width(ButtonDefaults.IconSpacing))
@@ -714,7 +855,9 @@ fun EqualizerScreen(
                                         contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
                                         enabled = eqState.isUsable && eqCurrentProfile.isCustom,
                                         interactionSource = saveInteractionSource,
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 48.dp)
                                     ) {
                                         Icon(painterResource(R.drawable.ic_save_24dp), null)
                                         Spacer(Modifier.width(ButtonDefaults.IconSpacing))
@@ -730,20 +873,36 @@ fun EqualizerScreen(
                             title = stringResource(R.string.graphic_eq_label),
                             icon = painterResource(R.drawable.ic_graphic_eq_24dp),
                             titleEndContent = {
-                                if (eqBandCapabilities.hasMultipleBandConfigurations) {
-                                    ShapedText(
-                                        text = stringResource(
-                                            R.string.graphic_eq_band_count,
-                                            eqState.preferredBandCount
-                                        ),
-                                        style = MaterialTheme.typography.bodySmallEmphasized,
-                                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                        shape = CircleShape,
-                                        enabled = eqState.isUsable,
-                                        onClick = {
-                                            showBandCountSelector = showBandCountSelector.not()
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    if (bandResponseValues.any { it != 0f } && eqState.isUsable) {
+                                        TextButton(
+                                            onClick = { eqViewModel.resetCustomBandsToFlat() },
+                                            modifier = Modifier
+                                                .heightIn(min = 48.dp)
+                                                .testTag("eq_flat_reset_button")
+                                        ) {
+                                            Text(text = stringResource(R.string.eq_flatten_bands))
                                         }
-                                    )
+                                    }
+                                    if (eqBandCapabilities.hasMultipleBandConfigurations) {
+                                        FilledTonalButton(
+                                            onClick = { showBandCountSelector = showBandCountSelector.not() },
+                                            enabled = eqState.isUsable,
+                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                                            modifier = Modifier.heightIn(min = 48.dp)
+                                        ) {
+                                            Text(
+                                                text = stringResource(
+                                                    R.string.graphic_eq_band_count,
+                                                    eqState.preferredBandCount
+                                                ),
+                                                style = MaterialTheme.typography.bodySmallEmphasized
+                                            )
+                                        }
+                                    }
                                 }
                             },
                             color = MaterialTheme.colorScheme.surfaceContainerLow
@@ -777,7 +936,7 @@ fun EqualizerScreen(
                                     EqualizerWaveform(
                                         bands = bandResponseValues,
                                         valueRange = eqBandCapabilities.bandRange,
-                                        enabled = eqState.isUsable,
+                                        enabled = eqState.isUsable && !isBypassedForCompare,
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .height(100.dp)
@@ -1200,8 +1359,12 @@ private fun ProfileSelectorDialog(
     profiles: List<EqProfile>,
     autoEqProfiles: List<AutoEqProfile>,
     autoEqSearchResults: List<AutoEqEntity>,
+    deviceAutoEqSuggestions: List<AutoEqEntity>,
+    connectedDeviceQuery: String?,
     autoEqSyncState: AutoEqSyncState,
     selectedProfile: EqProfile,
+    initialMode: ProfilesMode = ProfilesMode.EQ,
+    initialAutoEqQuery: String = "",
     onSelectEqProfile: (EqProfile) -> Unit,
     onSelectAutoEqProfile: (AutoEqProfile) -> Unit,
     onSelectRemoteAutoEqProfile: (AutoEqEntity) -> Unit,
@@ -1213,7 +1376,7 @@ private fun ProfileSelectorDialog(
     onSyncAutoEq: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    var profilesMode by remember { mutableStateOf(ProfilesMode.EQ) }
+    var profilesMode by remember(initialMode) { mutableStateOf(initialMode) }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 24.dp)) {
@@ -1254,7 +1417,9 @@ private fun ProfileSelectorDialog(
 
                 ProfilesMode.AutoEq -> {
                     Column(Modifier.fillMaxSize()) {
-                        var searchQuery by remember { mutableStateOf("") }
+                        var searchQuery by remember(initialAutoEqQuery) {
+                            mutableStateOf(initialAutoEqQuery)
+                        }
                         val focusRequester = remember { FocusRequester() }
                         OutlinedTextField(
                             value = searchQuery,
@@ -1262,15 +1427,61 @@ private fun ProfileSelectorDialog(
                                 searchQuery = it
                                 onSearchAutoEq(it)
                             },
+                            singleLine = true,
                             placeholder = { Text(stringResource(R.string.search_autoeq_placeholder)) },
-                            trailingIcon = { Icon(painterResource(R.drawable.ic_search_24dp), null) },
+                            trailingIcon = {
+                                if (searchQuery.isNotEmpty()) {
+                                    IconButton(
+                                        onClick = {
+                                            searchQuery = ""
+                                            onSearchAutoEq("")
+                                        }
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_close_24dp),
+                                            contentDescription = stringResource(R.string.eq_clear_search)
+                                        )
+                                    }
+                                } else {
+                                    Icon(painterResource(R.drawable.ic_search_24dp), null)
+                                }
+                            },
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .focusRequester(focusRequester)
                         )
 
-                        if (autoEqProfiles.isEmpty() && autoEqSearchResults.isEmpty() && searchQuery.isEmpty()) {
+                        if (searchQuery.isBlank() && !connectedDeviceQuery.isNullOrBlank()) {
+                            Spacer(Modifier.height(8.dp))
+                            AssistChip(
+                                onClick = {
+                                    searchQuery = connectedDeviceQuery
+                                    onSearchAutoEq(connectedDeviceQuery)
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_headphones_24dp),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                },
+                                label = {
+                                    Text(
+                                        text = stringResource(R.string.eq_search_connected_device, connectedDeviceQuery),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            )
+                        }
+
+                        if (autoEqProfiles.isEmpty() &&
+                            autoEqSearchResults.isEmpty() &&
+                            deviceAutoEqSuggestions.isEmpty() &&
+                            searchQuery.isEmpty()
+                        ) {
                             when (autoEqSyncState) {
                                 is AutoEqSyncState.Syncing -> {
                                     Box(Modifier.fillMaxSize()) {
@@ -1303,7 +1514,10 @@ private fun ProfileSelectorDialog(
                                                 horizontalAlignment = Alignment.CenterHorizontally,
                                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                                             ) {
-                                                Button(onClick = onImportAutoEqProfile) {
+                                                Button(
+                                                    onClick = onImportAutoEqProfile,
+                                                    modifier = Modifier.heightIn(min = 48.dp)
+                                                ) {
                                                     Icon(
                                                         painter = painterResource(R.drawable.ic_file_open_24dp),
                                                         contentDescription = null
@@ -1313,7 +1527,10 @@ private fun ProfileSelectorDialog(
                                                 }
                                                 when (autoEqSyncState) {
                                                     is AutoEqSyncState.Success -> {
-                                                        TextButton(onClick = { focusRequester.requestFocus() }) {
+                                                        TextButton(
+                                                            onClick = { focusRequester.requestFocus() },
+                                                            modifier = Modifier.heightIn(min = 48.dp)
+                                                        ) {
                                                             Icon(
                                                                 painter = painterResource(R.drawable.ic_search_24dp),
                                                                 contentDescription = null
@@ -1324,7 +1541,10 @@ private fun ProfileSelectorDialog(
                                                     }
 
                                                     else -> {
-                                                        TextButton(onClick = onSyncAutoEq) {
+                                                        TextButton(
+                                                            onClick = onSyncAutoEq,
+                                                            modifier = Modifier.heightIn(min = 48.dp)
+                                                        ) {
                                                             Icon(
                                                                 painter = painterResource(R.drawable.ic_restart_alt_24dp),
                                                                 contentDescription = null
@@ -1355,6 +1575,28 @@ private fun ProfileSelectorDialog(
                                         )
                                     }
                                 } else {
+                                    if (searchQuery.isBlank() && deviceAutoEqSuggestions.isNotEmpty()) {
+                                        item {
+                                            Text(
+                                                text = stringResource(R.string.eq_suggested_autoeq_title),
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.padding(vertical = 4.dp)
+                                            )
+                                        }
+                                        itemsIndexed(deviceAutoEqSuggestions) { index, entity ->
+                                            RemoteAutoEqProfileItem(
+                                                shapes = ListItemDefaults.segmentedShapes(index, deviceAutoEqSuggestions.size),
+                                                entity = entity,
+                                                onClick = { onSelectRemoteAutoEqProfile(entity) }
+                                            )
+                                        }
+                                        if (autoEqProfiles.isNotEmpty()) {
+                                            item {
+                                                Spacer(Modifier.height(8.dp))
+                                            }
+                                        }
+                                    }
                                     itemsIndexed(autoEqProfiles) { index, profile ->
                                         AutoEqProfileItem(
                                             shapes = ListItemDefaults.segmentedShapes(index, autoEqProfiles.size),
@@ -1883,6 +2125,137 @@ private fun ResetButton(onClick: () -> Unit) {
         )
         Spacer(Modifier.width(ButtonDefaults.IconSpacing))
         Text(stringResource(R.string.reset_action))
+    }
+}
+
+@Composable
+private fun ActiveDeviceAutoEqCard(
+    audioDevice: AudioDevice,
+    suggestions: List<AutoEqEntity>,
+    autoEqSyncState: AutoEqSyncState,
+    enabled: Boolean,
+    onSelectDeviceSelector: () -> Unit,
+    onFindAutoEq: (String?) -> Unit,
+    onApplySuggestion: (AutoEqEntity) -> Unit,
+    onSyncAutoEq: () -> Unit
+) {
+    val context = LocalContext.current
+    val deviceQuery = remember(audioDevice) { audioDevice.getSuggestedAutoEqQuery() }
+
+    Card(
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.medium)
+                    .clickable(enabled = hasR(), onClick = onSelectDeviceSelector)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(MaterialTheme.shapes.medium)
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(audioDevice.type.iconRes),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.eq_output_device_title),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = audioDevice.getDeviceName(context),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                FilledTonalButton(
+                    onClick = { onFindAutoEq(deviceQuery) },
+                    enabled = enabled,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("find_autoeq_button")
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_graphic_eq_24dp),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(text = stringResource(R.string.eq_match_autoeq))
+                }
+            }
+
+            if (suggestions.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = stringResource(R.string.eq_suggested_autoeq_title),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(suggestions.take(5)) { entity ->
+                            AssistChip(
+                                onClick = { onApplySuggestion(entity) },
+                                enabled = enabled,
+                                label = {
+                                    Text(
+                                        text = "${entity.label} (${entity.source})",
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            )
+                        }
+                    }
+                }
+            } else if (autoEqSyncState !is AutoEqSyncState.Success && autoEqSyncState !is AutoEqSyncState.Syncing) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = stringResource(R.string.eq_autoeq_sync_tip),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(
+                        onClick = onSyncAutoEq,
+                        enabled = enabled,
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Text(text = stringResource(R.string.sync_autoeq_database))
+                    }
+                }
+            }
+        }
     }
 }
 

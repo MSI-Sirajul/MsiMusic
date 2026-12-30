@@ -17,20 +17,30 @@
 
 package com.msi.music.ui.screen.library.home
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,11 +53,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -89,6 +101,9 @@ fun HomeScreen(
     onOpenSuggestion: (Suggestion) -> Unit,
     onSearchClick: () -> Unit,
     onSettingsClick: () -> Unit,
+    onInsightsClick: () -> Unit = {},
+    onSmartPlaylistsClick: () -> Unit = {},
+    onDuplicateDetectorClick: () -> Unit = {},
     scrollToTopTrigger: Boolean = false,
     onScrollToTopDone: () -> Unit = {},
     homeViewModel: HomeViewModel = koinViewModel(),
@@ -144,6 +159,11 @@ fun HomeScreen(
                     TopAppBarMenu(
                         items = listOf(
                             MenuItem.Button.Action(
+                                icon = painterResource(R.drawable.ic_trending_up_24dp),
+                                text = stringResource(R.string.listening_insights_title),
+                                onClick = onInsightsClick
+                            ),
+                            MenuItem.Button.Action(
                                 icon = painterResource(R.drawable.ic_search_24dp),
                                 text = stringResource(R.string.search_label),
                                 onClick = onSearchClick
@@ -193,6 +213,13 @@ fun HomeScreen(
                         contentPadding = PaddingValues(bottom = bottomContentPadding)
                     ) {
                         item { HomeTopActions(onActionClick = onActionClick) }
+                        item(key = "home_tools_hub") {
+                            HomeDiscoverToolsRow(
+                                onInsightsClick = onInsightsClick,
+                                onSmartPlaylistsClick = onSmartPlaylistsClick,
+                                onDuplicateDetectorClick = onDuplicateDetectorClick
+                            )
+                        }
                         items(currentState.suggestions) { suggestion ->
                             SuggestionSection(
                                 suggestion = suggestion,
@@ -206,6 +233,79 @@ fun HomeScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun HomeDiscoverToolsRow(
+    onInsightsClick: () -> Unit,
+    onSmartPlaylistsClick: () -> Unit,
+    onDuplicateDetectorClick: () -> Unit
+) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        item(key = "insights_hub") {
+            HomeToolChipCard(
+                iconRes = R.drawable.ic_trending_up_24dp,
+                label = stringResource(R.string.listening_insights_title),
+                onClick = onInsightsClick,
+                modifier = Modifier.testTag("home_insights_chip")
+            )
+        }
+        item(key = "smart_playlists_hub") {
+            HomeToolChipCard(
+                iconRes = R.drawable.ic_instant_mix_24dp,
+                label = stringResource(R.string.smart_playlists_title),
+                onClick = onSmartPlaylistsClick,
+                modifier = Modifier.testTag("home_smart_playlists_chip")
+            )
+        }
+        item(key = "duplicate_detector_hub") {
+            HomeToolChipCard(
+                iconRes = R.drawable.ic_content_copy_24dp,
+                label = stringResource(R.string.duplicate_detector_title),
+                onClick = onDuplicateDetectorClick,
+                modifier = Modifier.testTag("home_duplicate_detector_chip")
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeToolChipCard(
+    iconRes: Int,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f),
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = modifier.heightIn(min = 48.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+        ) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

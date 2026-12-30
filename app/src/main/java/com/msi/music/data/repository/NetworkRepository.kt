@@ -11,19 +11,10 @@ import com.msi.music.data.model.network.LoginParams
 import com.msi.music.data.model.network.LoginState
 import com.msi.music.data.model.network.ScrobblingResult
 import com.msi.music.data.model.network.ScrobblingService
-import com.msi.music.data.model.network.lastfm.LastFmFailure
 import com.msi.music.data.remote.deezer.DeezerService
 import com.msi.music.data.remote.deezer.model.DeezerAlbum
 import com.msi.music.data.remote.deezer.model.DeezerArtist
 import com.msi.music.data.remote.deezer.model.DeezerTrack
-import com.msi.music.data.remote.lastfm.LastFmService
-import com.msi.music.data.remote.lastfm.model.LastFmAlbum
-import com.msi.music.data.remote.lastfm.model.LastFmArtist
-import com.msi.music.data.remote.lastfm.model.LastFmError
-import com.msi.music.data.remote.lastfm.model.LastFmSessionResponse
-import com.msi.music.data.remote.lastfm.model.LastFmUser
-import com.msi.music.data.remote.lastfm.model.NowPlayingResponse
-import com.msi.music.data.remote.lastfm.model.ScrobbleResponse
 import com.msi.music.data.remote.listenbrainz.ListenBrainzService
 import com.msi.music.data.remote.listenbrainz.model.ListenBrainzListen
 import com.msi.music.data.remote.listenbrainz.model.ListenBrainzSubmission
@@ -34,15 +25,11 @@ import com.msi.music.data.remote.musicbrainz.model.MusicBrainzRecording
 import com.msi.music.data.remote.musicbrainz.model.MusicBrainzSearchResponse
 import com.msi.music.extensions.media.displayArtistName
 import com.msi.music.util.CryptoUtil
-import io.ktor.client.plugins.ClientRequestException
-import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import java.net.ConnectException
-import java.net.SocketTimeoutException
 import kotlin.io.encoding.Base64
 
 interface NetworkRepository {
@@ -51,8 +38,6 @@ interface NetworkRepository {
     suspend fun logoutFromService(service: ScrobblingService)
     suspend fun scrobble(service: ScrobblingService, song: Song, timestamp: Long): ScrobblingResult
     suspend fun updateNowPlaying(service: ScrobblingService, song: Song): ScrobblingResult
-    suspend fun artistInfo(name: String, lang: String?, cache: String?): LastFmArtist?
-    suspend fun albumInfo(artist: String, album: String, lang: String?): LastFmAlbum?
     suspend fun deezerTrack(artist: String, title: String): DeezerTrack?
     suspend fun deezerArtist(name: String, limit: Int, index: Int): DeezerArtist?
     suspend fun deezerAlbum(artist: String, name: String): DeezerAlbum?
@@ -63,14 +48,10 @@ interface NetworkRepository {
 class NetworkRepositoryImpl(
     private val context: Context,
     private val preferences: SharedPreferences,
-    private val lastFmService: LastFmService,
     private val listenBrainzService: ListenBrainzService,
     private val deezerService: DeezerService,
     private val musicBrainzService: MusicBrainzService
 ) : NetworkRepository {
-
-    private val lastFmLoginStateFlow = MutableStateFlow<LoginState>(LoginState.Empty)
-    private val lastFmLoginState get() = lastFmLoginStateFlow.value
 
     private val listenBrainzLoginStateFlow = MutableStateFlow<LoginState>(LoginState.Empty)
     private val listenBrainzLoginState get() = listenBrainzLoginStateFlow.value
@@ -78,14 +59,6 @@ class NetworkRepositoryImpl(
     private val appName = context.getString(R.string.app_name)
 
     init {
-        val lastFmSessionInfo = getLastFmSessionInfo()
-        if (lastFmSessionInfo != null) {
-            lastFmLoginStateFlow.value = LoginState.LoggedIn(
-                username = lastFmSessionInfo.user.name,
-                url = lastFmSessionInfo.user.url
-            )
-        }
-
         val listenBrainzSessionInfo = getListenBrainzSessionInfo()
         if (listenBrainzSessionInfo != null) {
             listenBrainzLoginStateFlow.value = LoginState.LoggedIn(
@@ -97,17 +70,12 @@ class NetworkRepositoryImpl(
 
     override fun getLoginState(service: ScrobblingService): Flow<LoginState> {
         return when (service) {
-            ScrobblingService.Lastfm -> lastFmLoginStateFlow
             ScrobblingService.ListenBrainz -> listenBrainzLoginStateFlow
         }
     }
 
     override suspend fun loginToService(service: ScrobblingService, params: LoginParams) {
         when (service) {
-            ScrobblingService.Lastfm -> loginToLastFm(
-                params["username"].orEmpty(),
-                params["password"].orEmpty()
-            )
             ScrobblingService.ListenBrainz -> loginToListenBrainz(
                 params["token"].orEmpty()
             )
@@ -116,7 +84,6 @@ class NetworkRepositoryImpl(
 
     override suspend fun logoutFromService(service: ScrobblingService) {
         when (service) {
-            ScrobblingService.Lastfm -> logoutFromLastFm()
             ScrobblingService.ListenBrainz -> logoutFromListenBrainz()
         }
     }
@@ -127,7 +94,6 @@ class NetworkRepositoryImpl(
         timestamp: Long
     ): ScrobblingResult {
         return when (service) {
-            ScrobblingService.Lastfm -> scrobbleToLastfm(song, timestamp)
             ScrobblingService.ListenBrainz -> scrobbleToListenBrainz(song, timestamp)
         }
     }
@@ -137,26 +103,7 @@ class NetworkRepositoryImpl(
         song: Song
     ): ScrobblingResult {
         return when (service) {
-            ScrobblingService.Lastfm -> updateNowPlayingOnLastfm(song)
             ScrobblingService.ListenBrainz -> updateNowPlayingOnListenBrainz(song)
-        }
-    }
-
-    override suspend fun artistInfo(name: String, lang: String?, cache: String?): LastFmArtist? {
-        return try {
-            lastFmService.artistInfo(name, lang, cache)
-        } catch (e: Exception) {
-            Log.e(TAG, "Last.fm: artist info couldn't be retrieved!", e)
-            null
-        }
-    }
-
-    override suspend fun albumInfo(artist: String, album: String, lang: String?): LastFmAlbum? {
-        return try {
-            lastFmService.albumInfo(album, artist, lang)
-        } catch (e: Exception) {
-            Log.e(TAG, "Last.fm: album info couldn't be retrieved!", e)
-            null
         }
     }
 
@@ -203,216 +150,6 @@ class NetworkRepositoryImpl(
             Log.e(TAG, "MusicBrainz: recording details couldn't be retrieved!", e)
             null
         }
-    }
-
-    private suspend fun loginToLastFm(username: String, password: String) {
-        val currentState = this.lastFmLoginState
-        if (currentState is LoginState.LoggingIn) return
-        if (currentState is LoginState.LoggedIn) {
-            if (currentState.username == username) return
-        }
-        lastFmLoginStateFlow.value = LoginState.LoggingIn
-        try {
-            val userResponse = lastFmService.userInfo(username)
-            val sessionResponse = lastFmService.createSession(userResponse.user.name, password)
-            if (sessionResponse is LastFmSessionResponse) {
-                val session = sessionResponse.session
-                if (session != null && session.key.isNotBlank()) {
-                    val isSuccess = setLastfmSessionInfo(userResponse.user, session.key)
-                    if (isSuccess) {
-                        lastFmLoginStateFlow.value = LoginState.LoggedIn(
-                            userResponse.user.name,
-                            userResponse.user.url
-                        )
-                        return
-                    }
-                }
-                lastFmLoginStateFlow.value = LoginState.Failure(context.getString(R.string.error_lastfm_generic))
-            } else if (sessionResponse is LastFmError) {
-                val failure = LastFmFailure.fromCode(sessionResponse.error)
-                lastFmLoginStateFlow.value = LoginState.Failure(
-                    context.getString(failure.messageRes)
-                )
-                return
-            }
-        } catch (e: Exception) {
-            when (e) {
-                is ClientRequestException -> {
-                    val failure = try {
-                        val responseAsText = e.response.bodyAsText()
-                        val lastFmError = Json.decodeFromString<LastFmError>(responseAsText)
-                        LastFmFailure.fromCode(lastFmError.error)
-                    } catch (_: Exception) {
-                        LastFmFailure.Unknown
-                    }
-                    lastFmLoginStateFlow.value = LoginState.Failure(context.getString(failure.messageRes))
-                }
-
-                is ConnectException,
-                is SocketTimeoutException -> {
-                    lastFmLoginStateFlow.value = LoginState.Failure(
-                        context.getString(R.string.error_network_timeout)
-                    )
-                }
-
-                else -> {
-                    Log.e(TAG, "Last.fm: log-in error", e)
-                    lastFmLoginStateFlow.value = LoginState.Failure(
-                        context.getString(R.string.error_lastfm_generic)
-                    )
-                }
-            }
-        }
-    }
-
-    private fun logoutFromLastFm() {
-        try {
-            preferences.edit(commit = true) {
-                remove(LAST_FM_SESSION_INFO)
-            }
-            lastFmLoginStateFlow.value = LoginState.Empty
-        } catch (e: Exception) {
-            Log.e(TAG, "Last.fm: logout error", e)
-        }
-    }
-
-    private suspend fun scrobbleToLastfm(song: Song, timestamp: Long): ScrobblingResult {
-        val sessionInfo = getLastFmSessionInfoOrLogout()
-            ?: return ScrobblingResult.Failure(context.getString(R.string.error_lastfm_auth))
-
-        try {
-            val response = lastFmService.scrobble(
-                artist = song.displayArtistName(),
-                track = song.title,
-                album = song.albumName,
-                timestamp = timestamp,
-                sk = sessionInfo.key
-            )
-
-            val result = when (response) {
-                is ScrobbleResponse -> {
-                    val scrobbleData = response.scrobbles.scrobble.firstOrNull()
-                    val ignoredMessage = scrobbleData?.ignoredMessage
-                    if (response.scrobbles.attr.accepted > 0 && ignoredMessage?.code == "0") {
-                        ScrobblingResult.Success(song.id)
-                    } else {
-                        ScrobblingResult.Failure(ignoredMessage?.text)
-                    }
-                }
-
-                is LastFmError -> {
-                    response.toScrobblingResult()
-                }
-
-                else -> {
-                    ScrobblingResult.Failure()
-                }
-            }
-
-            return result
-        } catch (e: Exception) {
-            Log.e(TAG, "Last.fm: scrobble call failed!", e)
-            return ScrobblingResult.Failure()
-        }
-    }
-
-    private suspend fun updateNowPlayingOnLastfm(song: Song): ScrobblingResult {
-        val sessionInfo = getLastFmSessionInfoOrLogout()
-            ?: return ScrobblingResult.Failure()
-
-        try {
-            val response = lastFmService.updateNowPlaying(
-                artist = song.displayArtistName(),
-                track = song.title,
-                sk = sessionInfo.key
-            )
-
-            val result = when (response) {
-                is NowPlayingResponse -> {
-                    val nowPlayingData = response.nowplaying
-                    val ignoredMessage = nowPlayingData.ignoredMessage
-                    if (ignoredMessage.code == "0") {
-                        ScrobblingResult.Success(song.id)
-                    } else {
-                        ScrobblingResult.Failure(ignoredMessage.text)
-                    }
-                }
-
-                is LastFmError -> {
-                    response.toScrobblingResult()
-                }
-
-                else -> {
-                    ScrobblingResult.Failure()
-                }
-            }
-            return result
-        } catch (e: Exception) {
-            Log.e(TAG, "Last.fm: updateNowPlaying call failed!", e)
-            return ScrobblingResult.Failure()
-        }
-    }
-
-    private fun getLastFmSessionInfoOrLogout(): LastFmSessionInfo? {
-        val currentLoginState = lastFmLoginState
-        if (currentLoginState is LoginState.LoggingIn)
-            return null
-
-        val sessionInfo = getLastFmSessionInfo()
-        if (sessionInfo == null) {
-            if (lastFmLoginState is LoginState.LoggedIn) {
-                logoutFromLastFm()
-            }
-            return null
-        }
-        return sessionInfo
-    }
-
-    private fun LastFmError.toScrobblingResult(): ScrobblingResult {
-        val errorCode = LastFmFailure.fromCode(this.error)
-        if (errorCode == LastFmFailure.Auth ||
-            errorCode == LastFmFailure.InvalidCredentials) {
-            logoutFromLastFm()
-        }
-        return ScrobblingResult.Failure(context.getString(errorCode.messageRes))
-    }
-
-    private fun setLastfmSessionInfo(user: LastFmUser, sessionKey: String): Boolean {
-        try {
-            val encryptedKey = CryptoUtil.encrypt(sessionKey)
-            val sessionInfo = Json.encodeToString(LastFmSessionInfo(user, encryptedKey))
-            val encodedValue = Base64.encode(sessionInfo.toByteArray())
-            preferences.edit(commit = true) {
-                putString(LAST_FM_SESSION_INFO, encodedValue)
-            }
-            return true
-        } catch (e: Exception) {
-            Log.e(TAG, "Couldn't save Last.fm session info.", e)
-        }
-        return false
-    }
-
-    private fun getLastFmSessionInfo(): LastFmSessionInfo? {
-        if (preferences.contains("session")) {
-            val sessionInfo = preferences.getString("session", null)
-            preferences.edit {
-                if (!preferences.contains(LAST_FM_SESSION_INFO)) {
-                    putString(LAST_FM_SESSION_INFO, sessionInfo)
-                }
-                remove("session")
-            }
-        }
-        val encodedValue = preferences.getString(LAST_FM_SESSION_INFO, null)
-        if (!encodedValue.isNullOrBlank()) {
-            try {
-                val decodedValue = Base64.decode(encodedValue)
-                val sessionInfo = Json.decodeFromString<LastFmSessionInfo>(String(decodedValue))
-                return sessionInfo.copy(key = CryptoUtil.decrypt(sessionInfo.key))
-            } catch (e: Exception) {
-                Log.e(TAG, "Couldn't decrypt Last.fm session info. Removing...", e)
-            }
-        }
-        return null
     }
 
     private suspend fun loginToListenBrainz(token: String) {
@@ -558,14 +295,6 @@ class NetworkRepositoryImpl(
     }
 
     @Serializable
-    private data class LastFmSessionInfo(
-        @SerialName("user")
-        val user: LastFmUser,
-        @SerialName("session")
-        val key: String
-    )
-
-    @Serializable
     private data class ListenBrainzSessionInfo(
         @SerialName("user_name")
         val user: String,
@@ -577,7 +306,6 @@ class NetworkRepositoryImpl(
     companion object {
         private const val TAG = "NetworkRepository"
 
-        private const val LAST_FM_SESSION_INFO = "lastfm_session"
         private const val LISTEN_BRAINZ_SESSION_INFO = "listenbrainz_session"
     }
 }

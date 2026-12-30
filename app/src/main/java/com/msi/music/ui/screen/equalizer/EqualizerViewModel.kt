@@ -53,6 +53,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
@@ -78,6 +79,7 @@ class EqualizerViewModel(
 
     val audioDevice = audioOutputObserver.audioDevice
     val bitPerfectState = audioOutputObserver.bitPerfectState
+    val isBypassedForCompare = equalizerManager.isBypassedForCompare
 
     val eqProfiles = equalizerSettings.map { it.profiles + it.customProfile }
 
@@ -87,6 +89,13 @@ class EqualizerViewModel(
 
     private val _autoEqSyncState = MutableStateFlow<AutoEqSyncState>(AutoEqSyncState.Idle)
     val autoEqSyncState: StateFlow<AutoEqSyncState> = _autoEqSyncState.asStateFlow()
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val deviceAutoEqSuggestions = combine(audioDevice, autoEqSyncState) { device, _ ->
+        device
+    }.mapLatest { device ->
+        equalizerManager.suggestAutoEqForDevice(device)
+    }.flowOn(Dispatchers.IO)
 
     private val _autoEqSearchQuery = MutableStateFlow("")
     private var autoEqSyncJob: Job? = null
@@ -110,6 +119,14 @@ class EqualizerViewModel(
         viewModelScope.launch {
             equalizerManager.setEqualizerState(equalizerSettings.value.eqState.copy(enabled = isEnabled))
         }
+    }
+
+    fun setBypassForCompare(bypassed: Boolean) {
+        equalizerManager.setBypassForCompare(bypassed)
+    }
+
+    fun resetCustomBandsToFlat() = viewModelScope.launch {
+        equalizerManager.resetCustomBandsToFlat()
     }
 
     fun setEngineMode(mode: EqEngineMode) = viewModelScope.launch {

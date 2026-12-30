@@ -29,6 +29,19 @@ data class AudioDevice(
     val isPending: Boolean = false
 ) {
 
+    val modelQueryName: String?
+        get() = if (type.isProduct) productName?.trim()?.takeIf { it.isNotEmpty() } else null
+
+    fun getSuggestedAutoEqQuery(): String? {
+        val raw = modelQueryName ?: return null
+        val cleaned = raw
+            .replace(Regex("""\s*\((LE|Hands-Free|HFP|A2DP|Stereo)\)\s*""", RegexOption.IGNORE_CASE), " ")
+            .replace(Regex("""\s*-\s*(LE|Hands-Free|Audio|Stereo)\s*$""", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("""\s+"""), " ")
+            .trim()
+        return cleaned.ifEmpty { raw }
+    }
+
     fun getDeviceName(context: Context, renameDeviceOutput: Boolean = true): String {
         if (type.isProduct && !productName.isNullOrEmpty()) {
             return productName

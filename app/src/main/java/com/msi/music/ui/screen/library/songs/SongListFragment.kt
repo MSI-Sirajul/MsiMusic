@@ -23,6 +23,7 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import androidx.core.content.edit
+import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.GridLayoutManager
 import com.msi.music.R
 import com.msi.music.core.model.GridViewType
@@ -126,12 +127,18 @@ class SongListFragment : AbsRecyclerViewCustomGridSizeFragment<SongAdapter, Grid
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         super.onCreateMenu(menu, inflater)
+        menu.add(0, R.id.action_duplicate_detector, 0, R.string.duplicate_detector_title)
+            .setIcon(R.drawable.ic_content_copy_24dp)
         SongSortMode.AllSongs.createMenu(menu)
     }
 
     override fun onMenuItemSelected(item: MenuItem): Boolean {
         if (SongSortMode.AllSongs.sortItemSelected(item)) {
             libraryViewModel.forceReload(ReloadType.Songs)
+            return true
+        }
+        if (item.itemId == R.id.action_duplicate_detector) {
+            findNavController().navigate(R.id.nav_duplicate_detector)
             return true
         }
         return super.onMenuItemSelected(item)

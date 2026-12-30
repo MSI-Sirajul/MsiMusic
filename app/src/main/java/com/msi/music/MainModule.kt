@@ -32,7 +32,6 @@ import com.msi.music.data.model.Genre
 import com.msi.music.data.remote.deezer.DeezerService
 import com.msi.music.data.remote.github.GitHubService
 import com.msi.music.data.remote.jsonHttpClient
-import com.msi.music.data.remote.lastfm.LastFmService
 import com.msi.music.data.remote.listenbrainz.ListenBrainzService
 import com.msi.music.data.remote.lyrics.LyricsDownloadService
 import com.msi.music.data.remote.musicbrainz.MusicBrainzService
@@ -69,14 +68,17 @@ import com.msi.music.playback.processor.ReplayGainAudioProcessor
 import com.msi.music.ui.screen.backup.BackupViewModel
 import com.msi.music.ui.screen.equalizer.EqualizerViewModel
 import com.msi.music.ui.screen.info.InfoViewModel
+import com.msi.music.ui.screen.insights.ListeningInsightsViewModel
 import com.msi.music.ui.screen.library.LibraryViewModel
 import com.msi.music.ui.screen.library.albums.AlbumDetailViewModel
 import com.msi.music.ui.screen.library.artists.ArtistDetailViewModel
+import com.msi.music.ui.screen.library.duplicates.DuplicateDetectorViewModel
 import com.msi.music.ui.screen.library.folders.FolderDetailViewModel
 import com.msi.music.ui.screen.library.genres.GenreDetailViewModel
 import com.msi.music.ui.screen.library.home.HomeViewModel
 import com.msi.music.ui.screen.library.playlists.PlaylistDetailViewModel
 import com.msi.music.ui.screen.library.search.SearchViewModel
+import com.msi.music.ui.screen.library.smartplaylists.SmartPlaylistsViewModel
 import com.msi.music.ui.screen.library.years.YearDetailViewModel
 import com.msi.music.ui.screen.lyrics.LyricsViewModel
 import com.msi.music.ui.screen.onboard.OnboardViewModel
@@ -95,7 +97,6 @@ val networkModule = module {
     factory { provideOkHttp(context = get()) }
     single { GitHubService(context = androidContext(), client = get()) }
     single { DeezerService(client = get()) }
-    single { LastFmService(client = get()) }
     single { ListenBrainzService(client = get()) }
     single { MusicBrainzService(client = get()) }
     single { LyricsDownloadService(client = get()) }
@@ -288,7 +289,6 @@ private val dataModule = module {
         NetworkRepositoryImpl(
             context = androidContext(),
             preferences = get(),
-            lastFmService = get(),
             listenBrainzService = get(),
             deezerService = get(),
             musicBrainzService = get()
@@ -392,6 +392,18 @@ private val viewModule = module {
 
     viewModel {
         OnboardViewModel(backupManager = get(), storageAccessManager = get())
+    }
+
+    viewModel {
+        ListeningInsightsViewModel(repository = get(), mediaEventBus = get())
+    }
+
+    viewModel {
+        SmartPlaylistsViewModel(repository = get(), mediaEventBus = get())
+    }
+
+    viewModel {
+        DuplicateDetectorViewModel(repository = get(), mediaEventBus = get())
     }
 }
 

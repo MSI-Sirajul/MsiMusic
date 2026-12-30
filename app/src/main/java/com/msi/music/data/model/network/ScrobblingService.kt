@@ -18,5 +18,5 @@
 package com.msi.music.data.model.network
 
 enum class ScrobblingService {
-    Lastfm, ListenBrainz
+    ListenBrainz
 }

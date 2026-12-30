@@ -25,6 +25,7 @@ import androidx.media3.common.MediaItem
 import com.msi.music.R
 import com.msi.music.core.model.filesystem.FileSystemQuery
 import com.msi.music.data.SearchFilter
+import com.msi.music.data.local.room.HistoryEntity
 import com.msi.music.data.local.room.PlayCountEntity
 import com.msi.music.data.local.room.PlaylistEntity
 import com.msi.music.data.local.room.PlaylistWithSongs
@@ -46,8 +47,6 @@ import com.msi.music.data.model.search.SearchQuery
 import com.msi.music.data.remote.deezer.model.DeezerAlbum
 import com.msi.music.data.remote.deezer.model.DeezerArtist
 import com.msi.music.data.remote.deezer.model.DeezerTrack
-import com.msi.music.data.remote.lastfm.model.LastFmAlbum
-import com.msi.music.data.remote.lastfm.model.LastFmArtist
 import com.msi.music.data.remote.musicbrainz.model.MusicBrainzRecording
 import com.msi.music.data.remote.musicbrainz.model.MusicBrainzSearchResponse
 import kotlinx.coroutines.flow.Flow
@@ -136,6 +135,8 @@ interface Repository {
     fun historySongsFlow(): Flow<List<Song>>
     suspend fun historySongIds(limit: Int): List<Long>
     suspend fun notRecentlyPlayedSongs(): List<Song>
+    suspend fun allPlayedEntities(): List<PlayCountEntity>
+    suspend fun historyEntities(cutoff: Long = 0): List<HistoryEntity>
     suspend fun initializeBlacklist()
     fun invalidateSongCache()
     suspend fun search(query: SearchQuery, filter: SearchFilter?): List<Any>
@@ -150,8 +151,6 @@ interface Repository {
     suspend fun deezerAlbum(artist: String, name: String): DeezerAlbum?
     suspend fun musicBrainzRecording(title: String, artist: String): MusicBrainzSearchResponse?
     suspend fun musicBrainzRecordingDetails(id: String): MusicBrainzRecording?
-    suspend fun artistInfo(name: String, lang: String?, cache: String?): LastFmArtist?
-    suspend fun albumInfo(artist: String, album: String, lang: String?): LastFmAlbum?
 }
 
 class RealRepository(
@@ -517,6 +516,12 @@ class RealRepository(
     override suspend fun notRecentlyPlayedSongs(): List<Song> =
         smartRepository.notRecentlyPlayedSongs()
 
+    override suspend fun allPlayedEntities(): List<PlayCountEntity> =
+        smartRepository.allPlayedEntities()
+
+    override suspend fun historyEntities(cutoff: Long): List<HistoryEntity> =
+        smartRepository.historyEntities(cutoff)
+
     override suspend fun initializeBlacklist() {
         songRepository.initializeBlacklist()
     }
@@ -559,10 +564,4 @@ class RealRepository(
 
     override suspend fun musicBrainzRecordingDetails(id: String) =
         networkRepository.musicBrainzRecordingDetails(id)
-
-    override suspend fun artistInfo(name: String, lang: String?, cache: String?) =
-        networkRepository.artistInfo(name, lang, cache)
-
-    override suspend fun albumInfo(artist: String, album: String, lang: String?) =
-        networkRepository.albumInfo(artist, album, lang)
 }

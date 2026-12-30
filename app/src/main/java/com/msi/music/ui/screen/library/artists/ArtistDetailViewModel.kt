@@ -8,8 +8,6 @@ import androidx.lifecycle.liveData
 import androidx.lifecycle.viewModelScope
 import com.msi.music.core.sort.sortedByMediaName
 import com.msi.music.data.model.Artist
-import com.msi.music.data.model.network.NetworkFeature
-import com.msi.music.data.remote.lastfm.model.LastFmArtist
 import com.msi.music.data.repository.Repository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -39,15 +37,5 @@ class ArtistDetailViewModel(
 
     fun getSimilarArtists(artist: Artist): LiveData<List<Artist>> = liveData(Dispatchers.IO) {
         emit(repository.similarAlbumArtists(artist).sortedByMediaName { it.name })
-    }
-
-    fun getArtistBio(
-        name: String,
-        lang: String?,
-        cache: String?
-    ): LiveData<LastFmArtist?> = liveData(Dispatchers.IO) {
-        if (NetworkFeature.Lastfm.Biographies.isAvailable) {
-            emit(repository.artistInfo(name, lang, cache))
-        }
     }
 }

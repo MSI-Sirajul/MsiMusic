@@ -44,6 +44,12 @@ interface HistoryDao {
     @Query("""
     SELECT * FROM HistoryEntity
     WHERE (:cutoff = 0 OR time_played > :cutoff)
+    ORDER BY time_played DESC""")
+    suspend fun historyEntities(cutoff: Long = 0): List<HistoryEntity>
+
+    @Query("""
+    SELECT * FROM HistoryEntity
+    WHERE (:cutoff = 0 OR time_played > :cutoff)
     ORDER BY time_played DESC
     LIMIT $HISTORY_LIMIT""")
     fun historySongsFlow(cutoff: Long = 0): Flow<List<HistoryEntity>>

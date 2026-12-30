@@ -41,7 +41,6 @@ import com.msi.music.core.sort.SortMode
 import com.msi.music.data.mapper.searchFilter
 import com.msi.music.data.model.Album
 import com.msi.music.data.model.Song
-import com.msi.music.data.remote.lastfm.model.LastFmAlbum
 import com.msi.music.databinding.FragmentAlbumDetailBinding
 import com.msi.music.extensions.applyHorizontalWindowInsets
 import com.msi.music.extensions.dp
@@ -67,7 +66,6 @@ import com.msi.music.ui.ISongCallback
 import com.msi.music.ui.adapters.HeaderAdapter
 import com.msi.music.ui.adapters.HorizontalListAdapter
 import com.msi.music.ui.adapters.SectionHeaderAdapter
-import com.msi.music.ui.adapters.WikiAdapter
 import com.msi.music.ui.adapters.album.AlbumAdapter
 import com.msi.music.ui.adapters.song.SimpleSongAdapter
 import com.msi.music.ui.component.base.AbsMainActivityFragment
@@ -78,7 +76,6 @@ import com.msi.music.ui.component.menu.onSongsMenu
 import com.msi.music.util.Preferences
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
-import java.util.Locale
 
 /**
  * @author MSi M. A. (Sirajul)
@@ -99,12 +96,9 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
     private lateinit var songHeaderAdapter: SectionHeaderAdapter
     private lateinit var simpleSongAdapter: SimpleSongAdapter
     private lateinit var moreAlbumsAdapter: HorizontalListAdapter
-    private lateinit var wikiAdapter: WikiAdapter
     private lateinit var concatAdapter: ConcatAdapter
 
     private var albumArtistExists = false
-    private var lang: String? = null
-    private var biography: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -199,8 +193,6 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
             }
         }
 
-        wikiAdapter = WikiAdapter()
-
         updateConcatAdapter()
         binding.recyclerView.layoutManager = LinearLayoutManager(requireContext())
     }
@@ -210,8 +202,7 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
             headerAdapter,
             songHeaderAdapter,
             simpleSongAdapter,
-            moreAlbumsAdapter,
-            wikiAdapter
+            moreAlbumsAdapter
         )
         binding.recyclerView.adapter = concatAdapter
     }
@@ -245,22 +236,11 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
 
         simpleSongAdapter.dataSet = album.songs
         loadSimilarContent(album)
-        loadWiki(album)
     }
 
     private fun loadSimilarContent(album: Album) {
         detailViewModel.getSimilarAlbums(album).observe(viewLifecycleOwner) {
             moreAlbums(it)
-        }
-    }
-
-    private fun loadWiki(album: Album, lang: String? = Locale.getDefault().language) {
-        this.biography = null
-        this.lang = lang
-        detailViewModel.getAlbumWiki(album, lang).observe(viewLifecycleOwner) { lastFmAlbum ->
-            if (lastFmAlbum != null) {
-                aboutAlbum(lastFmAlbum)
-            }
         }
     }
 
@@ -277,21 +257,6 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
             (moreAlbumsAdapter.innerAdapter as AlbumAdapter).dataSet = albums
         } else {
             moreAlbumsAdapter.setVisible(false)
-        }
-    }
-
-    private fun aboutAlbum(lastFmAlbum: LastFmAlbum) {
-        val albumValue = lastFmAlbum.album
-        if (albumValue != null) {
-            if (!albumValue.wiki?.content.isNullOrEmpty()) {
-                biography = albumValue.wiki.content
-                wikiAdapter.update(getString(R.string.about_x_title, getAlbum().name), biography)
-            }
-        }
-
-        // If the "lang" parameter is set and no biography is given, retry with default language
-        if (biography == null && lang != null) {
-            loadWiki(getAlbum(), null)
         }
     }
 

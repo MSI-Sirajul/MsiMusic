@@ -7,7 +7,6 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.liveData
 import androidx.lifecycle.viewModelScope
 import com.msi.music.data.model.Album
-import com.msi.music.data.model.network.NetworkFeature
 import com.msi.music.data.repository.Repository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -31,12 +30,6 @@ class AlbumDetailViewModel(
     fun getSimilarAlbums(album: Album): LiveData<List<Album>> = liveData(Dispatchers.IO) {
         repository.similarAlbums(album).let {
             if (it.isNotEmpty()) emit(it)
-        }
-    }
-
-    fun getAlbumWiki(album: Album, lang: String?) = liveData(Dispatchers.IO) {
-        if (NetworkFeature.Lastfm.Biographies.isAvailable) {
-            emit(repository.albumInfo(album.albumArtistName ?: album.artistName, album.name, lang))
         }
     }
 }

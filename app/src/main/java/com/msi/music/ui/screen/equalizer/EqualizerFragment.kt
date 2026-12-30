@@ -27,6 +27,7 @@ import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import com.msi.music.MainActivity
+import com.msi.music.R
 import com.msi.music.extensions.materialSharedAxis
 import com.msi.music.ui.screen.player.PlayerViewModel
 import com.msi.music.ui.theme.MSiMusicTheme
@@ -49,7 +50,8 @@ class EqualizerFragment : Fragment() {
             setContent {
                 MSiMusicTheme {
                     EqualizerScreen(
-                        onBackClick = { findNavController().navigateUp() }
+                        onBackClick = { findNavController().navigateUp() },
+                        onOpenSoundSettings = { findNavController().navigate(R.id.nav_sound_settings) }
                     )
                 }
             }

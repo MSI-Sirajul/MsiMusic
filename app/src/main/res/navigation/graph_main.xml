@@ -201,4 +201,19 @@
         android:name="com.msi.music.ui.screen.about.AboutFragment"
         android:label="AboutFragment"/>
 
+    <fragment
+        android:id="@+id/nav_listening_insights"
+        android:name="com.msi.music.ui.screen.insights.ListeningInsightsFragment"
+        android:label="ListeningInsightsFragment"/>
+
+    <fragment
+        android:id="@+id/nav_smart_playlists"
+        android:name="com.msi.music.ui.screen.library.smartplaylists.SmartPlaylistsFragment"
+        android:label="SmartPlaylistsFragment"/>
+
+    <fragment
+        android:id="@+id/nav_duplicate_detector"
+        android:name="com.msi.music.ui.screen.library.duplicates.DuplicateDetectorFragment"
+        android:label="DuplicateDetectorFragment"/>
+
 </navigation>

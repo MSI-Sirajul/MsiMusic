@@ -22,11 +22,6 @@ sealed class LoginParams(
 ) {
     operator fun get(key: String) = data[key]
 
-    data class Lastfm(
-        val username: String,
-        val password: String
-    ) : LoginParams(mapOf("username" to username, "password" to password))
-
     data class ListenBrainz(
         val token: String
     ) : LoginParams(mapOf("token" to token))

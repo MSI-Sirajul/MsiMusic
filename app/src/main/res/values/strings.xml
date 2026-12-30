@@ -1048,4 +1048,86 @@
     <string name="uncaught_error_restart_app">Restart app</string>
     <string name="uncaught_error_github">Open issue on GitHub</string>
     <string name="uncaught_error_send">Send report</string>
+
+    <!-- Equalizer & DSP Workflow -->
+    <string name="eq_output_device_title">Active output</string>
+    <string name="eq_match_autoeq">Find AutoEQ</string>
+    <string name="eq_suggested_autoeq_title">Matched for your device</string>
+    <string name="eq_ab_bypass">A/B Bypass</string>
+    <string name="eq_ab_active">EQ Active</string>
+    <string name="eq_ab_bypass_banner">Bypassing EQ &amp; DSP for A/B comparison (0 dB flat)</string>
+    <string name="eq_flatten_bands">Flat (0 dB)</string>
+    <string name="eq_open_sound_settings">Open sound settings</string>
+    <string name="eq_switch_balanced_mode">Switch to Balanced mode</string>
+    <string name="eq_autoeq_sync_tip">Sync the AutoEQ database to browse 4,000+ headphone profiles.</string>
+    <string name="eq_search_connected_device">Search %s</string>
+    <string name="eq_dsp_pipeline_title">Equalizer &amp; AutoEQ</string>
+    <string name="eq_dsp_status_active">Active profile: %s</string>
+    <string name="eq_dsp_status_off">Equalizer is turned off</string>
+    <string name="eq_dsp_status_bypassed">Bypassed while %s is enabled</string>
+    <string name="eq_open_equalizer_action">Open EQ</string>
+    <string name="eq_clear_search">Clear search</string>
+
+    <!-- Listening Insights Dashboard -->
+    <string name="listening_insights_title">Listening Insights</string>
+    <string name="listening_insights_subtitle">Your top artists, tracks &amp; habits</string>
+    <string name="insights_timeframe_all">All time</string>
+    <string name="insights_timeframe_month">30 days</string>
+    <string name="insights_timeframe_week">7 days</string>
+    <string name="insights_total_listening_time">Listening time</string>
+    <string name="insights_total_plays">Total plays</string>
+    <string name="insights_library_explored">Library explored</string>
+    <string name="insights_tracks_fraction">%1$d of %2$d tracks</string>
+    <string name="insights_top_genre">Top genre: %s</string>
+    <string name="insights_unique_artists">%d artists</string>
+    <string name="insights_play_top_mix">Play top mix</string>
+    <string name="insights_shuffle_unplayed">Shuffle unplayed</string>
+    <string name="insights_top_artists">Top artists</string>
+    <string name="insights_top_tracks">Top tracks</string>
+    <string name="insights_top_albums">Top albums</string>
+    <string name="insights_plays_count">%d plays</string>
+    <string name="insights_skips_count">%d skips</string>
+    <string name="insights_empty_title">No listening insights yet</string>
+    <string name="insights_empty_subtitle">Play your music library to see your top artists, tracks, and listening stats.</string>
+    <string name="insights_shuffle_library">Shuffle library</string>
+
+    <!-- Smart Auto-Playlists -->
+    <string name="smart_playlists_title">Smart Auto-Playlists</string>
+    <string name="smart_playlists_subtitle">Dynamic mixes built from your library</string>
+    <string name="smart_mix_heavy_rotation">Heavy Rotation</string>
+    <string name="smart_mix_heavy_rotation_desc">Your most frequently played tracks</string>
+    <string name="smart_mix_recently_added">Recently Added</string>
+    <string name="smart_mix_recently_added_desc">Newest tracks in your library</string>
+    <string name="smart_mix_hidden_gems">Hidden Gems</string>
+    <string name="smart_mix_hidden_gems_desc">Tracks with zero plays waiting to be heard</string>
+    <string name="smart_mix_forgotten_favorites">Forgotten Favorites</string>
+    <string name="smart_mix_forgotten_favorites_desc">Played favorites you haven\'t heard in 2+ weeks</string>
+    <string name="smart_mix_favorites_radio">Favorites Mix</string>
+    <string name="smart_mix_favorites_radio_desc">Loved tracks plus songs from those artists</string>
+    <string name="smart_mix_lossless">Hi-Res &amp; Lossless</string>
+    <string name="smart_mix_lossless_desc">FLAC, WAV, ALAC, and high-resolution audio files</string>
+    <string name="smart_mix_long_sessions">Extended Cuts</string>
+    <string name="smart_mix_long_sessions_desc">Tracks longer than 5 minutes</string>
+    <string name="smart_mix_save_as_playlist">Save as playlist</string>
+    <string name="smart_mix_saved_playlist">Saved \"%s\" to Playlists</string>
+    <string name="smart_mix_empty_title">No matching tracks</string>
+    <string name="smart_mix_empty_subtitle">This dynamic mix will populate automatically as your library grows.</string>
+
+    <!-- Duplicate Song Detector -->
+    <string name="duplicate_detector_title">Duplicate Songs</string>
+    <string name="duplicate_detector_subtitle">Scan &amp; clean duplicate files</string>
+    <string name="duplicate_filter_all">All</string>
+    <string name="duplicate_filter_exact">Exact match</string>
+    <string name="duplicate_filter_near">Same title &amp; length</string>
+    <string name="duplicate_groups_summary">%1$d groups • %2$d extra copies • %3$s</string>
+    <string name="duplicate_smart_select">Select redundant copies</string>
+    <string name="duplicate_clear_selection">Clear selection</string>
+    <string name="duplicate_delete_selected">Delete (%d)</string>
+    <string name="duplicate_keep_best_badge">Best quality</string>
+    <string name="duplicate_exact_badge">Exact match</string>
+    <string name="duplicate_near_badge">Title &amp; duration</string>
+    <string name="duplicate_scanning">Scanning your library for duplicate audio files…</string>
+    <string name="duplicate_empty_title">No duplicates found</string>
+    <string name="duplicate_empty_subtitle">Your music library is clean with no duplicate song files detected.</string>
+    <string name="duplicate_audition_track">Play track to compare</string>
 </resources>
