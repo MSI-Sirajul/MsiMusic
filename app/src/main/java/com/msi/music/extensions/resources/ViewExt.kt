@@ -119,6 +119,7 @@ fun View.showBounceAnimation() {
 typealias AnimationCompleted = () -> Unit
 
 fun View.show(animate: Boolean = false, onCompleted: AnimationCompleted? = null) {
+    animate().cancel()
     if (!animate) {
         alpha = 1f
         isVisible = true
@@ -132,11 +133,9 @@ fun View.show(animate: Boolean = false, onCompleted: AnimationCompleted? = null)
             .alpha(1f)
             .setDuration(MSI_ANIM_TIME)
             .withStartAction {
-                setLayerType(View.LAYER_TYPE_HARDWARE, null)
                 isVisible = true
             }
             .withEndAction {
-                setLayerType(View.LAYER_TYPE_NONE, null)
                 onCompleted?.invoke()
             }
             .start()
@@ -144,6 +143,7 @@ fun View.show(animate: Boolean = false, onCompleted: AnimationCompleted? = null)
 }
 
 fun View.hide(animate: Boolean = false, onCompleted: AnimationCompleted? = null) {
+    animate().cancel()
     if (!animate) {
         isVisible = false
         onCompleted?.invoke()
@@ -155,11 +155,7 @@ fun View.hide(animate: Boolean = false, onCompleted: AnimationCompleted? = null)
         this.animate()
             .alpha(0f)
             .setDuration(MSI_ANIM_TIME)
-            .withStartAction {
-                setLayerType(View.LAYER_TYPE_HARDWARE, null)
-            }
             .withEndAction {
-                setLayerType(View.LAYER_TYPE_NONE, null)
                 isVisible = false
                 onCompleted?.invoke()
             }

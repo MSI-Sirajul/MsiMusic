@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
@@ -65,6 +66,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import com.msi.music.R
 import com.msi.music.core.model.lyrics.LyricsViewSettings
 import com.msi.music.core.model.lyrics.LyricsViewState
@@ -642,6 +646,11 @@ private fun BubblesLine(
     var bubblesContainerHeight by remember {
         mutableFloatStateOf(0f)
     }
+    var isVisibleInViewport by remember {
+        mutableStateOf(false)
+    }
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val isAnimating = selectedLine && isVisibleInViewport && lifecycleState.isAtLeast(Lifecycle.State.STARTED)
 
     val progressFraction by remember(progressMillis) {
         derivedStateOf {
@@ -653,65 +662,72 @@ private fun BubblesLine(
     val density = LocalDensity.current
     val height = with(density) { (fontSize / 1.35).toDp() }
 
-    val infiniteTransition = rememberInfiniteTransition(
-        label = "bubbles-transition"
-    )
-
     val firstBubbleProgress by remember(progressFraction) {
         derivedStateOf {
             (progressFraction / .33f).coerceIn(0f, 1f)
         }
     }
-
-    val firstBubbleTranslationX by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 3f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2000, easing = EaseInOut),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "first-bubble-translation-x"
-    )
-
     val secondBubbleProgress by remember(progressFraction) {
         derivedStateOf {
             ((progressFraction - .33f) / .33f).coerceIn(0f, 1f)
         }
     }
-
-    val secondBubbleTranslationX by infiniteTransition.animateFloat(
-        initialValue = -2f,
-        targetValue = 2f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2000, easing = EaseInOut),
-            repeatMode = RepeatMode.Reverse,
-            initialStartOffset = StartOffset(
-                offsetMillis = 500,
-                offsetType = StartOffsetType.FastForward
-            )
-        ),
-        label = "first-bubble-translation-x"
-    )
-
     val thirdBubbleProgress by remember(progressFraction) {
         derivedStateOf {
             ((progressFraction - .33f * 2) / .33f).coerceIn(0f, 1f)
         }
     }
 
-    val thirdBubbleTranslationX by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = -3f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2000, easing = EaseInOut),
-            repeatMode = RepeatMode.Reverse,
-            initialStartOffset = StartOffset(
-                offsetMillis = 1000,
-                offsetType = StartOffsetType.FastForward
-            )
-        ),
-        label = "first-bubble-translation-x"
-    )
+    val firstBubbleTranslationX: Float
+    val secondBubbleTranslationX: Float
+    val thirdBubbleTranslationX: Float
+    if (isAnimating) {
+        val infiniteTransition = rememberInfiniteTransition(
+            label = "bubbles-transition"
+        )
+        val firstAnim by infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 3f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 2000, easing = EaseInOut),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "first-bubble-translation-x"
+        )
+        val secondAnim by infiniteTransition.animateFloat(
+            initialValue = -2f,
+            targetValue = 2f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 2000, easing = EaseInOut),
+                repeatMode = RepeatMode.Reverse,
+                initialStartOffset = StartOffset(
+                    offsetMillis = 500,
+                    offsetType = StartOffsetType.FastForward
+                )
+            ),
+            label = "second-bubble-translation-x"
+        )
+        val thirdAnim by infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = -3f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 2000, easing = EaseInOut),
+                repeatMode = RepeatMode.Reverse,
+                initialStartOffset = StartOffset(
+                    offsetMillis = 1000,
+                    offsetType = StartOffsetType.FastForward
+                )
+            ),
+            label = "third-bubble-translation-x"
+        )
+        firstBubbleTranslationX = firstAnim
+        secondBubbleTranslationX = secondAnim
+        thirdBubbleTranslationX = thirdAnim
+    } else {
+        firstBubbleTranslationX = 0f
+        secondBubbleTranslationX = 0f
+        thirdBubbleTranslationX = 0f
+    }
 
     val scale by animateFloatAsState(
         targetValue = if (progressFraction < .97f) 1f else 1.2f,
@@ -722,6 +738,7 @@ private fun BubblesLine(
         modifier = modifier
             .padding(vertical = 4.dp)
             .height(height)
+            .onVisibilityChanged { isVisibleInViewport = it }
             .onGloballyPositioned {
                 bubblesContainerHeight = it.size.height.toFloat()
             },

@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -79,8 +80,8 @@ import com.msi.music.extensions.media.songDurationStr
 import com.msi.music.ui.component.compose.CollapsibleAppBarScaffold
 import com.msi.music.ui.component.compose.EmptyView
 import com.msi.music.ui.component.compose.MediaImage
+import com.msi.music.ui.component.compose.rememberAppBarMode
 import com.msi.music.ui.screen.library.LibraryViewModel
-import com.msi.music.util.Preferences
 import org.koin.compose.viewmodel.koinActivityViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -110,11 +111,13 @@ fun SmartPlaylistsScreen(
         }
     }
 
+    val headerMode = rememberAppBarMode()
+
     CollapsibleAppBarScaffold(
         title = stringResource(R.string.smart_playlists_title),
         onBackClick = onBackClick,
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        headerMode = Preferences.appBarMode,
+        headerMode = headerMode,
         miniPlayerMargin = miniPlayerMargin.totalMargin
     ) { contentPadding ->
         Box(
@@ -142,7 +145,7 @@ fun SmartPlaylistsScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.fillMaxSize()
                     ) {
-                        item(key = "subtitle") {
+                        item(key = "subtitle", contentType = "subtitle") {
                             Text(
                                 text = stringResource(R.string.smart_playlists_subtitle),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -153,7 +156,8 @@ fun SmartPlaylistsScreen(
 
                         items(
                             items = state.mixes,
-                            key = { it.id.name }
+                            key = { it.id.name },
+                            contentType = { "smart_mix_card" }
                         ) { mix ->
                             val mixTitle = stringResource(mix.titleRes)
                             SmartMixCard(
@@ -208,9 +212,12 @@ private fun SmartMixCard(
     onSaveClick: () -> Unit
 ) {
     val context = LocalContext.current
-    val statsText = "${mix.songs.size.asNumberOfSongs(context)} • ${
-        mix.totalDurationMs.asReadableDuration(readableFormat = true)
-    }"
+    val previewSongs = remember(mix.songs) { mix.songs.take(6) }
+    val statsText = remember(context, mix.songs.size, mix.totalDurationMs) {
+        "${mix.songs.size.asNumberOfSongs(context)} • ${
+            mix.totalDurationMs.asReadableDuration(readableFormat = true)
+        }"
+    }
 
     Card(
         onClick = onCardClick,
@@ -285,8 +292,9 @@ private fun SmartMixCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 items(
-                    items = mix.songs.take(6),
-                    key = { it.id }
+                    items = previewSongs,
+                    key = { it.id },
+                    contentType = { "preview_thumb" }
                 ) { song ->
                     MediaImage(
                         model = song,
@@ -387,11 +395,13 @@ private fun SmartMixPreviewSheet(
 
         LazyColumn(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.heightIn(max = 420.dp)
         ) {
             itemsIndexed(
                 items = mix.songs,
-                key = { _, song -> song.id }
+                key = { _, song -> song.id },
+                contentType = { _, _ -> "preview_song_row" }
             ) { index, song ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

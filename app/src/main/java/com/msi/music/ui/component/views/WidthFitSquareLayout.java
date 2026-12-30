@@ -27,18 +27,28 @@ public class WidthFitSquareLayout extends FrameLayout {
 
     public WidthFitSquareLayout(Context context) {
         super(context);
+        init();
     }
 
     public WidthFitSquareLayout(Context context, AttributeSet attrs) {
         super(context, attrs);
+        init();
     }
 
     public WidthFitSquareLayout(Context context, AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
+        init();
     }
 
     public WidthFitSquareLayout(Context context, AttributeSet attrs, int defStyleAttr, int defStyleRes) {
         super(context, attrs, defStyleAttr, defStyleRes);
+        init();
+    }
+
+    private void init() {
+        if (getBackground() == null && getForeground() == null) {
+            setWillNotDraw(true);
+        }
     }
 
     @Override

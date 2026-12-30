@@ -99,6 +99,11 @@ class SquigglyProgress : Drawable() {
                 lastFrameTime = SystemClock.uptimeMillis()
             }
             heightAnimator?.cancel()
+            if (!isVisible) {
+                heightFraction = if (field) 1f else 0f
+                heightAnimator = null
+                return
+            }
             heightAnimator =
                 ValueAnimator.ofFloat(heightFraction, if (animate) 1f else 0f).apply {
                     if (animate) {
@@ -124,12 +129,32 @@ class SquigglyProgress : Drawable() {
                 }
         }
 
+    override fun setVisible(visible: Boolean, restart: Boolean): Boolean {
+        val changed = super.setVisible(visible, restart)
+        if (!visible) {
+            heightAnimator?.cancel()
+            heightAnimator = null
+            lastFrameTime = -1L
+        } else if (changed || restart) {
+            if (animate) {
+                lastFrameTime = SystemClock.uptimeMillis()
+                heightFraction = 1f
+                invalidateSelf()
+            } else {
+                heightFraction = 0f
+            }
+        }
+        return changed
+    }
+
     override fun draw(canvas: Canvas) {
-        if (animate) {
+        if (animate && isVisible) {
             invalidateSelf()
             val now = SystemClock.uptimeMillis()
-            phaseOffset += (now - lastFrameTime) / 1000f * phaseSpeed
-            phaseOffset %= waveLength
+            if (lastFrameTime != -1L) {
+                phaseOffset += (now - lastFrameTime) / 1000f * phaseSpeed
+                phaseOffset %= waveLength
+            }
             lastFrameTime = now
         }
 
@@ -234,7 +259,7 @@ class SquigglyProgress : Drawable() {
     }
 
     override fun onLevelChange(level: Int): Boolean {
-        return animate
+        return animate && isVisible
     }
 
     override fun setTintList(tint: ColorStateList?) {

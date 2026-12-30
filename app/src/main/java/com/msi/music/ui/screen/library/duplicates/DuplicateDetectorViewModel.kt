@@ -29,6 +29,7 @@ import com.msi.music.extensions.media.displayArtistName
 import com.msi.music.extensions.media.isArtistNameUnknown
 import com.msi.music.extensions.utilities.normalize
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -91,6 +92,11 @@ class DuplicateDetectorViewModel(
     private val _selectedSongIds = MutableStateFlow<Set<Long>>(emptySet())
     val selectedSongIds: StateFlow<Set<Long>> = _selectedSongIds.asStateFlow()
 
+    private var scanJob: Job? = null
+
+    @Volatile
+    private var needsRescan: Boolean = true
+
     val uiState: StateFlow<DuplicateDetectorUiState> = combine(
         allGroups,
         _selectedFilter
@@ -122,11 +128,12 @@ class DuplicateDetectorViewModel(
     )
 
     init {
-        scanLibrary()
+        scanLibrary(force = true)
         viewModelScope.launch {
             mediaEventBus.eventFlow.collect { event ->
                 if (event == MediaEvent.MediaContentChanged) {
-                    scanLibrary()
+                    needsRescan = true
+                    scanLibrary(force = true)
                 }
             }
         }
@@ -167,8 +174,12 @@ class DuplicateDetectorViewModel(
             .toList()
     }
 
-    fun scanLibrary() {
-        viewModelScope.launch(Dispatchers.IO) {
+    fun scanLibrary(force: Boolean = true) {
+        if (!force && (!needsRescan || scanJob?.isActive == true)) {
+            return
+        }
+        scanJob?.cancel()
+        scanJob = viewModelScope.launch(Dispatchers.IO) {
             val allSongs = repository.allSongs()
             val detectedGroups = detectDuplicates(allSongs)
             val validIds = detectedGroups
@@ -176,6 +187,7 @@ class DuplicateDetectorViewModel(
                 .flatMap { it.candidates.asSequence() }
                 .mapTo(HashSet()) { it.song.id }
             _selectedSongIds.update { current -> current.intersect(validIds) }
+            needsRescan = false
             allGroups.value = detectedGroups
         }
     }

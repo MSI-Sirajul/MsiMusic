@@ -30,6 +30,9 @@ import com.msi.music.data.model.Song
 import com.msi.music.data.repository.Repository
 import com.msi.music.extensions.media.displayArtistName
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -107,8 +110,6 @@ private data class RawPlayRecord(
 
 private data class InsightsSnapshot(
     val allSongs: List<Song>,
-    val allAlbums: Map<Long, Album>,
-    val artistsByName: Map<String, Artist>,
     val playedEntities: List<com.msi.music.data.local.room.PlayCountEntity>,
     val historyEntities: List<com.msi.music.data.local.room.HistoryEntity>
 )
@@ -122,6 +123,12 @@ class ListeningInsightsViewModel(
     val selectedTimeframe: StateFlow<InsightsTimeframe> = _selectedTimeframe
 
     private val snapshot = MutableStateFlow<InsightsSnapshot?>(null)
+
+    private var refreshJob: Job? = null
+    private var lastRefreshTimeMs: Long = 0L
+
+    @Volatile
+    private var isDirty: Boolean = true
 
     val uiState: StateFlow<ListeningInsightsUiState> = combine(
         snapshot,
@@ -139,11 +146,12 @@ class ListeningInsightsViewModel(
     )
 
     init {
-        refresh()
+        refresh(force = true)
         viewModelScope.launch {
             mediaEventBus.eventFlow.collect { event ->
                 if (event == MediaEvent.MediaContentChanged) {
-                    refresh()
+                    isDirty = true
+                    refresh(force = true)
                 }
             }
         }
@@ -153,21 +161,26 @@ class ListeningInsightsViewModel(
         _selectedTimeframe.value = timeframe
     }
 
-    fun refresh() {
-        viewModelScope.launch(Dispatchers.IO) {
-            val allSongs = repository.allSongs()
-            val allAlbums = repository.allAlbums().associateBy { it.id }
-            val artistsByName = (repository.allAlbumArtists() + repository.allArtists())
-                .associateBy { it.name.trim().lowercase() }
-            val playedEntities = repository.allPlayedEntities()
-            val historyEntities = repository.historyEntities(0L)
-            snapshot.value = InsightsSnapshot(
-                allSongs = allSongs,
-                allAlbums = allAlbums,
-                artistsByName = artistsByName,
-                playedEntities = playedEntities,
-                historyEntities = historyEntities
-            )
+    fun refresh(force: Boolean = true) {
+        val now = System.currentTimeMillis()
+        if (!force && !isDirty && (refreshJob?.isActive == true || now - lastRefreshTimeMs < RESUME_REFRESH_COOLDOWN_MS)) {
+            return
+        }
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch(Dispatchers.IO) {
+            val loadedSnapshot = coroutineScope {
+                val allSongsDeferred = async { repository.allSongs() }
+                val playedDeferred = async { repository.allPlayedEntities() }
+                val historyDeferred = async { repository.historyEntities(0L) }
+                InsightsSnapshot(
+                    allSongs = allSongsDeferred.await(),
+                    playedEntities = playedDeferred.await(),
+                    historyEntities = historyDeferred.await()
+                )
+            }
+            lastRefreshTimeMs = System.currentTimeMillis()
+            isDirty = false
+            snapshot.value = loadedSnapshot
         }
     }
 
@@ -273,15 +286,33 @@ class ListeningInsightsViewModel(
                 val plays = group.sumOf { it.playCount }
                 val durationMs = group.sumOf { it.playCount.toLong() * it.song.duration.coerceAtLeast(0L) }
                 val topRecord = group.maxBy { it.playCount }
-                val matchedArtist = data.artistsByName[rawName.lowercase()]
+                val repSong = topRecord.song
+                val repAlbumArtist = repSong.albumArtistName
+                val isAlbumArtist = !repAlbumArtist.isNullOrBlank() &&
+                    repAlbumArtist.trim().equals(rawName, ignoreCase = true)
+                val derivedArtist = Artist(
+                    id = repSong.artistId,
+                    albums = listOf(
+                        Album(
+                            id = repSong.albumId,
+                            artistName = repSong.artistName,
+                            albumArtistName = repAlbumArtist,
+                            year = repSong.year,
+                            firstSongIndex = 0,
+                            songs = listOf(repSong)
+                        )
+                    ),
+                    filterSingles = false,
+                    isAlbumArtist = isAlbumArtist
+                )
                 Triple(
                     rawName,
-                    matchedArtist to topRecord.song,
+                    derivedArtist to repSong,
                     Triple(plays, group.size, durationMs)
                 )
             }
             .sortedWith(
-                compareByDescending<Triple<String, Pair<Artist?, Song>, Triple<Int, Int, Long>>> {
+                compareByDescending<Triple<String, Pair<Artist, Song>, Triple<Int, Int, Long>>> {
                     it.third.first
                 }.thenByDescending { it.third.third }
             )
@@ -290,11 +321,12 @@ class ListeningInsightsViewModel(
         val maxArtistPlays = (sortedArtistsRaw.firstOrNull()?.third?.first ?: 1).coerceAtLeast(1)
         val topArtists = sortedArtistsRaw.map { (rawName, artistAndSong, stats) ->
             val (plays, trackCount, durationMs) = stats
+            val derivedArtist = artistAndSong.first
             ArtistInsight(
                 rawName = rawName,
-                displayName = artistAndSong.first?.name?.displayArtistName()
+                displayName = derivedArtist.name.takeIf { it != "-" }?.displayArtistName()
                     ?: rawName.displayArtistName(),
-                artist = artistAndSong.first,
+                artist = derivedArtist,
                 representativeSong = artistAndSong.second,
                 playCount = plays,
                 trackCount = trackCount,
@@ -310,8 +342,17 @@ class ListeningInsightsViewModel(
             .map { (albumId, group) ->
                 val plays = group.sumOf { it.playCount }
                 val topRecord = group.maxBy { it.playCount }
-                val matchedAlbum = data.allAlbums[albumId]
-                Triple(albumId, matchedAlbum to topRecord.song, plays)
+                val repSong = topRecord.song
+                val albumSongs = group.map { it.song }
+                val derivedAlbum = Album(
+                    id = albumId,
+                    artistName = repSong.artistName,
+                    albumArtistName = repSong.albumArtistName,
+                    year = repSong.year,
+                    firstSongIndex = 0,
+                    songs = albumSongs
+                )
+                Triple(albumId, derivedAlbum to repSong, plays)
             }
             .sortedByDescending { it.third }
             .take(8)
@@ -322,8 +363,8 @@ class ListeningInsightsViewModel(
             val repSong = albumAndSong.second
             AlbumInsight(
                 albumId = albumId,
-                name = matchedAlbum?.name ?: repSong.albumName,
-                artistName = matchedAlbum?.artistName ?: repSong.displayArtistName(),
+                name = matchedAlbum.name.ifBlank { repSong.albumName },
+                artistName = matchedAlbum.artistName.ifBlank { repSong.displayArtistName() },
                 album = matchedAlbum,
                 representativeSong = repSong,
                 playCount = plays,
@@ -362,5 +403,9 @@ class ListeningInsightsViewModel(
             topTracks = topTracks,
             unplayedSongs = unplayedSongs
         )
+    }
+
+    companion object {
+        private const val RESUME_REFRESH_COOLDOWN_MS = 3_000L
     }
 }

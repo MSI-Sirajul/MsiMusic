@@ -40,6 +40,8 @@ import com.msi.music.data.model.Album
 import com.msi.music.data.model.Artist
 import com.msi.music.data.model.Genre
 import com.msi.music.data.model.Song
+import com.msi.music.databinding.ItemListBinding
+import com.msi.music.databinding.SubHeaderBinding
 import com.msi.music.extensions.media.albumInfo
 import com.msi.music.extensions.media.artistInfo
 import com.msi.music.extensions.media.asNumberOfSongs
@@ -84,12 +86,11 @@ class SearchAdapter(
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
+        val inflater = LayoutInflater.from(parent.context)
         if (viewType == HEADER) {
-            return ViewHolder(
-                LayoutInflater.from(parent.context).inflate(R.layout.sub_header, parent, false), viewType
-            )
+            return ViewHolder(SubHeaderBinding.inflate(inflater, parent, false), viewType)
         }
-        return ViewHolder(LayoutInflater.from(parent.context).inflate(R.layout.item_list, parent, false), viewType)
+        return ViewHolder(ItemListBinding.inflate(inflater, parent, false), viewType)
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
@@ -136,7 +137,7 @@ class SearchAdapter(
                 holder.title?.text = genre.name
                 holder.text?.text = genre.songCount.asNumberOfSongs(holder.itemView.context)
                 holder.image?.load(genre) {
-                    placeholderDrawableRes(holder.image.context, DEFAULT_GENRE_IMAGE)
+                    placeholderDrawableRes(holder.itemView.context, DEFAULT_GENRE_IMAGE)
                 }
             }
 
@@ -148,20 +149,20 @@ class SearchAdapter(
         return dataSet.size
     }
 
-    inner class ViewHolder(itemView: View, private val itemViewType: Int) :
-        RecyclerView.ViewHolder(itemView), View.OnClickListener, View.OnLongClickListener {
-        
-        val image: ImageView? = itemView.findViewById(R.id.image)
-        val title: TextView? = itemView.findViewById(R.id.title)
-        val text: TextView? = itemView.findViewById(R.id.text)
-        val menu: View? = itemView.findViewById(R.id.menu)
+    inner class ViewHolder private constructor(
+        itemView: View,
+        private val itemViewType: Int,
+        private val itemBinding: ItemListBinding?,
+        private val headerBinding: SubHeaderBinding?
+    ) : RecyclerView.ViewHolder(itemView), View.OnClickListener, View.OnLongClickListener {
 
-        init {
-            itemView.setOnClickListener(this)
-            itemView.setOnLongClickListener(this)
-            // Ensure long click is enabled
-            itemView.isLongClickable = true
-        }
+        constructor(binding: ItemListBinding, itemViewType: Int) : this(binding.root, itemViewType, binding, null)
+        constructor(binding: SubHeaderBinding, itemViewType: Int) : this(binding.root, itemViewType, null, binding)
+
+        val image: ImageView? get() = itemBinding?.image
+        val title: TextView? get() = itemBinding?.title ?: headerBinding?.title
+        val text: TextView? get() = itemBinding?.text
+        val menu: View? get() = itemBinding?.menu
 
         var isActivated: Boolean
             get() = itemView.isActivated
@@ -170,7 +171,47 @@ class SearchAdapter(
             }
 
         private val sharedElements: Array<Pair<View, String>>
-            get() = arrayOf(image!! to image.transitionName)
+            get() = arrayOf(image!! to image!!.transitionName)
+
+        private val menuRes = when (itemViewType) {
+            SONG -> R.menu.menu_item_song
+            ALBUM -> R.menu.menu_item_album
+            ARTIST -> R.menu.menu_item_artist
+            PLAYLIST -> R.menu.menu_item_playlist
+            else -> 0
+        }
+
+        init {
+            itemView.setOnClickListener(this)
+            itemView.setOnLongClickListener(this)
+            itemView.isLongClickable = true
+
+            menu?.apply {
+                visibility = if (menuRes != 0) {
+                    setOnClickListener(object : OnClickMenu() {
+                        override val popupMenuRes: Int
+                            get() = menuRes
+
+                        override fun onPreparePopup(menu: Menu) {
+                            menu.removeItem(R.id.action_play)
+                        }
+
+                        override fun onMenuItemClick(item: MenuItem): Boolean {
+                            when (val data = dataSet[bindingAdapterPosition]) {
+                                is Song -> return callback?.songMenuItemClick(data, item) ?: false
+                                is Album -> return callback?.albumMenuItemClick(data, item, sharedElements) ?: false
+                                is Artist -> return callback?.artistMenuItemClick(data, item, sharedElements) ?: false
+                                is PlaylistWithSongs -> return callback?.playlistMenuItemClick(data, item) ?: false
+                            }
+                            return false
+                        }
+                    })
+                    View.VISIBLE
+                } else {
+                    View.GONE
+                }
+            }
+        }
 
         override fun onClick(view: View) {
             val item = dataSet[bindingAdapterPosition]
@@ -197,42 +238,6 @@ class SearchAdapter(
                     it.callOnClick()
                     true
                 } ?: false
-            }
-        }
-
-        private val menuRes = when (itemViewType) {
-            SONG -> R.menu.menu_item_song
-            ALBUM -> R.menu.menu_item_album
-            ARTIST -> R.menu.menu_item_artist
-            PLAYLIST -> R.menu.menu_item_playlist
-            else -> 0
-        }
-
-        init {
-            menu?.apply {
-                visibility = if (menuRes != 0) {
-                    setOnClickListener(object : OnClickMenu() {
-                        override val popupMenuRes: Int
-                            get() = menuRes
-
-                        override fun onPreparePopup(menu: Menu) {
-                            menu.removeItem(R.id.action_play)
-                        }
-
-                        override fun onMenuItemClick(item: MenuItem): Boolean {
-                            when (val data = dataSet[bindingAdapterPosition]) {
-                                is Song -> return callback?.songMenuItemClick(data, item) ?: false
-                                is Album -> return callback?.albumMenuItemClick(data, item, sharedElements) ?: false
-                                is Artist -> return callback?.artistMenuItemClick(data, item, sharedElements) ?: false
-                                is PlaylistWithSongs -> return callback?.playlistMenuItemClick(data, item) ?: false
-                            }
-                            return false
-                        }
-                    })
-                    View.VISIBLE
-                } else {
-                    View.GONE
-                }
             }
         }
     }

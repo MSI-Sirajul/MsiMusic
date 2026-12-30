@@ -15,6 +15,7 @@
 package com.msi.music.ui.component.transform
 
 import android.view.View
+import androidx.core.view.isVisible
 import androidx.viewpager.widget.ViewPager
 import kotlin.math.abs
 
@@ -25,15 +26,21 @@ class CascadingPageTransformer : ViewPager.PageTransformer {
     override fun transformPage(page: View, position: Float) {
         page.apply {
             when {
-                position < -1 -> { // [-Infinity,-1)
+                position <= -1f || position >= 2f -> {
                     alpha = 0f
+                    setWillNotDraw(true)
+                    isVisible = false
                 }
-                position <= 0 -> {
+                position <= 0f -> {
+                    setWillNotDraw(false)
+                    isVisible = true
                     alpha = 1 - abs(position)
                     rotation = 45 * position
                     translationX = width / 3 * position
                 }
                 else -> {
+                    setWillNotDraw(false)
+                    isVisible = true
                     alpha = 1f
                     rotation = 0f
 

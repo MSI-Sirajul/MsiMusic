@@ -19,9 +19,12 @@ package com.msi.music.ui.component.views
 
 import android.content.Context
 import android.util.AttributeSet
+import android.view.LayoutInflater
 import android.widget.FrameLayout
 import android.widget.TextView
 import com.msi.music.R
+import com.msi.music.databinding.InfoItemHorizontalBinding
+import com.msi.music.databinding.InfoItemVerticalBinding
 
 /**
  * @author MSi M. A. (Sirajul)
@@ -33,25 +36,33 @@ class InfoView @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
     private var textView: TextView? = null
 
     init {
+        if (background == null && foreground == null) {
+            setWillNotDraw(true)
+        }
+        val inflater = LayoutInflater.from(context)
         val ta = getContext().obtainStyledAttributes(attrs, R.styleable.InfoView)
-        val style = ta.getInt(R.styleable.InfoView_infoStyle, 0)
-        val view = if (style == STYLE_HOR) {
-            inflate(context, R.layout.info_item_horizontal, null)
-        } else {
-            inflate(context, R.layout.info_item_vertical, null)
+        try {
+            val style = ta.getInt(R.styleable.InfoView_infoStyle, STYLE_HOR)
+            if (style == STYLE_HOR) {
+                val binding = InfoItemHorizontalBinding.inflate(inflater, this, true)
+                titleView = binding.title
+                textView = binding.text
+            } else {
+                val binding = InfoItemVerticalBinding.inflate(inflater, this, true)
+                titleView = binding.title
+                textView = binding.text
+            }
+            titleView?.text = ta.getString(R.styleable.InfoView_infoTitle)
+            if (ta.hasValue(R.styleable.InfoView_infoTitleColor)) {
+                titleView?.setTextColor(ta.getColorStateList(R.styleable.InfoView_infoTitleColor))
+            }
+            textView?.text = ta.getString(R.styleable.InfoView_infoText)
+            if (ta.hasValue(R.styleable.InfoView_infoTextColor)) {
+                textView?.setTextColor(ta.getColorStateList(R.styleable.InfoView_infoTextColor))
+            }
+        } finally {
+            ta.recycle()
         }
-        titleView = view.findViewById(R.id.title)
-        titleView?.text = ta.getString(R.styleable.InfoView_infoTitle)
-        if (ta.hasValue(R.styleable.InfoView_infoTitleColor)) {
-            titleView?.setTextColor(ta.getColorStateList(R.styleable.InfoView_infoTitleColor))
-        }
-        textView = view.findViewById(R.id.text)
-        textView?.text = ta.getString(R.styleable.InfoView_infoText)
-        if (ta.hasValue(R.styleable.InfoView_infoTextColor)) {
-            textView?.setTextColor(ta.getColorStateList(R.styleable.InfoView_infoTextColor))
-        }
-        ta.recycle()
-        addView(view)
     }
 
     fun setTitle(title: CharSequence) {

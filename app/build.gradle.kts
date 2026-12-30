@@ -183,11 +183,24 @@ android {
             useLegacyPackaging = false
         }
         resources {
-            excludes += "META-INF/LICENSE"
-            excludes += "META-INF/NOTICE"
-            excludes += "META-INF/java.properties"
-            excludes += "META-INF/androidx/*/*/LICENSE.txt"
-            excludes += "DebugProbesKt.bin"
+            excludes += listOf(
+                "META-INF/LICENSE",
+                "META-INF/LICENSE.txt",
+                "META-INF/LICENSE.md",
+                "META-INF/LICENSE-notice.md",
+                "META-INF/NOTICE",
+                "META-INF/NOTICE.txt",
+                "META-INF/NOTICE.md",
+                "META-INF/AL2.0",
+                "META-INF/LGPL2.1",
+                "META-INF/DEPENDENCIES",
+                "META-INF/java.properties",
+                "META-INF/androidx/*/*/LICENSE.txt",
+                "META-INF/*.version",
+                "**/module-info.class",
+                "DebugProbesKt.bin",
+                "kotlin-tooling-metadata.json"
+            )
         }
     }
     lint {

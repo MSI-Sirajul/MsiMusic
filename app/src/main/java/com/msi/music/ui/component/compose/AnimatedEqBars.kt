@@ -4,14 +4,21 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import kotlin.math.sin
 
 @Composable
@@ -30,25 +37,36 @@ fun AnimatedEqBars(
     val barWidthPx = with(density) { barWidth.toPx() }
     val gapPx = with(density) { gap.toPx() }
 
-    val transition = rememberInfiniteTransition(label = "eq")
+    var isVisibleInViewport by remember { mutableStateOf(false) }
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val isActive = isPlaying && isVisibleInViewport && lifecycleState.isAtLeast(Lifecycle.State.STARTED)
 
-    val t by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = (2f * Math.PI).toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(basePeriodMillis, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "time"
-    )
+    val t = if (isActive) {
+        val transition = rememberInfiniteTransition(label = "eq")
+        val animT by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = (2f * Math.PI).toFloat(),
+            animationSpec = infiniteRepeatable(
+                animation = tween(basePeriodMillis, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "time"
+        )
+        animT
+    } else {
+        0f
+    }
 
     val activity by animateFloatAsState(
-        targetValue = if (isPlaying) 1f else 0f,
+        targetValue = if (isActive) 1f else 0f,
         animationSpec = tween(220, easing = FastOutSlowInEasing),
         label = "activity"
     )
 
-    Canvas(modifier = modifier) {
+    Canvas(
+        modifier = modifier.onVisibilityChanged { isVisibleInViewport = it }
+    ) {
+        if (!isVisibleInViewport) return@Canvas
         val h = size.height
         val totalWidth = barCount * barWidthPx + (barCount - 1) * gapPx
 

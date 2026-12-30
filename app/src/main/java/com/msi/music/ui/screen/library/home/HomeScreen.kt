@@ -51,7 +51,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -63,24 +62,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.preference.PreferenceManager
 import com.msi.music.R
 import com.msi.music.core.model.LibraryMargin
 import com.msi.music.data.model.Album
 import com.msi.music.data.model.ContentType
 import com.msi.music.data.model.Song
 import com.msi.music.data.model.Suggestion
-import com.msi.music.extensions.observeKeyAsState
 import com.msi.music.ui.component.compose.MSiMusicTopAppBar
 import com.msi.music.ui.component.compose.EmptyView
 import com.msi.music.ui.component.compose.menu.MenuDefaults
 import com.msi.music.ui.component.compose.menu.MenuItem
 import com.msi.music.ui.component.compose.menu.TopAppBarMenu
+import com.msi.music.ui.component.compose.rememberAppBarMode
 import com.msi.music.ui.component.compose.rememberTopAppBarScrollBehavior
-import com.msi.music.ui.component.views.TopAppBarLayout
 import com.msi.music.ui.screen.library.LibraryViewModel
-import com.msi.music.util.APPBAR_MODE
-import com.msi.music.util.AppBarMode
 import org.koin.compose.viewmodel.koinActivityViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -109,7 +104,6 @@ fun HomeScreen(
     homeViewModel: HomeViewModel = koinViewModel(),
     libraryViewModel: LibraryViewModel = koinActivityViewModel()
 ) {
-    val context = LocalContext.current
     val density = LocalDensity.current
 
     val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
@@ -120,13 +114,7 @@ fun HomeScreen(
         derivedStateOf { with(density) { miniPlayerMargin.totalMargin.toDp() } + 16.dp }
     }
 
-    val preferences = remember { PreferenceManager.getDefaultSharedPreferences(context) }
-    val headerMode by preferences.observeKeyAsState(APPBAR_MODE, TopAppBarLayout.AppBarMode.SIMPLE) {
-        if (preferences.getString(it, null) == AppBarMode.COMPACT) {
-            TopAppBarLayout.AppBarMode.SIMPLE
-        } else TopAppBarLayout.AppBarMode.COLLAPSING
-    }
-
+    val headerMode = rememberAppBarMode()
     val scrollingBehavior = rememberTopAppBarScrollBehavior(headerMode)
 
     LaunchedEffect(scrollToTopTrigger) {
@@ -212,15 +200,21 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(bottom = bottomContentPadding)
                     ) {
-                        item { HomeTopActions(onActionClick = onActionClick) }
-                        item(key = "home_tools_hub") {
+                        item(key = "home_top_actions", contentType = "top_actions") {
+                            HomeTopActions(onActionClick = onActionClick)
+                        }
+                        item(key = "home_tools_hub", contentType = "tools_hub") {
                             HomeDiscoverToolsRow(
                                 onInsightsClick = onInsightsClick,
                                 onSmartPlaylistsClick = onSmartPlaylistsClick,
                                 onDuplicateDetectorClick = onDuplicateDetectorClick
                             )
                         }
-                        items(currentState.suggestions) { suggestion ->
+                        items(
+                            items = currentState.suggestions,
+                            key = { it.type },
+                            contentType = { it.type }
+                        ) { suggestion ->
                             SuggestionSection(
                                 suggestion = suggestion,
                                 onSongItemClick = onSongItemClick,
@@ -285,7 +279,7 @@ private fun HomeToolChipCard(
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f),
+        color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         modifier = modifier.heightIn(min = 48.dp)
     ) {

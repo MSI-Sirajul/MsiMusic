@@ -140,7 +140,7 @@ fun SoundSettingsSheet(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)
         ) {
-            item {
+            item(key = "audio_device", contentType = "device_info") {
                 AudioDeviceInfo(
                     outputDevice = outputDevice,
                     bitPerfectState = bitPerfectState,
@@ -148,7 +148,7 @@ fun SoundSettingsSheet(
                 )
             }
 
-            item {
+            item(key = "performance_preset", contentType = "preset_card") {
                 AudioPerformancePresetCard(
                     activePreset = activePreset,
                     enabled = bitPerfect.not(),
@@ -163,7 +163,7 @@ fun SoundSettingsSheet(
                 )
             }
 
-            item {
+            item(key = "eq_quick_link", contentType = "eq_link") {
                 val eqState = equalizerSettings.eqState
                 val currentProfileName = equalizerSettings.currentProfile.getName(context)
                 val dspSubtitle = when {
@@ -181,7 +181,7 @@ fun SoundSettingsSheet(
                 )
             }
 
-            item {
+            item(key = "volume_balance", contentType = "volume_card") {
                 TitledCard(
                     title = stringResource(R.string.volume_label),
                     titleEndContent = {
@@ -192,14 +192,13 @@ fun SoundSettingsSheet(
                                 )
                                 viewModel.setVolume(1f)
                                 viewModel.setBalance(0f)
-                            },
-                            modifier = Modifier.size(30.dp)
+                            }
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_restart_alt_24dp),
                                 tint = MaterialTheme.colorScheme.secondary,
                                 contentDescription = stringResource(R.string.reset_balance),
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     },
@@ -300,7 +299,7 @@ fun SoundSettingsSheet(
                 }
             }
 
-            item {
+            item(key = "speed_pitch", contentType = "tempo_card") {
                 AnimatedVisibility(visible = isBitPerfectActuallyActive.not()) {
                     TitledCard(
                         title = stringResource(R.string.speed_and_pitch_label),
@@ -311,8 +310,7 @@ fun SoundSettingsSheet(
                                         HapticFeedbackType.Confirm
                                     )
                                     viewModel.setTempo(isFixedPitch = tempo.isFixedPitch.not())
-                                },
-                                modifier = Modifier.size(30.dp)
+                                }
                             ) {
                                 Icon(
                                     painter = if (tempo.isFixedPitch) {
@@ -322,24 +320,22 @@ fun SoundSettingsSheet(
                                     },
                                     tint = MaterialTheme.colorScheme.secondary,
                                     contentDescription = stringResource(R.string.unlock_pitch_adjustment),
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
-                            Spacer(Modifier.width(8.dp))
                             IconButton(
                                 onClick = {
                                     hapticFeedback.performHapticFeedback(
                                         HapticFeedbackType.Confirm
                                     )
                                     viewModel.setTempo(speed = 1f, pitch = 1f)
-                                },
-                                modifier = Modifier.size(30.dp)
+                                }
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_restart_alt_24dp),
                                     tint = MaterialTheme.colorScheme.secondary,
                                     contentDescription = stringResource(R.string.reset_tempo),
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         },
@@ -521,7 +517,7 @@ fun SoundSettingsSheet(
                 }
             }
 
-            item {
+            item(key = "advanced_settings", contentType = "advanced_card") {
                 TitledCard(
                     title = stringResource(R.string.advanced_settings),
                     modifier = Modifier.fillMaxWidth()
@@ -872,9 +868,14 @@ private fun EqualizerQuickLinkCard(
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = if (isActive) {
-                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
+                MaterialTheme.colorScheme.secondaryContainer
             } else {
                 MaterialTheme.colorScheme.surfaceContainerHigh
+            },
+            contentColor = if (isActive) {
+                MaterialTheme.colorScheme.onSecondaryContainer
+            } else {
+                MaterialTheme.colorScheme.onSurface
             }
         ),
         modifier = Modifier.fillMaxWidth()

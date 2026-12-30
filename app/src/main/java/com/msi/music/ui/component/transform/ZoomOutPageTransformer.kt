@@ -15,6 +15,7 @@
 package com.msi.music.ui.component.transform
 
 import android.view.View
+import androidx.core.view.isVisible
 import androidx.viewpager.widget.ViewPager
 import kotlin.math.abs
 import kotlin.math.max
@@ -31,12 +32,16 @@ class ZoomOutPageTransformer : ViewPager.PageTransformer {
             val pageHeight = height
 
             when {
-                position < -1 -> { // [-Infinity,-1)
+                position <= -1f -> { // [-Infinity,-1]
                     // This page is way off-screen to the left.
                     alpha = 1f
                     scaleY = 0.7f
+                    setWillNotDraw(true)
+                    isVisible = false
                 }
-                position <= 1 -> { // [-1,1]
+                position < 1f -> { // (-1,1)
+                    setWillNotDraw(false)
+                    isVisible = true
                     // Modify the default slide transition to shrink the page as well
                     val scaleFactor = max(MIN_SCALE, 1 - abs(position))
                     val vertMargin = pageHeight * (1 - scaleFactor) / 2
@@ -55,10 +60,12 @@ class ZoomOutPageTransformer : ViewPager.PageTransformer {
                     //setAlpha(MIN_ALPHA + (scaleFactor - MIN_SCALE) / (1 - MIN_SCALE) * (1 - MIN_ALPHA));
 
                 }
-                else -> { // (1,+Infinity]
+                else -> { // [1,+Infinity]
                     // This page is way off-screen to the right.
                     alpha = 1f
                     scaleY = 0.7f
+                    setWillNotDraw(true)
+                    isVisible = false
                 }
             }
         }

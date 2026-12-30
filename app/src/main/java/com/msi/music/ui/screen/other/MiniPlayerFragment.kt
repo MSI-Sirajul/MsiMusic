@@ -65,6 +65,8 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
         }
 
     private var disposable: Disposable? = null
+    private var isMiniPlayerVisible = true
+    private var isStarted = false
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -73,10 +75,11 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
         binding.progressBar.installWavyAnimatorCleanup()
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.currentSongFlow.collect { currentSong ->
+                disposable?.dispose()
                 disposable = binding.image.songImage(currentSong)
-                binding.songTitle.isSelected = true
+                binding.songTitle.isSelected = isMiniPlayerVisible && isStarted
                 binding.songTitle.text = currentSong.title
-                binding.songArtist.isSelected = true
+                binding.songArtist.isSelected = isMiniPlayerVisible && isStarted
                 binding.songArtist.text = currentSong.displayArtistName()
             }
         }
@@ -85,7 +88,7 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
                 playerViewModel.progressFlow,
                 playerViewModel.durationFlow
             ) { progress, duration -> ProgressState(progress, duration) }
-                .filter { progress -> progress.mayUpdateUI }
+                .filter { progress -> isMiniPlayerVisible && progress.mayUpdateUI }
                 .collectLatest {
                     binding.progressBar.max = it.total.toInt()
                     binding.progressBar.setProgressCompat(it.progress.toInt(), true)
@@ -106,6 +109,33 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        isStarted = true
+        applyVisibilityEffects()
+    }
+
+    override fun onStop() {
+        isStarted = false
+        applyVisibilityEffects()
+        super.onStop()
+    }
+
+    fun setMiniPlayerVisible(visible: Boolean) {
+        if (isMiniPlayerVisible == visible) return
+        isMiniPlayerVisible = visible
+        applyVisibilityEffects()
+    }
+
+    private fun applyVisibilityEffects() {
+        val active = isMiniPlayerVisible && isStarted
+        _binding?.let {
+            it.songTitle.isSelected = active
+            it.songArtist.isSelected = active
+            setUpProgressStyle()
+        }
+    }
+
     fun setupImageStyle() {
         val cornerRadius = Preferences.getNowPlayingImageCornerRadius(requireContext())
         binding.image.setCornerRadius((cornerRadius / 2).toFloat())
@@ -120,8 +150,9 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
     }
 
     fun setUpProgressStyle() {
+        val active = isMiniPlayerVisible && isStarted
         val isWavy = playerViewModel.isPlaying && Preferences.squigglySeekBar
-        binding.progressBar.setAnimatedWave(isWavy)
+        binding.progressBar.setAnimatedWave(isWavy && active)
         binding.progressBar.setWavy(isWavy)
     }
 
@@ -164,6 +195,7 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
 
     override fun onDestroyView() {
         disposable?.dispose()
+        disposable = null
         super.onDestroyView()
         _binding = null
     }

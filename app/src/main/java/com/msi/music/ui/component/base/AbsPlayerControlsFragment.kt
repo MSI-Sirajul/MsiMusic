@@ -104,7 +104,8 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
     private var lastPlaybackControlsColor: Int = 0
     private var lastDisabledPlaybackControlsColor: Int = 0
 
-    private var isShown = false
+    protected var isShown = false
+        private set
 
     override fun onAttach(context: Context) {
         super.onAttach(context)
@@ -145,7 +146,7 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.isPlayingFlow.collect { isPlaying ->
                 onUpdatePlayPause(isPlaying)
-                musicSlider?.animateSquigglyProgress = isPlaying
+                musicSlider?.animateSquigglyProgress = isPlaying && isShown
             }
         }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
@@ -189,14 +190,19 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
 
     override fun onResume() {
         super.onResume()
-        val isShown = (activity as? MainActivity)?.panelState == STATE_EXPANDED
-        if (isShown && playerAnimator?.isPrepared == true) {
-            onShow()
-        } else if (!isShown && playerAnimator?.isPrepared == false) {
-            onHide()
+        val panelExpanded = (activity as? MainActivity)?.panelState == STATE_EXPANDED
+        if (panelExpanded) {
+            if (playerAnimator?.isPrepared == true || !isShown) {
+                onShow()
+            }
         } else {
-            onShow()
+            onHide()
         }
+    }
+
+    override fun onStop() {
+        musicSlider?.animateSquigglyProgress = false
+        super.onStop()
     }
 
     override fun onClick(view: View) {
@@ -305,6 +311,7 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
     internal open fun onShow() {
         isShown = true
         playerAnimator?.start()
+        musicSlider?.animateSquigglyProgress = playerViewModel.isPlaying
         setMarquee(songTitleView, songArtistView, songInfoView, marquee = true)
     }
 
@@ -313,6 +320,7 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
      */
     internal open fun onHide() {
         playerAnimator?.prepare()
+        musicSlider?.animateSquigglyProgress = false
         setMarquee(songTitleView, songArtistView, songInfoView, marquee = false)
         isShown = false
     }
@@ -350,7 +358,7 @@ abstract class AbsPlayerControlsFragment(@LayoutRes layoutRes: Int) : Fragment(l
             }
             SQUIGGLY_SEEK_BAR -> {
                 musicSlider?.setUseSquiggly(sharedPreferences.getBoolean(key, false))
-                musicSlider?.animateSquigglyProgress = playerViewModel.isPlaying
+                musicSlider?.animateSquigglyProgress = playerViewModel.isPlaying && isShown
             }
             ENABLE_SCROLLING_TEXT -> {
                 val marquee = sharedPreferences.getBoolean(key, false)

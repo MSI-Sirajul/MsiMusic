@@ -24,16 +24,37 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.preference.PreferenceManager
 import com.msi.music.R
+import com.msi.music.extensions.observeKeyAsState
+import com.msi.music.util.APPBAR_MODE
+import com.msi.music.util.AppBarMode
 import com.msi.music.ui.component.views.TopAppBarLayout.AppBarMode as AppHeaderMode
 
 val LocalHeaderMode = compositionLocalOf { AppHeaderMode.COLLAPSING }
+
+@Composable
+fun rememberAppBarMode(): AppHeaderMode {
+    val context = LocalContext.current
+    val preferences = remember(context) { PreferenceManager.getDefaultSharedPreferences(context) }
+    val headerMode by preferences.observeKeyAsState(APPBAR_MODE, AppHeaderMode.SIMPLE) { key ->
+        if (preferences.getString(key, AppBarMode.COMPACT) == AppBarMode.EXPANDED) {
+            AppHeaderMode.COLLAPSING
+        } else {
+            AppHeaderMode.SIMPLE
+        }
+    }
+    return headerMode
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

@@ -81,6 +81,6 @@ class SmartPlaylistsFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
-        smartPlaylistsViewModel.refresh()
+        smartPlaylistsViewModel.refresh(force = false)
     }
 }

@@ -31,11 +31,16 @@ class MSiShapeableImageView @JvmOverloads constructor(
     defStyle: Int = -1
 ) : ShapeableImageView(context, attrs, defStyle) {
 
+    private var lastCornerWidth = -1
+
     init {
         context.withStyledAttributes(attrs, R.styleable.MSiShapeableImageView, defStyle, -1) {
-            addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-                val radius = width / 2f
-                shapeAppearanceModel = ShapeAppearanceModel().withCornerSize(radius)
+            addOnLayoutChangeListener { _, left, _, right, _, _, _, _, _ ->
+                val currentWidth = right - left
+                if (currentWidth > 0 && currentWidth != lastCornerWidth) {
+                    lastCornerWidth = currentWidth
+                    shapeAppearanceModel = ShapeAppearanceModel().withCornerSize(currentWidth / 2f)
+                }
             }
         }
     }

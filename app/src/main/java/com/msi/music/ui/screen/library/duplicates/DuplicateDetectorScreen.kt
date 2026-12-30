@@ -49,7 +49,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -67,8 +69,8 @@ import com.msi.music.extensions.media.songDurationStr
 import com.msi.music.ui.component.compose.ButtonGroup
 import com.msi.music.ui.component.compose.CollapsibleAppBarScaffold
 import com.msi.music.ui.component.compose.EmptyView
+import com.msi.music.ui.component.compose.rememberAppBarMode
 import com.msi.music.ui.screen.library.LibraryViewModel
-import com.msi.music.util.Preferences
 import org.koin.compose.viewmodel.koinActivityViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -87,10 +89,12 @@ fun DuplicateDetectorScreen(
     val selectedSongIds by duplicateViewModel.selectedSongIds.collectAsStateWithLifecycle()
     val miniPlayerMargin by libraryViewModel.getMiniPlayerMargin().observeAsState(LibraryMargin(0))
 
+    val headerMode = rememberAppBarMode()
+
     CollapsibleAppBarScaffold(
         title = stringResource(R.string.duplicate_detector_title),
         onBackClick = onBackClick,
-        headerMode = Preferences.appBarMode,
+        headerMode = headerMode,
         miniPlayerMargin = miniPlayerMargin.totalMargin
     ) { contentPadding ->
         Column(
@@ -128,10 +132,12 @@ fun DuplicateDetectorScreen(
                 }
 
                 is DuplicateDetectorUiState.Success -> {
-                    val formattedSize = Formatter.formatShortFileSize(
-                        context,
-                        state.totalRecoverableBytes
-                    )
+                    val formattedSize = remember(context, state.totalRecoverableBytes) {
+                        Formatter.formatShortFileSize(
+                            context,
+                            state.totalRecoverableBytes
+                        )
+                    }
 
                     Column(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -259,7 +265,8 @@ fun DuplicateDetectorScreen(
                         ) {
                             items(
                                 items = state.groups,
-                                key = { it.id }
+                                key = { it.id },
+                                contentType = { "duplicate_group" }
                             ) { group ->
                                 DuplicateGroupCard(
                                     group = group,
@@ -350,8 +357,11 @@ private fun DuplicateGroupCard(
 
             group.candidates.forEachIndexed { index, candidate ->
                 val song = candidate.song
+                key(song.id) {
                 val isSelected = song.id in selectedIds
-                val fileSizeText = Formatter.formatShortFileSize(context, song.size.coerceAtLeast(0L))
+                val fileSizeText = remember(context, song.size) {
+                    Formatter.formatShortFileSize(context, song.size.coerceAtLeast(0L))
+                }
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -430,7 +440,8 @@ private fun DuplicateGroupCard(
                 }
 
                 if (index < group.candidates.lastIndex) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                }
                 }
             }
         }

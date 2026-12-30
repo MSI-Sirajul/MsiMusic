@@ -15,6 +15,7 @@
 package com.msi.music.ui.component.transform
 
 import android.view.View
+import androidx.core.view.isVisible
 import androidx.viewpager.widget.ViewPager
 
 /**
@@ -27,13 +28,18 @@ class ParallaxPagerTransformer(private val id: Int) : ViewPager.PageTransformer 
     override fun transformPage(page: View, position: Float) {
         val parallaxView = page.findViewById<View>(id)
         page.apply {
-            if (parallaxView != null) {
-                if (position > -1 && position < 1) {
+            if (position > -1f && position < 1f) {
+                setWillNotDraw(false)
+                isVisible = true
+                if (parallaxView != null) {
                     val width = parallaxView.width.toFloat()
                     parallaxView.translationX = -(position * width * speed)
                     scaleX = 1f
                     scaleY = 1f
                 }
+            } else {
+                setWillNotDraw(true)
+                isVisible = false
             }
         }
     }

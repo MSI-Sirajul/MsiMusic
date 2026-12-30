@@ -3,6 +3,10 @@ package com.msi.music.ui.component.compose
 import androidx.compose.foundation.Canvas
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -11,6 +15,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.layout.onVisibilityChanged
 
 @Composable
 fun EqualizerWaveform(
@@ -33,35 +39,51 @@ fun EqualizerWaveform(
     val maxGain = valueRange.endInclusive
     val rangeSize = maxGain - minGain
 
-    Canvas(modifier = modifier) {
+    var isVisibleInViewport by remember { mutableStateOf(false) }
+    val strokePath = remember { Path() }
+    val fillPath = remember { Path() }
+    val bandStroke = remember(strokeWidth) {
+        Stroke(
+            width = strokeWidth,
+            cap = StrokeCap.Round,
+            join = StrokeJoin.Round
+        )
+    }
+
+    Canvas(
+        modifier = modifier.onVisibilityChanged { isVisibleInViewport = it }
+    ) {
+        if (!isVisibleInViewport) return@Canvas
         val width = size.width
         val height = size.height
+        if (width <= 0f || height <= 0f) return@Canvas
 
-        // Draw baseline (0dB)
-        if (0f in valueRange) {
-            val baselineY = height - ((0f - minGain) / rangeSize) * height
-            drawLine(
-                color = actualColor.copy(alpha = 0.1f),
-                start = Offset(0f, baselineY),
-                end = Offset(width, baselineY),
-                strokeWidth = 1f
-            )
-        }
-
-        val points = bands.mapIndexed { index, bandValue ->
-            val x = if (bands.size > 1) {
-                (index.toFloat() / (bands.size - 1)) * width
-            } else {
-                width / 2f
+        clipRect {
+            // Draw baseline (0dB)
+            if (0f in valueRange) {
+                val baselineY = height - ((0f - minGain) / rangeSize) * height
+                drawLine(
+                    color = actualColor.copy(alpha = 0.1f),
+                    start = Offset(0f, baselineY),
+                    end = Offset(width, baselineY),
+                    strokeWidth = 1f
+                )
             }
-            val y = height - ((bandValue - minGain) / rangeSize) * height
-            Offset(x, y)
-        }
 
-        if (points.size >= 2) {
-            val strokePath = Path().apply {
-                moveTo(points[0].x, points[0].y)
-                
+            val points = bands.mapIndexed { index, bandValue ->
+                val x = if (bands.size > 1) {
+                    (index.toFloat() / (bands.size - 1)) * width
+                } else {
+                    width / 2f
+                }
+                val y = height - ((bandValue - minGain) / rangeSize) * height
+                Offset(x, y)
+            }
+
+            if (points.size >= 2) {
+                strokePath.rewind()
+                strokePath.moveTo(points[0].x, points[0].y)
+
                 for (i in 0 until points.size - 1) {
                     val p0 = points[i]
                     val p1 = points[i + 1]
@@ -69,52 +91,47 @@ fun EqualizerWaveform(
                     // Calculate control points based on neighbors
                     val prev = if (i > 0) points[i - 1] else p0
                     val next = if (i < points.size - 2) points[i + 2] else p1
-                    
+
                     // Control Point 1 (near p0)
                     val cp1x = p0.x + (p1.x - prev.x) * smoothingTension
                     val cp1y = p0.y + (p1.y - prev.y) * smoothingTension
-                    
+
                     // Control Point 2 (near p1)
                     val cp2x = p1.x - (next.x - p0.x) * smoothingTension
                     val cp2y = p1.y - (next.y - p0.y) * smoothingTension
-                    
-                    cubicTo(cp1x, cp1y, cp2x, cp2y, p1.x, p1.y)
+
+                    strokePath.cubicTo(cp1x, cp1y, cp2x, cp2y, p1.x, p1.y)
                 }
-            }
 
-            val fillPath = Path().apply {
-                addPath(strokePath)
-                lineTo(width, height)
-                lineTo(0f, height)
-                close()
-            }
+                fillPath.rewind()
+                fillPath.addPath(strokePath)
+                fillPath.lineTo(width, height)
+                fillPath.lineTo(0f, height)
+                fillPath.close()
 
-            drawPath(
-                path = fillPath,
-                brush = Brush.verticalGradient(
-                    colors = listOf(actualFillColor, Color.Transparent),
-                    startY = 0f,
-                    endY = height
+                drawPath(
+                    path = fillPath,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(actualFillColor, Color.Transparent),
+                        startY = 0f,
+                        endY = height
+                    )
                 )
-            )
 
-            drawPath(
-                path = strokePath,
-                color = actualColor,
-                style = Stroke(
-                    width = strokeWidth,
-                    cap = StrokeCap.Round,
-                    join = StrokeJoin.Round
-                )
-            )
-            
-            // Draw band points
-            points.forEach { point ->
-                drawCircle(
+                drawPath(
+                    path = strokePath,
                     color = actualColor,
-                    radius = strokeWidth * 1.5f,
-                    center = point
+                    style = bandStroke
                 )
+
+                // Draw band points
+                points.forEach { point ->
+                    drawCircle(
+                        color = actualColor,
+                        radius = strokeWidth * 1.5f,
+                        center = point
+                    )
+                }
             }
         }
     }

@@ -35,6 +35,7 @@ import com.msi.music.R
 import com.msi.music.core.model.player.PlayerColorSchemeMode
 import com.msi.music.core.model.player.PlayerTransition
 import com.msi.music.core.model.theme.NowPlayingScreen
+import com.msi.music.databinding.ItemDialogListBinding
 import com.msi.music.databinding.PreferenceDialogNowPlayingScreenBinding
 import com.msi.music.databinding.PreferenceDialogNowPlayingScreenItemBinding
 import com.msi.music.extensions.dp
@@ -92,6 +93,17 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
             }
             .setNegativeButton(android.R.string.cancel, null)
             .create()
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding?.nowPlayingScreenViewPager?.removeOnPageChangeListener(this)
+        _binding?.colorScheme?.onItemSelectedListener = null
+        _binding?.transition?.onItemSelectedListener = null
+        viewPagerAdapter = null
+        colorSchemeAdapter = null
+        transitionAdapter = null
+        _binding = null
     }
 
     override fun onPageScrolled(position: Int, positionOffset: Float, positionOffsetPixels: Int) {}
@@ -178,18 +190,23 @@ class NowPlayingScreenPreferenceDialog : DialogFragment(), ViewPager.OnPageChang
         private val inflater = LayoutInflater.from(context)
 
         override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View {
-            val view = convertView ?: inflater.inflate(R.layout.item_dialog_list, parent, false)
-            val titleView = view.findViewById<TextView>(R.id.title)
-            val descriptionView = view.findViewById<TextView>(R.id.text)
-            val iconView = view.findViewById<View>(R.id.icon_view)
-            iconView?.hide()
-
-            getItem(position)?.let {
-                titleView?.setText(it.titleRes)
-                descriptionView?.setText(it.descriptionRes)
+            val itemBinding = if (convertView == null) {
+                ItemDialogListBinding.inflate(inflater, parent, false).also {
+                    it.root.tag = it
+                    it.iconView.hide()
+                }
+            } else {
+                convertView.tag as? ItemDialogListBinding ?: ItemDialogListBinding.bind(convertView).also {
+                    it.iconView.hide()
+                }
             }
 
-            return view
+            getItem(position)?.let {
+                itemBinding.title.setText(it.titleRes)
+                itemBinding.text.setText(it.descriptionRes)
+            }
+
+            return itemBinding.root
         }
 
         override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {

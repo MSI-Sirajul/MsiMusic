@@ -26,7 +26,7 @@ import android.widget.CheckBox
 import android.widget.TextView
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
-import com.msi.music.R
+import com.msi.music.databinding.PreferenceDialogDraggableItemBinding
 import com.msi.music.util.SwipeAndDragHelper
 import kotlin.properties.Delegates
 import kotlin.reflect.KProperty
@@ -42,9 +42,12 @@ open class DraggableItemAdapter<T>(items: MutableList<T>) :
     private val touchHelper: ItemTouchHelper = ItemTouchHelper(SwipeAndDragHelper(this))
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-        val view = LayoutInflater.from(parent.context)
-            .inflate(R.layout.preference_dialog_draggable_item, parent, false)
-        return ViewHolder(view)
+        val binding = PreferenceDialogDraggableItemBinding.inflate(
+            LayoutInflater.from(parent.context),
+            parent,
+            false
+        )
+        return ViewHolder(binding)
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -72,10 +75,10 @@ open class DraggableItemAdapter<T>(items: MutableList<T>) :
         touchHelper.attachToRecyclerView(recyclerView)
     }
 
-    class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-        val checkBox: CheckBox = view.findViewById(R.id.checkbox)
-        val title: TextView = view.findViewById(R.id.title)
-        val dragView: View = view.findViewById(R.id.drag_view)
+    class ViewHolder(val binding: PreferenceDialogDraggableItemBinding) : RecyclerView.ViewHolder(binding.root) {
+        val checkBox: CheckBox get() = binding.checkbox
+        val title: TextView get() = binding.title
+        val dragView: View get() = binding.dragView
     }
 }
 

@@ -23,8 +23,12 @@ import com.msi.music.core.model.PaletteColor
 import com.msi.music.core.model.theme.NowPlayingScreen
 import com.msi.music.core.palette.PaletteProcessor
 import com.msi.music.data.model.Song
+import com.msi.music.databinding.FragmentAlbumCoverBinding
+import com.msi.music.databinding.FragmentAlbumCoverCarouselBinding
+import com.msi.music.databinding.FragmentAlbumCoverDefaultBinding
+import com.msi.music.databinding.FragmentAlbumCoverM3Binding
+import com.msi.music.databinding.FragmentAlbumCoverPeekBinding
 import com.msi.music.extensions.EXTRA_SONG
-import com.msi.music.extensions.requestView
 import com.msi.music.extensions.resources.setCornerRadius
 import com.msi.music.extensions.withArgs
 import com.msi.music.util.Preferences
@@ -43,6 +47,7 @@ class ImageFragment : Fragment() {
 
     private var disposable: Disposable? = null
     private var albumCover: ImageView? = null
+    private var albumCoverCard: MaterialCardView? = null
 
     private val nowPlayingScreen: NowPlayingScreen
         get() = Preferences.nowPlayingScreen
@@ -62,19 +67,53 @@ class ImageFragment : Fragment() {
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        return inflater.inflate(getLayoutWithPlayerTheme(), container, false)
+        return when (getLayoutWithPlayerTheme()) {
+            R.layout.fragment_album_cover_carousel -> {
+                val binding = FragmentAlbumCoverCarouselBinding.inflate(inflater, container, false)
+                albumCover = binding.playerImage
+                albumCoverCard = binding.playerImageCard
+                binding.root
+            }
+            R.layout.fragment_album_cover_default -> {
+                val binding = FragmentAlbumCoverDefaultBinding.inflate(inflater, container, false)
+                albumCover = binding.playerImage
+                albumCoverCard = null
+                binding.root
+            }
+            R.layout.fragment_album_cover_m3 -> {
+                val binding = FragmentAlbumCoverM3Binding.inflate(inflater, container, false)
+                albumCover = binding.playerImage
+                albumCoverCard = null
+                binding.root
+            }
+            R.layout.fragment_album_cover_peek -> {
+                val binding = FragmentAlbumCoverPeekBinding.inflate(inflater, container, false)
+                albumCover = binding.playerImage
+                albumCoverCard = null
+                binding.root
+            }
+            else -> {
+                val binding = FragmentAlbumCoverBinding.inflate(inflater, container, false)
+                albumCover = binding.playerImage
+                albumCoverCard = null
+                binding.root
+            }
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        albumCover = view.findViewById(R.id.player_image)
         setupImageStyle()
         loadAlbumCover()
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
+        disposable?.dispose()
+        disposable = null
         albumCover?.dispose()
+        albumCover = null
+        albumCoverCard = null
         colorReceiver = null
     }
 
@@ -85,21 +124,13 @@ class ImageFragment : Fragment() {
         val cornerRadius = Preferences.getNowPlayingImageCornerRadius(requireContext())
         when (val image = albumCover) {
             is ShapeableImageView -> image.setCornerRadius(cornerRadius.toFloat())
-            else -> {
-                val card = requestView { it.findViewById<View>(R.id.player_image_card) }
-                if (card is MaterialCardView) {
-                    card.setCornerRadius(cornerRadius.toFloat())
-                }
-            }
+            else -> albumCoverCard?.setCornerRadius(cornerRadius.toFloat())
         }
 
-        if (nowPlayingScreen.supportsSmallImage && Preferences.isSmallImage) {
-            val carouselCard = requestView { it.findViewById<View>(R.id.player_image_card) }
-            if (carouselCard == null) {
-                albumCover?.let { image ->
-                    image.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                        updateMarginsRelative(start = marginStart * 2, end = marginEnd * 2)
-                    }
+        if (nowPlayingScreen.supportsSmallImage && Preferences.isSmallImage && albumCoverCard == null) {
+            albumCover?.let { image ->
+                image.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                    updateMarginsRelative(start = marginStart * 2, end = marginEnd * 2)
                 }
             }
         }

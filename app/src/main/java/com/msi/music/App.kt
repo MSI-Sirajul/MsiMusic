@@ -227,14 +227,17 @@ class App : Application(), SingletonImageLoader.Factory {
     private fun enableStrictMode() {
         StrictMode.setVmPolicy(
             VmPolicy.Builder()
-                .detectAll()
+                .detectActivityLeaks()
+                .detectLeakedClosableObjects()
+                .detectLeakedSqlLiteObjects()
                 .penaltyLog()
                 .build()
         )
 
         StrictMode.setThreadPolicy(
             ThreadPolicy.Builder()
-                .detectAll()
+                .detectNetwork()
+                .detectCustomSlowCalls()
                 .penaltyLog()
                 .build()
         )

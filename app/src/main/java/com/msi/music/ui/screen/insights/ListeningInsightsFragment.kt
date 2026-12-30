@@ -88,6 +88,6 @@ class ListeningInsightsFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
-        insightsViewModel.refresh()
+        insightsViewModel.refresh(force = false)
     }
 }

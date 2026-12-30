@@ -28,7 +28,6 @@ import androidx.annotation.ColorInt
 import androidx.core.animation.doOnEnd
 import androidx.core.animation.doOnStart
 import androidx.core.view.doOnPreDraw
-import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
@@ -250,7 +249,10 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
         )
         animatorSet.duration = MSI_ANIM_TIME
         animatorSet.doOnEnd {
-            _binding?.viewPager?.isInvisible = true
+            _binding?.viewPager?.apply {
+                setWillNotDraw(true)
+                isVisible = false
+            }
             isAnimatingLyrics = false
             it.removeAllListeners()
         }
@@ -264,7 +266,10 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
                 }
             }
             isShowLyricsOnCover = true
-            _binding?.coverLyricsFragment?.isVisible = true
+            _binding?.coverLyricsFragment?.apply {
+                setWillNotDraw(false)
+                isVisible = true
+            }
         }
         callbacks?.onLyricsVisibilityChange(animatorSet, true)
         animatorSet.start()
@@ -282,7 +287,10 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
         )
         animatorSet.duration = MSI_ANIM_TIME
         animatorSet.doOnStart {
-            _binding?.viewPager?.isInvisible = false
+            _binding?.viewPager?.apply {
+                setWillNotDraw(false)
+                isVisible = true
+            }
         }
         animatorSet.doOnEnd {
             coverLyricsFragment?.let { fragment ->
@@ -296,7 +304,10 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
             if (isPermanent) {
                 isShowLyricsOnCover = false
             }
-            _binding?.coverLyricsFragment?.isVisible = false
+            _binding?.coverLyricsFragment?.apply {
+                setWillNotDraw(true)
+                isVisible = false
+            }
             isAnimatingLyrics = false
             it.removeAllListeners()
         }

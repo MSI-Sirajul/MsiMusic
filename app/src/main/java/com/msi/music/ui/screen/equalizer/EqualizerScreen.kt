@@ -132,8 +132,8 @@ import com.msi.music.ui.component.compose.TipView
 import com.msi.music.ui.component.compose.TitledCard
 import com.msi.music.ui.component.compose.menu.MenuItem
 import com.msi.music.ui.component.compose.menu.TopAppBarMenu
+import com.msi.music.ui.component.compose.rememberAppBarMode
 import com.msi.music.ui.screen.library.LibraryViewModel
-import com.msi.music.util.Preferences
 import org.koin.compose.viewmodel.koinActivityViewModel
 import org.koin.compose.viewmodel.koinViewModel
 import java.util.Locale
@@ -614,7 +614,7 @@ fun EqualizerScreen(
                 )
             )
         },
-        headerMode = Preferences.appBarMode,
+        headerMode = rememberAppBarMode(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         miniPlayerMargin = miniPlayerMargin.totalMargin,
         onBackClick = onBackClick
@@ -792,11 +792,18 @@ fun EqualizerScreen(
                                 }
 
                                 if (eqCurrentProfile.associations.isNotEmpty()) {
+                                    val associations = remember(eqCurrentProfile.associations) {
+                                        eqCurrentProfile.associations.toList()
+                                    }
                                     LazyRow(
                                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        items(eqCurrentProfile.associations.toList()) { deviceType ->
+                                        items(
+                                            items = associations,
+                                            key = { it.name },
+                                            contentType = { "device_association" }
+                                        ) { deviceType ->
                                             ShapedText(
                                                 text = stringResource(deviceType.nameRes),
                                                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -1402,7 +1409,11 @@ private fun ProfileSelectorDialog(
                         contentPadding = PaddingValues(bottom = 24.dp),
                         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
                     ) {
-                        itemsIndexed(profiles) { index, profile ->
+                        itemsIndexed(
+                            items = profiles,
+                            key = { _, profile -> "${profile.name}_${profile.isCustom}_${profile.numberOfBands}" },
+                            contentType = { _, _ -> "eq_profile" }
+                        ) { index, profile ->
                             EqualizerProfileItem(
                                 shapes = ListItemDefaults.segmentedShapes(index, profiles.size),
                                 profile = profile,
@@ -1567,7 +1578,11 @@ private fun ProfileSelectorDialog(
                                 modifier = Modifier.padding(top = 12.dp)
                             ) {
                                 if (autoEqSearchResults.isNotEmpty()) {
-                                    itemsIndexed(autoEqSearchResults) { index, entity ->
+                                    itemsIndexed(
+                                        items = autoEqSearchResults,
+                                        key = { index, entity -> "search_${entity.id}_$index" },
+                                        contentType = { _, _ -> "remote_autoeq" }
+                                    ) { index, entity ->
                                         RemoteAutoEqProfileItem(
                                             shapes = ListItemDefaults.segmentedShapes(index, autoEqSearchResults.size),
                                             entity = entity,
@@ -1576,7 +1591,7 @@ private fun ProfileSelectorDialog(
                                     }
                                 } else {
                                     if (searchQuery.isBlank() && deviceAutoEqSuggestions.isNotEmpty()) {
-                                        item {
+                                        item(key = "suggested_autoeq_header", contentType = "header") {
                                             Text(
                                                 text = stringResource(R.string.eq_suggested_autoeq_title),
                                                 style = MaterialTheme.typography.labelLarge,
@@ -1584,7 +1599,11 @@ private fun ProfileSelectorDialog(
                                                 modifier = Modifier.padding(vertical = 4.dp)
                                             )
                                         }
-                                        itemsIndexed(deviceAutoEqSuggestions) { index, entity ->
+                                        itemsIndexed(
+                                            items = deviceAutoEqSuggestions,
+                                            key = { index, entity -> "suggest_${entity.id}_$index" },
+                                            contentType = { _, _ -> "remote_autoeq" }
+                                        ) { index, entity ->
                                             RemoteAutoEqProfileItem(
                                                 shapes = ListItemDefaults.segmentedShapes(index, deviceAutoEqSuggestions.size),
                                                 entity = entity,
@@ -1592,12 +1611,16 @@ private fun ProfileSelectorDialog(
                                             )
                                         }
                                         if (autoEqProfiles.isNotEmpty()) {
-                                            item {
+                                            item(key = "suggested_autoeq_spacer", contentType = "spacer") {
                                                 Spacer(Modifier.height(8.dp))
                                             }
                                         }
                                     }
-                                    itemsIndexed(autoEqProfiles) { index, profile ->
+                                    itemsIndexed(
+                                        items = autoEqProfiles,
+                                        key = { index, profile -> "local_autoeq_${profile.name}_$index" },
+                                        contentType = { _, _ -> "local_autoeq" }
+                                    ) { index, profile ->
                                         AutoEqProfileItem(
                                             shapes = ListItemDefaults.segmentedShapes(index, autoEqProfiles.size),
                                             profile = profile,
@@ -1719,7 +1742,11 @@ private fun ProfileCheckDialog(
                 )
 
                 LazyColumn {
-                    items(profiles) { profile ->
+                    items(
+                        items = profiles,
+                        key = { "${it.name}_${it.isCustom}_${it.numberOfBands}" },
+                        contentType = { "eq_profile_check" }
+                    ) { profile ->
                         if (profile.isCustom.not()) {
                             val isChecked = selectedProfiles.contains(profile)
                             DialogListItemWithCheckBox(
@@ -1987,7 +2014,11 @@ private fun EngineSelectorDialog(
         title = { Text(stringResource(R.string.set_eq_engine_title)) },
         text = {
             LazyColumn {
-                items(EqEngineMode.entries) { mode ->
+                items(
+                    items = EqEngineMode.entries,
+                    key = { it.name },
+                    contentType = { "eq_engine_option" }
+                ) { mode ->
                     DialogListItemWithRadio(
                         onClick = { selectedMode = mode },
                         isSelected = mode == selectedMode,
@@ -1998,11 +2029,11 @@ private fun EngineSelectorDialog(
                     )
                 }
 
-                item {
+                item(key = "engine_spacer", contentType = "spacer") {
                     Spacer(Modifier.height(16.dp))
                 }
 
-                item {
+                item(key = "engine_tip", contentType = "tip") {
                     TipView(
                         text = stringResource(R.string.set_eq_engine_reset_warning),
                         containerColor = MaterialTheme.colorScheme.errorContainer
@@ -2217,8 +2248,13 @@ private fun ActiveDeviceAutoEqCard(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    val visibleSuggestions = remember(suggestions) { suggestions.take(5) }
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(suggestions.take(5)) { entity ->
+                        items(
+                            items = visibleSuggestions,
+                            key = { it.id },
+                            contentType = { "autoeq_suggestion_chip" }
+                        ) { entity ->
                             AssistChip(
                                 onClick = { onApplySuggestion(entity) },
                                 enabled = enabled,

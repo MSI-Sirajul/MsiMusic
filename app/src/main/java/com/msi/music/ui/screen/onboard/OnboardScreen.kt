@@ -104,6 +104,7 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -119,7 +120,10 @@ import androidx.graphics.shapes.CornerRounding
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.graphics.shapes.star
 import androidx.graphics.shapes.toPath
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.preference.PreferenceManager
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
@@ -1033,25 +1037,38 @@ private fun OnboardSurface(
 private fun OnboardBackground(
     modifier: Modifier = Modifier
 ) {
-    val infiniteTransition = rememberInfiniteTransition(label = "expressive_background")
-    val cookieRotation by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 48000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "cookie_rotation"
-    )
-    val squircleRotation by infiniteTransition.animateFloat(
-        initialValue = 360f,
-        targetValue = 0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 54000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "squircle_rotation"
-    )
+    var isVisibleInViewport by remember { mutableStateOf(false) }
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val isAnimating = isVisibleInViewport && lifecycleState.isAtLeast(Lifecycle.State.STARTED)
+
+    val cookieRotation: Float
+    val squircleRotation: Float
+    if (isAnimating) {
+        val infiniteTransition = rememberInfiniteTransition(label = "expressive_background")
+        val cookieAnim by infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 48000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "cookie_rotation"
+        )
+        val squircleAnim by infiniteTransition.animateFloat(
+            initialValue = 360f,
+            targetValue = 0f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 54000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "squircle_rotation"
+        )
+        cookieRotation = cookieAnim
+        squircleRotation = squircleAnim
+    } else {
+        cookieRotation = 0f
+        squircleRotation = 0f
+    }
 
     val cookiePolygon = remember {
         RoundedPolygon.star(
@@ -1081,6 +1098,7 @@ private fun OnboardBackground(
         modifier = modifier
             .fillMaxSize()
             .clipToBounds()
+            .onVisibilityChanged { isVisibleInViewport = it }
     ) {
         Canvas(
             modifier = Modifier

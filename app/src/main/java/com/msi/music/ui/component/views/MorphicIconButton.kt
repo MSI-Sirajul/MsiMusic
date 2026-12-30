@@ -30,8 +30,10 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.drawable.AnimatedVectorDrawable
 import android.graphics.drawable.Drawable
+import android.os.Build
 import android.util.AttributeSet
 import android.view.Gravity
+import android.view.View
 import android.view.animation.LinearInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -66,6 +68,8 @@ class MorphicIconButton @JvmOverloads constructor(
     private val morphMatrix = Matrix()
     private val bounds = Rect()
 
+    private val clipBoundsRect = Rect()
+    private val rejectRectF = RectF()
     private var imageView: ImageView? = null
     private var nextMorph: Morph? = null
     private var morphAnimator: ValueAnimator? = null
@@ -90,31 +94,44 @@ class MorphicIconButton @JvmOverloads constructor(
         set(value) {
             field = value
             if (isRotating) {
-                isRotating = false
-                isRotating = true
+                stopRotationAnimator()
+                updateRotationAnimatorState()
             }
         }
 
     var isRotating = false
         set(value) {
-            if (value && !field) {
-                field = true
-                rotateAnimator?.cancel()
-                rotateAnimator = ValueAnimator.ofFloat(shapeRotation, shapeRotation + 360f).apply {
-                    setDuration(rotationDuration)
-                    repeatCount = ValueAnimator.INFINITE
-                    interpolator = LinearInterpolator()
-                    addUpdateListener { animator: ValueAnimator ->
-                        shapeRotation = animator.animatedValue as Float
-                    }
-                }
-                rotateAnimator?.start()
-            } else if (!value && field) {
-                field = false
-                rotateAnimator?.end()
-                rotateAnimator = null
-            }
+            if (field == value) return
+            field = value
+            updateRotationAnimatorState()
         }
+
+    private fun canAnimateInViewport(): Boolean {
+        return isAttachedToWindow && isShown && windowVisibility == VISIBLE
+    }
+
+    private fun updateRotationAnimatorState() {
+        if (isRotating && canAnimateInViewport()) {
+            if (rotateAnimator?.isRunning == true) return
+            rotateAnimator?.cancel()
+            rotateAnimator = ValueAnimator.ofFloat(shapeRotation, shapeRotation + 360f).apply {
+                setDuration(rotationDuration)
+                repeatCount = ValueAnimator.INFINITE
+                interpolator = LinearInterpolator()
+                addUpdateListener { animator: ValueAnimator ->
+                    shapeRotation = animator.animatedValue as Float
+                }
+            }
+            rotateAnimator?.start()
+        } else {
+            stopRotationAnimator()
+        }
+    }
+
+    private fun stopRotationAnimator() {
+        rotateAnimator?.cancel()
+        rotateAnimator = null
+    }
 
     init {
         setWillNotDraw(false)
@@ -183,6 +200,29 @@ class MorphicIconButton @JvmOverloads constructor(
         imageView?.drawable?.setTint(color)
     }
 
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        updateRotationAnimatorState()
+    }
+
+    override fun onDetachedFromWindow() {
+        stopRotationAnimator()
+        morphAnimator?.cancel()
+        morphAnimator = null
+        nextMorph = null
+        super.onDetachedFromWindow()
+    }
+
+    override fun onVisibilityChanged(changedView: View, visibility: Int) {
+        super.onVisibilityChanged(changedView, visibility)
+        updateRotationAnimatorState()
+    }
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        updateRotationAnimatorState()
+    }
+
     fun morphToShape(shapeIndex: Int) {
         if (shapeIndex < 0 || shapeIndex >= SHAPES.size || shapeIndex == targetShapeIndex) return
 
@@ -190,6 +230,13 @@ class MorphicIconButton @JvmOverloads constructor(
 
         currentShapeIndex = targetShapeIndex
         targetShapeIndex = shapeIndex
+
+        if (!canAnimateInViewport()) {
+            progress = 1f
+            nextMorph = null
+            invalidate()
+            return
+        }
 
         nextMorph = Morph(SHAPES[currentShapeIndex], SHAPES[targetShapeIndex])
         morphAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
@@ -206,6 +253,17 @@ class MorphicIconButton @JvmOverloads constructor(
 
     override fun onDraw(canvas: Canvas) {
         getDrawingRect(bounds)
+        if (bounds.isEmpty) {
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            rejectRectF.set(bounds)
+            if (canvas.quickReject(rejectRectF)) {
+                return
+            }
+        } else if (!canvas.getClipBounds(clipBoundsRect) || !Rect.intersects(bounds, clipBoundsRect)) {
+            return
+        }
 
         val centerX = bounds.centerX().toFloat()
         val centerY = bounds.centerY().toFloat()

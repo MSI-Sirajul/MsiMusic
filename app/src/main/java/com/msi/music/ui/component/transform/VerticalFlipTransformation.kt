@@ -15,7 +15,6 @@
 package com.msi.music.ui.component.transform
 
 import android.view.View
-import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.viewpager.widget.ViewPager
 import kotlin.math.abs
@@ -27,9 +26,11 @@ class VerticalFlipTransformation : ViewPager.PageTransformer {
             page.cameraDistance = 20000f
 
             if (position < 0.5 && position > -0.5) {
+                page.setWillNotDraw(false)
                 page.isVisible = true
             } else {
-                page.isInvisible = true
+                page.setWillNotDraw(true)
+                page.isVisible = false
             }
 
             when {

@@ -33,21 +33,25 @@ class HingeTransformation : ViewPager.PageTransformer {
                     // The Page is off-screen but it may still interfere with
                     // click events of current page if
                     // it's visibility is not set to Gone
+                    setWillNotDraw(true)
                     isVisible = false
                 }
                 position <= 0 -> {    // [-1,0]
                     rotation = 90 * abs(position)
                     alpha = 1 - abs(position)
+                    setWillNotDraw(false)
                     isVisible = true
                 }
                 position <= 1 -> {    // (0,1]
                     rotation = 0f
                     alpha = 1f
+                    setWillNotDraw(false)
                     isVisible = true
                 }
                 else -> {    // (1,+Infinity]
                     // This page is way off-screen to the right.
                     alpha = 0f
+                    setWillNotDraw(true)
                     isVisible = false
                 }
             }

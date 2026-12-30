@@ -47,13 +47,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
@@ -170,9 +174,13 @@ fun LyricsScreen(
     val song by playerViewModel.currentSongFlow.collectAsStateWithLifecycle()
     val isPlaying by playerViewModel.isPlayingFlow.collectAsStateWithLifecycle()
 
+    var isVisibleInViewport by remember { mutableStateOf(false) }
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val isViewportActive = isVisibleInViewport && lifecycleState.isAtLeast(Lifecycle.State.STARTED)
+
     var gradientColors by remember { mutableStateOf<List<Color>>(emptyList()) }
-    LaunchedEffect(song) {
-        if (isPowerSaveMode)
+    LaunchedEffect(song, lyricsViewSettings.backgroundEffect, isViewportActive, isPowerSaveMode) {
+        if (isPowerSaveMode || !isViewportActive)
             return@LaunchedEffect
 
         if (lyricsViewSettings.backgroundEffect == BackgroundEffect.Gradient) {
@@ -212,7 +220,9 @@ fun LyricsScreen(
                 )
             }
         },
-        modifier = Modifier.keepScreenOn()
+        modifier = Modifier
+            .keepScreenOn()
+            .onVisibilityChanged { isVisibleInViewport = it }
     ) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize()) {
             AnimatedContent(
@@ -226,7 +236,7 @@ fun LyricsScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .animatedGradient(gradientColors, isPlaying)
+                                .animatedGradient(gradientColors, isPlaying && isViewportActive)
                         )
                         hasBackgroundEffects = true
                     }
@@ -275,6 +285,7 @@ fun LyricsScreen(
                 fadingEdges = FadingEdges(top = 56.dp, bottom = 32.dp),
                 textAlign = TextAlign.Start,
                 isPlaying = isPlaying,
+                isViewportActive = isViewportActive,
                 isPowerSaveMode = isPowerSaveMode,
                 hasBackgroundEffects = hasBackgroundEffects,
                 onSeekTo = { position ->
@@ -310,8 +321,16 @@ fun CoverLyricsScreen(
         initialValue = PlayerColorScheme.themeColorScheme(context)
     )
 
+    var isVisibleInViewport by remember { mutableStateOf(false) }
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val isViewportActive = isVisibleInViewport && lifecycleState.isAtLeast(Lifecycle.State.STARTED)
+
     PlayerTheme(playerColorScheme) {
-        Box(modifier = modifier.fillMaxSize()) {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .onVisibilityChanged { isVisibleInViewport = it }
+        ) {
             LyricsSurface(
                 uiState = uiState,
                 playerViewModel = playerViewModel,
@@ -320,6 +339,7 @@ fun CoverLyricsScreen(
                 fadingEdges = FadingEdges(top = 72.dp, bottom = 64.dp),
                 textAlign = TextAlign.Center,
                 isPlaying = isPlaying,
+                isViewportActive = isViewportActive,
                 isPowerSaveMode = isPowerSaveMode,
                 hasBackgroundEffects = false,
                 onSeekTo = { position ->
@@ -361,6 +381,7 @@ private fun LyricsSurface(
     fadingEdges: FadingEdges,
     textAlign: TextAlign?,
     isPlaying: Boolean,
+    isViewportActive: Boolean,
     isPowerSaveMode: Boolean,
     hasBackgroundEffects: Boolean,
     onSeekTo: (Long) -> Unit,
@@ -397,7 +418,7 @@ private fun LyricsSurface(
             is LyricsUiState.Instrumental -> {
                 AnimatedEqBars(
                     color = contentColor,
-                    isPlaying = isPlaying,
+                    isPlaying = isPlaying && isViewportActive,
                     barCount = 5,
                     modifier = Modifier
                         .size(56.dp)
@@ -442,13 +463,16 @@ private fun LyricsSurface(
                     id = song.id,
                     playerProgress = playerProgress,
                     playbackSpeed = playbackSpeed,
-                    isPlaying = isPlaying
+                    isPlaying = isPlaying && isViewportActive
                 )
 
-                LaunchedEffect(song.id) {
-                    while (isActive) {
-                        withFrameNanos {
-                            lyricsViewState.updatePosition(smoothProgress.value)
+                LaunchedEffect(song.id, isPlaying, isViewportActive) {
+                    lyricsViewState.updatePosition(smoothProgress.value)
+                    if (isPlaying && isViewportActive) {
+                        while (isActive) {
+                            withFrameNanos {
+                                lyricsViewState.updatePosition(smoothProgress.value)
+                            }
                         }
                     }
                 }

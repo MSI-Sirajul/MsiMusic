@@ -72,6 +72,7 @@ abstract class AbsMainActivityFragment @JvmOverloads constructor(@LayoutRes layo
                     when (it) {
                         MediaEvent.FavoriteContentChanged -> onFavoriteContentChanged()
                         MediaEvent.MediaContentChanged -> onMediaContentChanged()
+                        MediaEvent.PlaylistContentChanged -> onPlaylistContentChanged()
                         MediaEvent.PlaybackRestored -> {
                             val mode = preferences.requireString(PLAY_ON_STARTUP_MODE, PlayOnStartupMode.NEVER)
                             if (mode == WITH_EXPANDED_PLAYER) {
@@ -92,6 +93,8 @@ abstract class AbsMainActivityFragment @JvmOverloads constructor(@LayoutRes layo
     protected open fun onMediaContentChanged() {}
 
     protected open fun onFavoriteContentChanged() {}
+
+    protected open fun onPlaylistContentChanged() {}
 
     protected fun applyWindowInsetsFromView(view: View) {
         view.applyWindowInsets(

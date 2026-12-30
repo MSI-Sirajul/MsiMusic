@@ -21,7 +21,6 @@ import android.content.Context
 import android.os.Bundle
 import android.view.*
 import android.widget.LinearLayout.LayoutParams
-import android.widget.TextView
 import androidx.core.view.updateMargins
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
@@ -33,6 +32,8 @@ import com.msi.music.data.model.Album
 import com.msi.music.data.model.Artist
 import com.msi.music.data.model.Song
 import com.msi.music.databinding.FragmentPlayInfoBinding
+import com.msi.music.databinding.InfoItemHorizontalBinding
+import com.msi.music.databinding.InfoItemVerticalBinding
 import com.msi.music.extensions.*
 import com.msi.music.extensions.media.asNumberOfTimes
 import com.msi.music.extensions.media.displayName
@@ -81,6 +82,11 @@ class PlayInfoFragment : AbsMainActivityFragment(R.layout.fragment_play_info) {
                 }
             }
         }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
     }
 
     private fun loadInfo(songs: List<Song>) {
@@ -149,14 +155,18 @@ class PlayInfoFragment : AbsMainActivityFragment(R.layout.fragment_play_info) {
         if (info.isNullOrEmpty()) {
             return false
         }
-        val infoView = if (vertical) {
-            inflater.inflate(R.layout.info_item_vertical, this, false)
+        val infoRoot = if (vertical) {
+            InfoItemVerticalBinding.inflate(inflater, this, false).also {
+                it.title.text = title
+                it.text.text = info
+            }.root
         } else {
-            inflater.inflate(R.layout.info_item_horizontal, this, false)
+            InfoItemHorizontalBinding.inflate(inflater, this, false).also {
+                it.title.text = title
+                it.text.text = info
+            }.root
         }
-        infoView.findViewById<TextView>(R.id.title).text = title
-        infoView.findViewById<TextView>(R.id.text).text = info
-        addView(infoView)
+        addView(infoRoot)
         return true
     }
 }

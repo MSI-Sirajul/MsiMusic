@@ -28,13 +28,19 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 
 enum class TrackStyle { Straight, Wavy }
 enum class ThumbStyle { Straight, Ball }
@@ -107,6 +113,10 @@ fun WavyTrack(
     isPlaying: Boolean,
     sliderState: SliderState
 ) {
+    var isVisibleInViewport by remember { mutableStateOf(false) }
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val isLifecycleStarted = lifecycleState.isAtLeast(Lifecycle.State.STARTED)
+
     val animatedHeight by animateDpAsState(
         if (sliderState.isDragging) 7.dp else 4.dp
     )
@@ -119,7 +129,9 @@ fun WavyTrack(
     )
 
     LinearWavyProgressIndicator(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .onVisibilityChanged { isVisibleInViewport = it },
         progress = {
             val rangeLength = sliderState.trackRange.endInclusive - sliderState.trackRange.start
             if (rangeLength > 0f) {
@@ -128,7 +140,7 @@ fun WavyTrack(
         },
         stopSize = 0.dp,
         trackStroke = trackStroke,
-        amplitude = { if (isPlaying && !sliderState.isDragging) 1f else 0f }
+        amplitude = { if (isPlaying && !sliderState.isDragging && isVisibleInViewport && isLifecycleStarted) 1f else 0f }
     )
 }
 

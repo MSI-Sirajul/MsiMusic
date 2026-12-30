@@ -21,7 +21,6 @@ import android.annotation.SuppressLint
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -176,7 +175,7 @@ class HorizontalListAdapter(
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         holder.binding.header.title.text = title
-        holder.binding.header.sortOrder.isInvisible = onSortClick == null
+        holder.binding.header.sortOrder.isVisible = onSortClick != null
         holder.binding.header.sortOrder.setOnClickListener { onSortClick?.invoke(it) }
         holder.binding.recyclerView.apply {
             if (layoutManager == null) {

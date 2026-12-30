@@ -79,6 +79,6 @@ class DuplicateDetectorFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
-        duplicateViewModel.scanLibrary()
+        duplicateViewModel.scanLibrary(force = false)
     }
 }

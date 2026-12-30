@@ -44,6 +44,7 @@ import androidx.navigation.findNavController
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.navOptions
 import coil3.load
+import coil3.request.Disposable
 import coil3.request.allowHardware
 import coil3.request.crossfade
 import coil3.request.transformations
@@ -127,6 +128,10 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
         get() = null
 
     private var colorAnimatorSet: AnimatorSet? = null
+    private var isPlayerShown: Boolean = false
+    private var pendingScheme: PlayerColorScheme? = null
+    private var pendingBlurPair: Pair<Song, PlayerColorScheme>? = null
+    private var blurDisposable: Disposable? = null
 
     @CallSuper
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -146,7 +151,12 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
         }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.colorSchemeFlow.collect { scheme ->
-                applyColorScheme(scheme)?.start()
+                if (isPlayerShown) {
+                    pendingScheme = null
+                    applyColorScheme(scheme)?.start()
+                } else {
+                    pendingScheme = scheme
+                }
             }
         }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
@@ -155,8 +165,13 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                 playerViewModel.colorSchemeFlow
             ) { song, scheme -> Pair(song, scheme) }
                 .filter { (song, scheme) -> song.id != -1L && scheme != PlayerColorScheme.Unspecified }
-                .collect { (song, scheme) ->
-                    applyBlur(song, scheme)
+                .collect { pair ->
+                    if (isPlayerShown) {
+                        pendingBlurPair = null
+                        applyBlur(pair.first, pair.second)
+                    } else {
+                        pendingBlurPair = pair
+                    }
                 }
         }
     }
@@ -387,10 +402,12 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
     }
 
     private fun applyBlur(song: Song, scheme: PlayerColorScheme) {
+        blurDisposable?.dispose()
+        blurDisposable = null
         blurView?.let {
             if (scheme.blurToken.isBlur) {
                 it.isVisible = true
-                it.load(song) {
+                blurDisposable = it.load(song) {
                     size(256)
                     allowHardware(false)
                     precision(Precision.INEXACT)
@@ -430,7 +447,12 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
         view?.setOnTouchListener(null)
         gesturesController?.release()
         gesturesController = null
+        blurDisposable?.dispose()
+        blurDisposable = null
         cancelColorAnimator()
+        pendingScheme = null
+        pendingBlurPair = null
+        isPlayerShown = false
         coverFragment = null
         super.onDestroyView()
     }
@@ -535,14 +557,31 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
         }
     }
 
+    internal fun prepareForDisplay() {
+        isPlayerShown = true
+        pendingScheme?.let {
+            pendingScheme = null
+            applyColorScheme(it)?.start()
+        }
+        pendingBlurPair?.let { (song, scheme) ->
+            pendingBlurPair = null
+            applyBlur(song, scheme)
+        }
+    }
+
     @CallSuper
     open fun onShow() {
+        prepareForDisplay()
         coverFragment?.showLyrics()
         playerControlsFragment.onShow()
     }
 
     @CallSuper
     open fun onHide() {
+        isPlayerShown = false
+        cancelColorAnimator()
+        blurDisposable?.dispose()
+        blurDisposable = null
         coverFragment?.hideLyrics()
         playerControlsFragment.onHide()
     }

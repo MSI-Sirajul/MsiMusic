@@ -73,77 +73,67 @@
         app:layout_constraintEnd_toStartOf="@id/buttonContainer"
         tools:text="@tools:sample/lorem" />
 
-    <FrameLayout
+    <LinearLayout
         android:id="@+id/buttonContainer"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginEnd="8dp"
+        android:layoutDirection="ltr"
+        android:baselineAligned="false"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
-        <LinearLayout
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/actionPrevious"
+            style="?materialIconButtonStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layoutDirection="ltr"
-            android:baselineAligned="false"
-            tools:ignore="UselessParent">
+            android:contentDescription="@string/action_previous"
+            android:visibility="gone"
+            app:icon="@drawable/ic_previous_24dp"
+            app:iconTint="?attr/colorOnSurface"
+            tools:visibility="visible" />
+
+        <FrameLayout
+            android:id="@+id/playPause"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content">
+
+            <com.google.android.material.progressindicator.CircularProgressIndicator
+                android:id="@+id/progress_bar"
+                style="@style/Widget.Material3Expressive.CircularProgressIndicator.Wavy"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                tools:progress="75" />
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/actionPrevious"
+                android:id="@+id/actionPlayPause"
                 style="?materialIconButtonStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:contentDescription="@string/action_previous"
-                android:visibility="gone"
-                app:icon="@drawable/ic_previous_24dp"
-                app:iconTint="?attr/colorOnSurface"
-                tools:visibility="visible" />
+                android:layout_height="40dp"
+                android:layout_width="40dp"
+                android:layout_gravity="center"
+                android:contentDescription="@string/action_play_pause"
+                app:iconGravity="textStart"
+                app:iconTint="?colorOnSurface"
+                tools:icon="@drawable/ic_pause_24dp" />
 
-            <FrameLayout
-                android:id="@+id/playPause"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                app:layout_constraintEnd_toStartOf="@id/actionNext"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent">
+        </FrameLayout>
 
-                <com.google.android.material.progressindicator.CircularProgressIndicator
-                    android:id="@+id/progress_bar"
-                    style="@style/Widget.Material3Expressive.CircularProgressIndicator.Wavy"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center"
-                    tools:progress="75" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/actionNext"
+            style="?materialIconButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:contentDescription="@string/action_next"
+            android:visibility="visible"
+            app:icon="@drawable/ic_next_24dp"
+            app:iconTint="?attr/colorOnSurface"
+            tools:visibility="visible" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/actionPlayPause"
-                    style="?materialIconButtonStyle"
-                    android:layout_height="40dp"
-                    android:layout_width="40dp"
-                    android:layout_gravity="center"
-                    android:contentDescription="@string/action_play_pause"
-                    app:iconGravity="textStart"
-                    app:iconTint="?colorOnSurface"
-                    tools:icon="@drawable/ic_pause_24dp" />
-
-            </FrameLayout>
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/actionNext"
-                style="?materialIconButtonStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_vertical"
-                android:contentDescription="@string/action_next"
-                android:visibility="visible"
-                app:icon="@drawable/ic_next_24dp"
-                app:iconTint="?attr/colorOnSurface"
-                tools:visibility="visible" />
-
-        </LinearLayout>
-
-    </FrameLayout>
+    </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>
 

@@ -25,13 +25,15 @@
 
 # Aggressive optimization and obfuscation.
 -allowaccessmodification
--optimizationpasses 5
 -repackageclasses 'o'
 
 -dontwarn java.lang.invoke.*
 -dontwarn **$$Lambda$*
 -dontwarn javax.annotation.**
 -dontwarn org.commonmark.ext.gfm.strikethrough.**
+-dontwarn android.os.SystemProperties
+-dontwarn miui.os.**
+-dontwarn java.time.zone.ZoneRulesProvider
 
 # With R8 full mode generic signatures are stripped for classes that are not
 # kept. Suspend functions are wrapped in continuations where the type argument
@@ -42,53 +44,49 @@
 -keep class * extends coil3.util.FetcherServiceLoaderTarget { *; }
 
 # OkHttp
--keepattributes Signature
--keepattributes *Annotation*
+-keepattributes Signature,InnerClasses,EnclosingMethod,RuntimeVisibleAnnotations,AnnotationDefault
 -keep interface com.squareup.okhttp3.** { *; }
 -dontwarn com.squareup.okhttp3.**
 
-# Ktor (workaround for AGP 8.8.0)
+# Ktor
 -dontwarn okhttp3.internal.platform.**
 -dontwarn org.conscrypt.**
 -dontwarn org.bouncycastle.**
 -dontwarn org.openjsse.**
 -dontwarn org.slf4j.impl.StaticLoggerBinder
 
-#-dontwarn
-#-ignorewarnings
-
-#Jaudiotagger
+# Jaudiotagger (keep only audio readers/writers and tag handlers; allow stripping tests/unused utils)
 -dontwarn org.jaudiotagger.**
--dontwarn org.jcodec.**
--keep class org.jaudiotagger.** { *; }
--keep class org.jcodec.** { *; }
+-keep class org.jaudiotagger.audio.** { *; }
+-keep class org.jaudiotagger.tag.** { *; }
 
+# Kotlinx Serialization (surgical keeps so R8 can shrink unused helper methods inside models)
+-keepclassmembers class * {
+    @kotlinx.serialization.Serializable <fields>;
+}
+-keep,includedescriptorclasses class **$$serializer { *; }
+-keepclassmembers class * {
+    *** Companion;
+}
+-keepclasseswithmembers class * {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-keepclassmembers,allowobfuscation,allowshrinking class * {
+    @kotlinx.serialization.SerialName <fields>;
+}
+
+# Android & Jetpack components
 -keepclassmembers enum * { *; }
--keepattributes *Annotation*, Signature, Exception, InnerClasses
 -keepnames class androidx.navigation.fragment.NavHostFragment
--keep class * extends androidx.fragment.app.Fragment{}
--keepnames class * extends android.os.Parcelable
+-keep class * extends androidx.fragment.app.Fragment {
+    public <init>();
+}
+-keep class * extends androidx.navigation.NavArgs { *; }
+-keep class * extends android.os.Parcelable {
+    static final android.os.Parcelable$Creator CREATOR;
+}
 -keepnames class * extends java.io.Serializable
--keep class com.google.android.material.bottomsheet.** { *; }
--keep class com.google.android.material.transition.** { *; }
-
--keep class com.msi.music.ui.component.base.** { *; }
--keep class com.msi.music.ui.screen.player.styles.** { *; }
-
--keep class com.msi.music.core.model.** { *; }
--keep class com.msi.music.data.local.room.LyricsEntity { *; }
--keep class com.msi.music.data.local.backup.** { *; }
--keep class com.msi.music.data.remote.deezer.model.** { *; }
--keep class com.msi.music.data.remote.lastfm.model.** { *; }
--keep class com.msi.music.data.remote.listenbrainz.model.** { *; }
--keep class com.msi.music.data.remote.lyrics.model.** { *; }
--keep class com.msi.music.data.local.search.** { *; }
--keep class com.msi.music.data.model.search.** { *; }
--keep class com.msi.music.data.model.replaygain.** { *; }
-
-# Hide an annoying compilation warning
-# http://stackoverflow.com/questions/3308010/what-is-the-ignoring-innerclasses-attribute-warning-output-during-compilation
--keepattributes EnclosingMethod
+-keep class * extends androidx.room.RoomDatabase
 
 # Prevent R8 from merging widget classes and mixing their IDs.
 -keepnames class com.msi.music.core.appwidgets.widget.**

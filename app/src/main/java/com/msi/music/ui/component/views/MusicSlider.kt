@@ -46,11 +46,19 @@ class MusicSlider @JvmOverloads constructor(
             ?: slider?.trackActiveTintList?.defaultColor
             ?: Color.TRANSPARENT
 
+    private var wantsSquigglyAnimation: Boolean = false
+
     var animateSquigglyProgress: Boolean
-        get() = (seekBar?.progressDrawable as? SquigglyProgress)?.animate == true
+        get() = wantsSquigglyAnimation
         set(value) {
-            (seekBar?.progressDrawable as? SquigglyProgress)?.animate = value
+            wantsSquigglyAnimation = value
+            updateSquigglyAnimationState()
         }
+
+    private fun updateSquigglyAnimationState() {
+        val canAnimate = wantsSquigglyAnimation && isAttachedToWindow && isShown && windowVisibility == VISIBLE
+        (seekBar?.progressDrawable as? SquigglyProgress)?.animate = canAnimate
+    }
 
     var valueFrom: Int
         set(valueFrom) {
@@ -76,6 +84,9 @@ class MusicSlider @JvmOverloads constructor(
         get() = seekBar?.progress ?: slider?.value?.toInt() ?: 0
 
     init {
+        if (background == null && foreground == null) {
+            setWillNotDraw(true)
+        }
         context.withStyledAttributes(attrs, R.styleable.MusicSlider) {
             thumbHeight = getDimensionPixelSize(R.styleable.MusicSlider_musicSliderThumbHeight, -1)
             trackHeight = getDimensionPixelSize(R.styleable.MusicSlider_musicSliderTrackHeight, -1)
@@ -87,9 +98,25 @@ class MusicSlider @JvmOverloads constructor(
         }
     }
 
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        updateSquigglyAnimationState()
+    }
+
     override fun onDetachedFromWindow() {
+        (seekBar?.progressDrawable as? SquigglyProgress)?.animate = false
         super.onDetachedFromWindow()
         detachInternalView()
+    }
+
+    override fun onVisibilityChanged(changedView: View, visibility: Int) {
+        super.onVisibilityChanged(changedView, visibility)
+        updateSquigglyAnimationState()
+    }
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        updateSquigglyAnimationState()
     }
 
     fun setListener(listener: Listener?) {
@@ -100,6 +127,7 @@ class MusicSlider @JvmOverloads constructor(
         if (useSquiggly != this.useSquiggly) {
             val previousState = detachInternalView()
             inflateSliderView(useSquiggly, previousState)
+            updateSquigglyAnimationState()
         }
         this.useSquiggly = useSquiggly
     }

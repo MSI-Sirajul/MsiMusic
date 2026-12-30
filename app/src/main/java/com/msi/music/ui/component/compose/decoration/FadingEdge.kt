@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -61,7 +62,7 @@ fun Modifier.fadingEdges(
     val endEdgeLengthPx = with(density) { endEdgeLength.toPx() }
     val bottomEdgeLengthPx = with(density) { bottomEdgeLength.toPx() }
 
-    graphicsLayer { alpha = 0.99f }
+    graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
         .drawWithCache {
             // Transparent to black
             val colorsT2B = listOf(

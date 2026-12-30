@@ -53,7 +53,7 @@ class ExpressivePlayerControlsFragment : AbsPlayerControlsFragment(R.layout.frag
 
     override fun onControlAnimationStateChanged(isEnabled: Boolean) {
         super.onControlAnimationStateChanged(isEnabled)
-        _binding?.playPauseButton?.isRotating = playerViewModel.isPlaying && isControlAnimationEnabled
+        _binding?.playPauseButton?.isRotating = playerViewModel.isPlaying && isControlAnimationEnabled && isShown
     }
 
     override fun onSongInfoChanged(currentSong: Song, nextSong: Song) {}
@@ -71,7 +71,7 @@ class ExpressivePlayerControlsFragment : AbsPlayerControlsFragment(R.layout.frag
             it.morphToShape(
                 if (isPlaying) MorphicIconButton.SHAPE_COOKIE_9 else MorphicIconButton.SHAPE_CIRCLE
             )
-            it.isRotating = isPlaying && isControlAnimationEnabled
+            it.isRotating = isPlaying && isControlAnimationEnabled && isShown
         }
     }
 

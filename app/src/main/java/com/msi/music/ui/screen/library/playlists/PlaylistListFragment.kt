@@ -101,6 +101,10 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<PlaylistAdapt
         libraryViewModel.forceReload(ReloadType.Playlists)
     }
 
+    override fun onPlaylistContentChanged() {
+        libraryViewModel.forceReload(ReloadType.Playlists)
+    }
+
     override fun onPause() {
         super.onPause()
         adapter?.actionMode?.finish()

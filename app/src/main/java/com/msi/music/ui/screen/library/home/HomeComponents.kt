@@ -91,6 +91,13 @@ import com.msi.music.ui.component.compose.MediaImage
 import com.msi.music.ui.component.compose.RoundedPolygonShape
 
 private val HORIZONTAL_GRID_HEIGHT = 154.dp
+private val MediaScrimBrush = Brush.verticalGradient(
+    listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f))
+)
+private val TileScrimBrush = Brush.verticalGradient(
+    listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f)),
+    startY = 300f
+)
 
 @Composable
 fun HomeTopActions(
@@ -245,10 +252,14 @@ fun SuggestionSection(
             }
         }
 
+        val albums = remember(suggestion.items) { suggestion.items.filterIsInstance<Album>() }
+        val artists = remember(suggestion.items) { suggestion.items.filterIsInstance<Artist>() }
+        val songs = remember(suggestion.items) { suggestion.items.filterIsInstance<Song>() }
+
         when (suggestion.type) {
             ContentType.RecentAlbums,
             ContentType.TopAlbums -> AlbumCarousel(
-                albums = suggestion.items.filterIsInstance<Album>(),
+                albums = albums,
                 onAlbumClick = { onItemClick(it) },
                 onPlayClick = { onPlayAlbumClick(it) }
             )
@@ -257,7 +268,11 @@ fun SuggestionSection(
             ContentType.TopArtists -> LazyRow(
                 contentPadding = PaddingValues(horizontal = 8.dp)
             ) {
-                items(suggestion.items.filterIsInstance<Artist>()) { artist ->
+                items(
+                    items = artists,
+                    key = { "${it.id}_${it.name}" },
+                    contentType = { "artist" }
+                ) { artist ->
                     ArtistItem(artist = artist, onClick = { onItemClick(artist) })
                 }
             }
@@ -266,13 +281,13 @@ fun SuggestionSection(
             ContentType.Favorites -> {
                 if (isLandscape) {
                     ForYouHorizontalGrid(
-                        songs = suggestion.items.filterIsInstance<Song>(),
+                        songs = songs,
                         onItemClick = onSongItemClick,
                         onShuffleClick = onShuffleClick
                     )
                 } else {
                     ForYouBentoGrid(
-                        songs = suggestion.items.filterIsInstance<Song>(),
+                        songs = songs,
                         onItemClick = onSongItemClick,
                         onShuffleClick = onShuffleClick
                     )
@@ -281,7 +296,7 @@ fun SuggestionSection(
 
             ContentType.NotRecentlyPlayed -> {
                 ForgottenTracksGrid(
-                    songs = suggestion.items.filterIsInstance<Song>(),
+                    songs = songs,
                     onItemClick = onSongItemClick
                 )
             }
@@ -353,11 +368,7 @@ private fun AlbumCarouselItem(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(
-                                    Brush.verticalGradient(
-                                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f))
-                                    )
-                                )
+                                .background(MediaScrimBrush)
                         )
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -412,13 +423,17 @@ private fun ForYouHorizontalGrid(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         modifier = modifier.height(HORIZONTAL_GRID_HEIGHT)
     ) {
-        item(span = { GridItemSpan(2) }) {
+        item(span = { GridItemSpan(2) }, contentType = "shuffle") {
             ShuffleBentoButton(
                 onClick = onShuffleClick,
                 modifier = Modifier.aspectRatio(1f)
             )
         }
-        itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
+        itemsIndexed(
+            items = songs,
+            key = { _, song -> song.id },
+            contentType = { _, _ -> "song_grid_item" }
+        ) { index, song ->
             HorizontalGridItem(
                 onClick = {
                     onItemClick(songs, index)
@@ -560,12 +575,7 @@ private fun SongBentoTile(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f)),
-                            startY = 300f
-                        )
-                    )
+                    .background(TileScrimBrush)
             )
             Column(
                 modifier = Modifier
@@ -605,7 +615,11 @@ private fun ForgottenTracksGrid(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         modifier = modifier.height(HORIZONTAL_GRID_HEIGHT)
     ) {
-        itemsIndexed(songs, key = { _, item -> item.id }) { index, item ->
+        itemsIndexed(
+            items = songs,
+            key = { _, item -> item.id },
+            contentType = { _, _ -> "song_grid_item" }
+        ) { index, item ->
             HorizontalGridItem(
                 onClick = { onItemClick(songs, index) },
                 song = item,

@@ -107,30 +107,52 @@ class LibraryViewModel(
     fun getFabMargin(): LiveData<LibraryMargin> = fabMargin
     fun getMiniPlayerMargin(): LiveData<LibraryMargin> = miniPlayerMargin
 
+    private var marginAnimatorSet: AnimatorSet? = null
+
     private fun createValueAnimator(oldValue: Int, newValue: Int, setter: (Int) -> Unit): Animator {
         return ValueAnimator.ofInt(oldValue, newValue).apply {
             addUpdateListener { setter(it.animatedValue as Int) }
             doOnEnd { setter(newValue) }
-            start()
         }
     }
 
     fun setLibraryMargins(fabBottomMargin: LibraryMargin, bottomSheetMargin: LibraryMargin) {
-        val fabAnimator = createValueAnimator(
-            oldValue = fabMargin.value!!.margin,
-            newValue = fabBottomMargin.margin
-        ) {
-            fabMargin.postValue(fabBottomMargin.copy(margin = it))
+        val currentFab = fabMargin.value ?: LibraryMargin(0)
+        val currentMiniPlayer = miniPlayerMargin.value ?: LibraryMargin(0)
+        if (currentFab == fabBottomMargin && currentMiniPlayer == bottomSheetMargin) {
+            return
         }
-        val miniPlayerAnimator = createValueAnimator(
-            oldValue = miniPlayerMargin.value!!.margin,
-            newValue = bottomSheetMargin.margin
-        ) {
-            miniPlayerMargin.postValue(bottomSheetMargin.copy(margin = it))
+
+        marginAnimatorSet?.cancel()
+        val animators = mutableListOf<Animator>()
+        if (currentFab.margin != fabBottomMargin.margin) {
+            animators += createValueAnimator(
+                oldValue = currentFab.margin,
+                newValue = fabBottomMargin.margin
+            ) {
+                fabMargin.postValue(fabBottomMargin.copy(margin = it))
+            }
+        } else {
+            fabMargin.value = fabBottomMargin
         }
-        val animatorSet = AnimatorSet()
-        animatorSet.playTogether(fabAnimator, miniPlayerAnimator)
-        animatorSet.start()
+
+        if (currentMiniPlayer.margin != bottomSheetMargin.margin) {
+            animators += createValueAnimator(
+                oldValue = currentMiniPlayer.margin,
+                newValue = bottomSheetMargin.margin
+            ) {
+                miniPlayerMargin.postValue(bottomSheetMargin.copy(margin = it))
+            }
+        } else {
+            miniPlayerMargin.value = bottomSheetMargin
+        }
+
+        if (animators.isNotEmpty()) {
+            marginAnimatorSet = AnimatorSet().apply {
+                playTogether(animators)
+                start()
+            }
+        }
     }
 
     suspend fun albumById(id: Long) = repository.albumById(id)

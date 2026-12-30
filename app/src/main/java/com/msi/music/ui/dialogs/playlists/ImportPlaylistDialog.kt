@@ -33,6 +33,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.msi.music.R
 import com.msi.music.databinding.DialogProgressRecyclerViewBinding
+import com.msi.music.databinding.ItemDialogListBinding
 import com.msi.music.extensions.create
 import com.msi.music.extensions.media.getSpannedTitles
 import com.msi.music.extensions.requestContext
@@ -75,6 +76,11 @@ class ImportPlaylistDialog : DialogFragment() {
             }
     }
 
+    override fun onDestroyView() {
+        super.onDestroyView()
+        binding = null
+    }
+
     private fun playlistSelected(selected: ImportablePlaylistResult) {
         val items = selected.songs.getSpannedTitles(requireContext())
         val checked = MutableList(items.size) { index -> index }
@@ -101,10 +107,11 @@ class ImportPlaylistDialog : DialogFragment() {
     private inner class Adapter(private val context: Context, private val playlists: List<ImportablePlaylistResult>) :
         RecyclerView.Adapter<Adapter.ViewHolder>() {
 
-        inner class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView), View.OnClickListener {
-            val icon: ImageView = itemView.findViewById(R.id.icon_view)
-            val title: TextView = itemView.findViewById(R.id.title)
-            val text: TextView = itemView.findViewById(R.id.text)
+        inner class ViewHolder(private val itemBinding: ItemDialogListBinding) :
+            RecyclerView.ViewHolder(itemBinding.root), View.OnClickListener {
+            val icon: ImageView get() = itemBinding.iconView
+            val title: TextView get() = itemBinding.title
+            val text: TextView get() = itemBinding.text
 
             init {
                 text.isVisible = false
@@ -119,7 +126,7 @@ class ImportPlaylistDialog : DialogFragment() {
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-            return ViewHolder(LayoutInflater.from(context).inflate(R.layout.item_dialog_list, parent, false))
+            return ViewHolder(ItemDialogListBinding.inflate(LayoutInflater.from(context), parent, false))
         }
 
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {

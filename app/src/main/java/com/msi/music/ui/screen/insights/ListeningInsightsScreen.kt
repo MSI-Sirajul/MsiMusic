@@ -52,6 +52,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -72,8 +73,8 @@ import com.msi.music.ui.component.compose.CollapsibleAppBarScaffold
 import com.msi.music.ui.component.compose.EmptyView
 import com.msi.music.ui.component.compose.MediaImage
 import com.msi.music.ui.component.compose.SmallHeader
+import com.msi.music.ui.component.compose.rememberAppBarMode
 import com.msi.music.ui.screen.library.LibraryViewModel
-import com.msi.music.util.Preferences
 import org.koin.compose.viewmodel.koinActivityViewModel
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.math.roundToInt
@@ -93,10 +94,12 @@ fun ListeningInsightsScreen(
     val selectedTimeframe by insightsViewModel.selectedTimeframe.collectAsStateWithLifecycle()
     val miniPlayerMargin by libraryViewModel.getMiniPlayerMargin().observeAsState(LibraryMargin(0))
 
+    val headerMode = rememberAppBarMode()
+
     CollapsibleAppBarScaffold(
         title = stringResource(R.string.listening_insights_title),
         onBackClick = onBackClick,
-        headerMode = Preferences.appBarMode,
+        headerMode = headerMode,
         miniPlayerMargin = miniPlayerMargin.totalMargin
     ) { contentPadding ->
         Column(
@@ -172,18 +175,18 @@ private fun ListeningInsightsContent(
     onArtistClick: (ArtistInsight) -> Unit,
     onAlbumClick: (AlbumInsight) -> Unit
 ) {
-    val topTrackSongs = state.topTracks.map { it.song }
+    val topTrackSongs = remember(state.topTracks) { state.topTracks.map { it.song } }
 
     LazyColumn(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxSize()
     ) {
-        item(key = "hero_summary") {
+        item(key = "hero_summary", contentType = "hero") {
             InsightsHeroCard(state = state)
         }
 
-        item(key = "quick_actions") {
+        item(key = "quick_actions", contentType = "actions") {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -236,13 +239,14 @@ private fun ListeningInsightsContent(
         }
 
         if (state.topArtists.isNotEmpty()) {
-            item(key = "top_artists_header") {
+            item(key = "top_artists_header", contentType = "header") {
                 SmallHeader(title = stringResource(R.string.insights_top_artists))
             }
 
             itemsIndexed(
                 items = state.topArtists,
-                key = { index, artist -> "artist_${index}_${artist.rawName}" }
+                key = { index, artist -> "artist_${index}_${artist.rawName}" },
+                contentType = { _, _ -> "artist_row" }
             ) { index, artist ->
                 ArtistInsightCard(
                     rank = index + 1,
@@ -254,18 +258,19 @@ private fun ListeningInsightsContent(
         }
 
         if (state.topAlbums.isNotEmpty()) {
-            item(key = "top_albums_header") {
+            item(key = "top_albums_header", contentType = "header") {
                 SmallHeader(title = stringResource(R.string.insights_top_albums))
             }
 
-            item(key = "top_albums_row") {
+            item(key = "top_albums_row", contentType = "albums_carousel") {
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     items(
                         items = state.topAlbums,
-                        key = { it.albumId }
+                        key = { it.albumId },
+                        contentType = { "album_card" }
                     ) { album ->
                         AlbumInsightCard(
                             albumInsight = album,
@@ -278,13 +283,14 @@ private fun ListeningInsightsContent(
         }
 
         if (state.topTracks.isNotEmpty()) {
-            item(key = "top_tracks_header") {
+            item(key = "top_tracks_header", contentType = "header") {
                 SmallHeader(title = stringResource(R.string.insights_top_tracks))
             }
 
             itemsIndexed(
                 items = state.topTracks,
-                key = { _, item -> "track_${item.song.id}" }
+                key = { _, item -> "track_${item.song.id}" },
+                contentType = { _, _ -> "track_row" }
             ) { index, track ->
                 TrackInsightCard(
                     rank = index + 1,
@@ -317,6 +323,9 @@ private fun InsightsHeroCard(state: ListeningInsightsUiState.Success) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier.fillMaxWidth()
                 ) {
+                    val formattedListeningTime = remember(state.estimatedListeningTimeMs) {
+                        state.estimatedListeningTimeMs.asReadableDuration(readableFormat = true)
+                    }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = stringResource(R.string.insights_total_listening_time),
@@ -324,7 +333,7 @@ private fun InsightsHeroCard(state: ListeningInsightsUiState.Success) {
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                         )
                         Text(
-                            text = state.estimatedListeningTimeMs.asReadableDuration(readableFormat = true),
+                            text = formattedListeningTime,
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -410,8 +419,11 @@ private fun InsightsHeroCard(state: ListeningInsightsUiState.Success) {
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
+                    val coveragePercent = remember(state.libraryCoverageFraction) {
+                        "${(state.libraryCoverageFraction * 100).roundToInt()}%"
+                    }
                     Text(
-                        text = "${(state.libraryCoverageFraction * 100).roundToInt()}%",
+                        text = coveragePercent,
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold
@@ -540,7 +552,7 @@ private fun AlbumInsightCard(
                 )
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.92f),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)

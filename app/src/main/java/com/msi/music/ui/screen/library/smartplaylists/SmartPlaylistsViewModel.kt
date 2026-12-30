@@ -30,6 +30,9 @@ import com.msi.music.data.mapper.toSongsEntity
 import com.msi.music.data.model.Song
 import com.msi.music.data.repository.Repository
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -76,34 +79,58 @@ class SmartPlaylistsViewModel(
     private val _savedPlaylistEvents = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val savedPlaylistEvents: SharedFlow<String> = _savedPlaylistEvents.asSharedFlow()
 
+    private var refreshJob: Job? = null
+    private var lastRefreshTimeMs: Long = 0L
+
+    @Volatile
+    private var isDirty: Boolean = true
+
     init {
-        refresh()
+        refresh(force = true)
         viewModelScope.launch {
             mediaEventBus.eventFlow.collect { event ->
                 if (event == MediaEvent.MediaContentChanged || event == MediaEvent.FavoriteContentChanged) {
-                    refresh()
+                    isDirty = true
+                    refresh(force = true)
                 }
             }
         }
     }
 
-    fun refresh() {
-        viewModelScope.launch(Dispatchers.IO) {
-            val allSongs = repository.allSongs()
+    fun refresh(force: Boolean = true) {
+        val now = System.currentTimeMillis()
+        if (!force && !isDirty && (refreshJob?.isActive == true || now - lastRefreshTimeMs < RESUME_REFRESH_COOLDOWN_MS)) {
+            return
+        }
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch(Dispatchers.IO) {
+            val (allSongs, playedEntities, historyEntities, favoriteSongs, recentSongsRaw) = coroutineScope {
+                val songsDeferred = async { repository.allSongs() }
+                val playedDeferred = async { repository.allPlayedEntities() }
+                val historyDeferred = async { repository.historyEntities(0L) }
+                val favoritesDeferred = async { repository.favoriteSongs() }
+                val recentDeferred = async { repository.recentSongs() }
+                SmartMixInputs(
+                    allSongs = songsDeferred.await(),
+                    playedEntities = playedDeferred.await(),
+                    historyEntities = historyDeferred.await(),
+                    favoriteSongs = favoritesDeferred.await(),
+                    recentSongs = recentDeferred.await()
+                )
+            }
             if (allSongs.isEmpty()) {
+                lastRefreshTimeMs = System.currentTimeMillis()
+                isDirty = false
                 _uiState.value = SmartPlaylistsUiState.Empty
                 return@launch
             }
 
             val songsById = allSongs.associateBy { it.id }
-            val playedEntities = repository.allPlayedEntities()
-            val historyEntities = repository.historyEntities(0L)
-            val favoriteSongs = repository.favoriteSongs()
-            val recentSongs = repository.recentSongs().ifEmpty {
+            val recentSongs = recentSongsRaw.ifEmpty {
                 allSongs.sortedByDescending { it.dateAdded }.take(50)
             }
 
-            val allPlayedIds = buildSet {
+            val allPlayedIds = buildSet(playedEntities.size + historyEntities.size) {
                 playedEntities.forEach { add(it.id) }
                 historyEntities.forEach { add(it.id) }
             }
@@ -132,7 +159,7 @@ class SmartPlaylistsViewModel(
                 .take(50)
 
             val favoritesRadioSongs = if (favoriteSongs.isNotEmpty()) {
-                val favIds = favoriteSongs.mapTo(HashSet()) { it.id }
+                val favIds = favoriteSongs.mapTo(HashSet(favoriteSongs.size)) { it.id }
                 val favArtists = favoriteSongs.mapTo(HashSet()) { it.artistName.lowercase() }
                 val favGenres = favoriteSongs.mapNotNull { it.genreName?.lowercase() }.toHashSet()
                 val related = allSongs.filter { song ->
@@ -211,6 +238,8 @@ class SmartPlaylistsViewModel(
                 )
             ).filter { it.songs.isNotEmpty() }
 
+            lastRefreshTimeMs = System.currentTimeMillis()
+            isDirty = false
             _uiState.value = if (mixes.isEmpty()) {
                 SmartPlaylistsUiState.Empty
             } else {
@@ -232,14 +261,23 @@ class SmartPlaylistsViewModel(
                 val playlistId = repository.createPlaylist(PlaylistEntity(playlistName = candidateName))
                 if (playlistId != -1L) {
                     repository.insertSongsInPlaylist(songs.toSongsEntity(playlistId))
-                    mediaEventBus.postEvent(MediaEvent.MediaContentChanged)
+                    mediaEventBus.postEvent(MediaEvent.PlaylistContentChanged)
                     _savedPlaylistEvents.tryEmit(candidateName)
                 }
             }
         }
     }
 
+    private data class SmartMixInputs(
+        val allSongs: List<Song>,
+        val playedEntities: List<com.msi.music.data.local.room.PlayCountEntity>,
+        val historyEntities: List<com.msi.music.data.local.room.HistoryEntity>,
+        val favoriteSongs: List<Song>,
+        val recentSongs: List<Song>
+    )
+
     companion object {
+        private const val RESUME_REFRESH_COOLDOWN_MS = 3_000L
         private val LOSSLESS_EXTENSIONS = setOf(
             "flac", "wav", "alac", "aiff", "aif", "dsf", "dff", "ape", "wv"
         )

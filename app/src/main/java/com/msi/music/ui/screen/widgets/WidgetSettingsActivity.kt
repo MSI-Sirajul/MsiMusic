@@ -41,8 +41,8 @@ import com.msi.music.core.appwidgets.widgetsByReceiver
 import com.msi.music.ui.component.base.AbsThemeActivity
 import com.msi.music.ui.component.compose.CollapsibleAppBarScaffold
 import com.msi.music.ui.component.compose.DialogListItemWithRadio
+import com.msi.music.ui.component.compose.rememberAppBarMode
 import com.msi.music.ui.theme.MSiMusicTheme
-import com.msi.music.util.Preferences
 import kotlinx.coroutines.launch
 
 class WidgetSettingsActivity : AbsThemeActivity() {
@@ -70,7 +70,7 @@ class WidgetSettingsActivity : AbsThemeActivity() {
             MSiMusicTheme {
                 CollapsibleAppBarScaffold(
                     title = info.loadLabel(packageManager),
-                    headerMode = Preferences.appBarMode,
+                    headerMode = rememberAppBarMode(),
                     onBackClick = { finish() }
                 ) { padding ->
                     WidgetSettingsList(

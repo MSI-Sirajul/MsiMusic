@@ -161,6 +161,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
      * Queue changes must not slide the mini player back in until the next destination.
      */
     private var isHiddenByDestination = false
+    private var isNavHiddenByPlayer = false
 
     private val onBackPressedCallback = object : OnBackPressedCallback(true) {
         override fun handleOnBackPressed() {
@@ -314,6 +315,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         hideBottomSheet: Boolean? = null,
     ) {
         isHiddenByDestination = (hideBottomSheet == true)
+        isNavHiddenByPlayer = false
         val hide = hideBottomSheet ?: playerViewModel.queue.isEmpty()
         if (isInOneTabMode) {
             hideBottomSheet(hide = hide, animate = animate, isBottomNavVisible = false)
@@ -321,6 +323,9 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         }
         val isBottomNavView = (navigationView is BottomNavigationView)
         if (visible xor navigationView.isVisible) {
+            if (visible) {
+                navigationView.setWillNotDraw(false)
+            }
             val mAnimate = animate && isBottomNavView && panelState == STATE_COLLAPSED
             if (mAnimate) {
                 if (visible) {
@@ -352,41 +357,47 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         val bottomNavHeight = dip(R.dimen.bottom_nav_height)
 
         val bottomInsets = windowInsets.getBottomInsets(this)
-        val heightOfBar =  bottomInsets + miniPlayerHeight
+        val fabExtraSpace = dip(R.dimen.fab_margin_top_left_right)
+        val heightOfBar = bottomInsets + miniPlayerHeight
         val heightOfBarWithTabs = heightOfBar + bottomNavHeight
         if (hide) {
-            bottomSheetBehavior.peekHeight = (-bottomInsets).coerceAtLeast(0)
-            panelState = STATE_COLLAPSED
+            val collapsedPeek = (-bottomInsets).coerceAtLeast(0)
+            if (bottomSheetBehavior.peekHeight != collapsedPeek) {
+                bottomSheetBehavior.peekHeight = collapsedPeek
+            }
+            if (panelState != STATE_COLLAPSED) {
+                panelState = STATE_COLLAPSED
+            }
             libraryViewModel.setLibraryMargins(
                 fabBottomMargin = LibraryMargin(
                     margin = if (isBottomNavVisible) bottomNavHeight else 0,
-                    additionalSpace = dip(R.dimen.fab_margin_top_left_right),
-                    bottomInsets = windowInsets.getBottomInsets(this)
+                    additionalSpace = fabExtraSpace,
+                    bottomInsets = bottomInsets
                 ),
                 bottomSheetMargin = LibraryMargin(
                     margin = 0,
-                    bottomInsets = windowInsets.getBottomInsets(this)
+                    bottomInsets = bottomInsets
                 )
             )
         } else {
             if (playerViewModel.queue.isNotEmpty()) {
-                slidingPanel.elevation = 0f
-                navigationView.elevation = 5f
+                if (slidingPanel.elevation != 0f) slidingPanel.elevation = 0f
+                if (navigationView.elevation != 5f) navigationView.elevation = 5f
                 if (isBottomNavVisible) {
                     if (animate) {
                         bottomSheetBehavior.peekHeightAnimate(heightOfBarWithTabs)
-                    } else {
+                    } else if (bottomSheetBehavior.peekHeight != heightOfBarWithTabs) {
                         bottomSheetBehavior.peekHeight = heightOfBarWithTabs
                     }
                     libraryViewModel.setLibraryMargins(
                         fabBottomMargin = LibraryMargin(
                             margin = miniPlayerHeight + bottomNavHeight,
-                            additionalSpace = dip(R.dimen.fab_margin_top_left_right),
-                            bottomInsets = windowInsets.getBottomInsets(this)
+                            additionalSpace = fabExtraSpace,
+                            bottomInsets = bottomInsets
                         ),
                         bottomSheetMargin = LibraryMargin(
                             margin = miniPlayerHeight,
-                            bottomInsets = windowInsets.getBottomInsets(this)
+                            bottomInsets = bottomInsets
                         )
                     )
                 } else {
@@ -395,18 +406,20 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                             slidingPanel.bringToFront()
                         }
                     } else {
-                        bottomSheetBehavior.peekHeight = heightOfBar
+                        if (bottomSheetBehavior.peekHeight != heightOfBar) {
+                            bottomSheetBehavior.peekHeight = heightOfBar
+                        }
                         slidingPanel.bringToFront()
                     }
                     libraryViewModel.setLibraryMargins(
                         fabBottomMargin = LibraryMargin(
                             margin = miniPlayerHeight,
-                            additionalSpace = dip(R.dimen.fab_margin_top_left_right),
-                            bottomInsets = windowInsets.getBottomInsets(this)
+                            additionalSpace = fabExtraSpace,
+                            bottomInsets = bottomInsets
                         ),
                         bottomSheetMargin = LibraryMargin(
                             margin = miniPlayerHeight,
-                            bottomInsets = windowInsets.getBottomInsets(this)
+                            bottomInsets = bottomInsets
                         )
                     )
                 }
@@ -435,6 +448,15 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
     protected open fun onPanelExpanded() {
         setMiniPlayerAlphaProgress(1f)
+        if (nowPlayingScreen != NowPlayingScreen.Peek) {
+            binding.fragmentContainer.setWillNotDraw(true)
+            binding.fragmentContainer.isVisible = false
+            if (!resources.isLandscape && binding.navigationView.isVisible) {
+                isNavHiddenByPlayer = true
+                binding.navigationView.setWillNotDraw(true)
+                binding.navigationView.isVisible = false
+            }
+        }
         onPaletteColorChanged()
         playerFragment?.onShow()
         hideSoftKeyboard()
@@ -510,14 +532,43 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
     private fun setMiniPlayerAlphaProgress(progress: Float) {
         if (progress < 0) return
-        val alpha = 1 - progress
-        miniPlayerFragment?.view?.alpha = 1 - (progress / 0.2F)
-        miniPlayerFragment?.view?.isGone = alpha == 0f
-        if (!resources.isLandscape) {
-            binding.navigationView.translationY = progress * 500
-            binding.navigationView.alpha = alpha
+        val miniAlpha = (1f - (progress / 0.2F)).coerceIn(0f, 1f)
+        val miniVisible = miniAlpha > 0f
+        miniPlayerFragment?.view?.apply {
+            this.alpha = miniAlpha
+            setWillNotDraw(!miniVisible)
+            isGone = !miniVisible
         }
-        binding.playerContainer.alpha = (progress - 0.2F) / 0.2F
+        miniPlayerFragment?.setMiniPlayerVisible(miniVisible)
+
+        if (progress < 1f && binding.fragmentContainer.isGone) {
+            binding.fragmentContainer.setWillNotDraw(false)
+            binding.fragmentContainer.isVisible = true
+        }
+        if (!resources.isLandscape) {
+            if (progress < 1f && isNavHiddenByPlayer) {
+                isNavHiddenByPlayer = false
+                binding.navigationView.setWillNotDraw(false)
+                binding.navigationView.isVisible = !isInOneTabMode
+            }
+            binding.navigationView.translationY = progress * 500
+            binding.navigationView.alpha = (1f - progress).coerceIn(0f, 1f)
+        }
+
+        val playerAlpha = ((progress - 0.2F) / 0.2F).coerceIn(0f, 1f)
+        val wasPlayerVisible = binding.playerContainer.isVisible
+        if (playerAlpha <= 0f) {
+            binding.playerContainer.alpha = 0f
+            binding.playerContainer.setWillNotDraw(true)
+            binding.playerContainer.isVisible = false
+        } else {
+            binding.playerContainer.setWillNotDraw(false)
+            binding.playerContainer.isVisible = true
+            binding.playerContainer.alpha = playerAlpha
+            if (!wasPlayerVisible) {
+                playerFragment?.prepareForDisplay()
+            }
+        }
     }
 
     private fun onPaletteColorChanged() {

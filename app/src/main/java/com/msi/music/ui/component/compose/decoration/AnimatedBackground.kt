@@ -23,7 +23,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -31,6 +33,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onVisibilityChanged
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -40,9 +46,12 @@ fun Modifier.animatedGradient(
     animating: Boolean
 ): Modifier = composed {
     val time = remember { Animatable(0f) }
+    var isVisibleInViewport by remember { mutableStateOf(false) }
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val shouldAnimate = animating && isVisibleInViewport && lifecycleState.isAtLeast(Lifecycle.State.STARTED)
 
-    LaunchedEffect(animating) {
-        if (animating) {
+    LaunchedEffect(shouldAnimate) {
+        if (shouldAnimate) {
             val period = (2f * Math.PI.toFloat() * 10f)
             val speed = period / 120000f
             var lastFrameTime = -1L
@@ -85,9 +94,12 @@ fun Modifier.animatedGradient(
     val color2 by animateColorAsState(target2, tween(1500), label = "color2")
     val color3 by animateColorAsState(target3, tween(1500), label = "color3")
 
-    this.drawBehind {
-        if (baseColor == Color.Transparent && color1 == Color.Transparent && 
-            color2 == Color.Transparent && color3 == Color.Transparent) return@drawBehind
+    this
+        .onVisibilityChanged { isVisibleInViewport = it }
+        .drawBehind {
+            if (!isVisibleInViewport) return@drawBehind
+            if (baseColor == Color.Transparent && color1 == Color.Transparent &&
+                color2 == Color.Transparent && color3 == Color.Transparent) return@drawBehind
 
         drawRect(baseColor)
 
