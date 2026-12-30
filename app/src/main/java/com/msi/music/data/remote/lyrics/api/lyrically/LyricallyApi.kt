@@ -127,11 +127,13 @@ class LyricallyApi(private val client: HttpClient) : LyricsApi {
 
             "Line" -> {
                 for (line in lines) {
-                    syncedLyrics.append("[${line.timestamp.toLrcTimestamp()}] ${line.text[0].text}\n")
+                    val lineText = line.text.firstOrNull()?.text ?: continue
+                    syncedLyrics.append("[${line.timestamp.toLrcTimestamp()}] $lineText\n")
                 }
             }
         }
 
+        if (syncedLyrics.isEmpty()) return null
         return syncedLyrics.toString().dropLast(1)
     }
 

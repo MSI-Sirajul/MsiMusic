@@ -18,11 +18,14 @@
 package com.msi.music.core.model.about
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 
+@Immutable
 data class AboutItemData(
     val icon: @Composable () -> Unit,
     val title: String,
     val summary: String? = null,
     val markdown: String? = null,
-    val onClick: () -> Unit
+    val onClick: () -> Unit,
+    val key: String = title
 )

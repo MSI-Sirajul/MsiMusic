@@ -51,9 +51,9 @@ class LrcLibApi(private val client: HttpClient) : LyricsApi {
                     ?.let { resultDurationInSeconds ->
                         val durationDiff = abs(resultDurationInSeconds - songDurationInSeconds)
                         when {
-                            durationDiff <= 2000 -> 1.0 // Excellent match
-                            durationDiff <= 5000 -> 0.6 // Good match
-                            durationDiff <= 10000 -> 0.2 // Acceptable match
+                            durationDiff <= 2.0 -> 1.0 // Excellent match
+                            durationDiff <= 5.0 -> 0.6 // Good match
+                            durationDiff <= 10.0 -> 0.2 // Acceptable match
                             else -> -1.0 // Likely wrong version
                         }
                     } ?: 0.0

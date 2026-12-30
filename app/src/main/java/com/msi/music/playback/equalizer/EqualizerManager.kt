@@ -399,10 +399,9 @@ class EqualizerManager(
             val existingIndex = autoEqProfiles.indexOfFirst { it.name == actualProfile.name }
             if (existingIndex != -1) {
                 if (allowReplace) {
-                    if (autoEqProfiles.add(actualProfile)) {
-                        setAutoEqProfiles(autoEqProfiles)
-                        return true
-                    }
+                    autoEqProfiles[existingIndex] = actualProfile
+                    setAutoEqProfiles(autoEqProfiles)
+                    return true
                 }
                 return false
             }

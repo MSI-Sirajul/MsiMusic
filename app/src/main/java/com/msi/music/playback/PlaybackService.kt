@@ -779,9 +779,7 @@ class PlaybackService :
 
             val enableHistory = preferences.getBoolean(ENABLE_HISTORY, true)
             if (enableHistory && newSong != Song.emptySong && !newSong.resolvedFromFile) {
-                if (preferences.getBoolean(ENABLE_HISTORY, true)) {
-                    repository.upsertSongInHistory(newSong)
-                }
+                repository.upsertSongInHistory(newSong)
                 if (NetworkFeature.Lastfm.NowPlaying.isAvailable) {
                     launch { repository.updateNowPlaying(ScrobblingService.Lastfm, newSong) }
                 }

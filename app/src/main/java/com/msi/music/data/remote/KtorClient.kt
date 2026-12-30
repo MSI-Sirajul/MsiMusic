@@ -82,21 +82,8 @@ private fun offlineCacheInterceptor(): Interceptor {
     }
 }
 
-private fun headerInterceptor(context: Context): Interceptor {
-    return Interceptor {
-        val original = it.request()
-        val request = original.newBuilder()
-            .header("LastFmUser-Agent", context.packageName)
-            .addHeader("Content-Type", "application/json; charset=utf-8")
-            .method(original.method, original.body)
-            .build()
-        it.proceed(request)
-    }
-}
-
 fun provideOkHttp(context: Context): OkHttpClient {
     return OkHttpClient.Builder()
-        .addInterceptor(headerInterceptor(context))
         .addInterceptor(offlineCacheInterceptor())
         .addNetworkInterceptor(cacheInterceptor())
         .connectTimeout(5, TimeUnit.SECONDS)

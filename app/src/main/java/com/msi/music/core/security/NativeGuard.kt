@@ -18,11 +18,8 @@
 package com.msi.music.core.security
 
 /**
- * JNI bridge to libmsiguard.so.
- *
- * Native methods are registered in JNI_OnLoad, so this class name and the
- * method signatures must stay in sync with app/src/main/cpp/native_guard.cpp.
- * The class is kept from obfuscation in proguard-rules.pro.
+ * Pure-Kotlin stub for runtime integrity checks (no native library is bundled).
+ * Kept from obfuscation in proguard-rules.pro.
  */
 internal object NativeGuard {
     /** Returns a bitmask of environment findings (1 = rooted, 2 = debugged, 4 = hooked). */

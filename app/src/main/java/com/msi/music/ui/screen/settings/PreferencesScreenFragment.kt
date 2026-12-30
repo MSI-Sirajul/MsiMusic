@@ -429,6 +429,7 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
     override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
         when (key) {
             NOW_PLAYING_SCREEN -> onUpdateNowPlayingScreen()
+            COVER_SINGLE_TAP_ACTION,
             COVER_DOUBLE_TAP_ACTION,
             COVER_LEFT_DOUBLE_TAP_ACTION,
             COVER_RIGHT_DOUBLE_TAP_ACTION,
