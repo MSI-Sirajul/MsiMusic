@@ -108,11 +108,18 @@ android {
 
     val signingProperties = getProperties("keystore.properties")
 
+    val projectDebugKeystore = file("${rootDir}/debug.keystore")
+    val defaultDebugKeystore = File(System.getProperty("user.home"), ".android/debug.keystore")
+
     val debugConfig = signingConfigs.create("debugConfig") {
-        storeFile = file("${rootDir}/debug.keystore")
+        storeFile = if (projectDebugKeystore.exists()) projectDebugKeystore else defaultDebugKeystore
         storePassword = "android"
         keyAlias = "androiddebugkey"
         keyPassword = "android"
+        enableV1Signing = true
+        enableV2Signing = true
+        enableV3Signing = true
+        enableV4Signing = true
     }
 
     val releaseSigning = if (System.getenv("KEYSTORE_FILE") != null) {
