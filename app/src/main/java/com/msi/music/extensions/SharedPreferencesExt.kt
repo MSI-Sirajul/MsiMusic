@@ -21,6 +21,7 @@ import android.content.SharedPreferences
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 
 @Composable
 fun <T> SharedPreferences.observeKeyAsState(
@@ -28,30 +29,17 @@ fun <T> SharedPreferences.observeKeyAsState(
     defaultValue: T,
     resolveValue: (key: String) -> T = { defaultValue }
 ): State<T> {
-    return produceState(initialValue = defaultValue, key1 = key) {
+    val initialValue = remember(this, key, defaultValue) {
+        readValue(key, defaultValue, resolveValue)
+    }
+    return produceState(initialValue = initialValue, key1 = this, key2 = key) {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, changedKey ->
             if (changedKey == key) {
-                @Suppress("UNCHECKED_CAST")
-                value = when (defaultValue) {
-                    is Boolean -> getBoolean(key, defaultValue) as T
-                    is String -> getString(key, defaultValue) as T
-                    is Int -> getInt(key, defaultValue) as T
-                    is Float -> getFloat(key, defaultValue) as T
-                    is Long -> getLong(key, defaultValue) as T
-                    else -> resolveValue(key)
-                }
+                value = readValue(key, defaultValue, resolveValue)
             }
         }
 
-        @Suppress("UNCHECKED_CAST")
-        value = when (defaultValue) {
-            is Boolean -> getBoolean(key, defaultValue) as T
-            is String -> getString(key, defaultValue) as T
-            is Int -> getInt(key, defaultValue) as T
-            is Float -> getFloat(key, defaultValue) as T
-            is Long -> getLong(key, defaultValue) as T
-            else -> resolveValue(key)
-        }
+        value = readValue(key, defaultValue, resolveValue)
 
         registerOnSharedPreferenceChangeListener(listener)
 
@@ -59,4 +47,18 @@ fun <T> SharedPreferences.observeKeyAsState(
             unregisterOnSharedPreferenceChangeListener(listener)
         }
     }
+}
+
+@Suppress("UNCHECKED_CAST")
+private fun <T> SharedPreferences.readValue(
+    key: String,
+    defaultValue: T,
+    resolveValue: (key: String) -> T
+): T = when (defaultValue) {
+    is Boolean -> getBoolean(key, defaultValue) as T
+    is String -> getString(key, defaultValue) as T
+    is Int -> getInt(key, defaultValue) as T
+    is Float -> getFloat(key, defaultValue) as T
+    is Long -> getLong(key, defaultValue) as T
+    else -> resolveValue(key)
 }

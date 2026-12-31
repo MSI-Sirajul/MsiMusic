@@ -21,22 +21,17 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Parcelable
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.runtime.getValue
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.runtime.remember
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import com.msi.music.App
 import com.msi.music.MainActivity
 import com.msi.music.extensions.extra
-import com.msi.music.extensions.hasS
-import com.msi.music.extensions.observeKeyAsState
 import com.msi.music.ui.component.base.AbsBaseActivity
 import com.msi.music.ui.theme.MSiMusicTheme
-import com.msi.music.util.GENERAL_THEME
-import com.msi.music.util.GeneralTheme
-import com.msi.music.util.MATERIAL_YOU
 import com.msi.music.util.ONBOARD_SHOWN
+import com.msi.music.util.Preferences
 import kotlinx.parcelize.Parcelize
 
 @Parcelize
@@ -56,9 +51,6 @@ class OnboardActivity : AbsBaseActivity() {
         setContent {
             val prefs = remember { PreferenceManager.getDefaultSharedPreferences(this) }
 
-            val generalTheme by prefs.observeKeyAsState(GENERAL_THEME, GeneralTheme.AUTO)
-            val materialYou by prefs.observeKeyAsState(MATERIAL_YOU, hasS())
-
             val steps = remember {
                 buildList {
                     if (params.requestPermissions) add(OnboardStep.PERMISSIONS)
@@ -66,17 +58,11 @@ class OnboardActivity : AbsBaseActivity() {
                 }.ifEmpty { OnboardStep.entries }
             }
 
-            MSiMusicTheme(
-                darkTheme = when (generalTheme) {
-                    GeneralTheme.LIGHT -> false
-                    GeneralTheme.DARK -> true
-                    else -> isSystemInDarkTheme()
-                },
-                dynamicColor = materialYou
-            ) {
+            MSiMusicTheme {
                 OnboardScreen(
                     onFinish = {
                         prefs.edit { putBoolean(ONBOARD_SHOWN, true) }
+                        AppCompatDelegate.setDefaultNightMode(Preferences.getDayNightMode())
                         if (params.mustBeCompleted) {
                             // The user successfully completed; we can launch the app again.
                             startActivity(

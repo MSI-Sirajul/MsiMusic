@@ -8,13 +8,22 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.colorResource
+import androidx.preference.PreferenceManager
 import com.msi.music.R
 import com.msi.music.core.model.player.PlayerColorScheme
-import com.msi.music.util.Preferences
+import com.msi.music.extensions.hasS
+import com.msi.music.extensions.observeKeyAsState
+import com.msi.music.util.BLACK_THEME
+import com.msi.music.util.GENERAL_THEME
+import com.msi.music.util.GeneralTheme
+import com.msi.music.util.MATERIAL_YOU
+import com.msi.music.util.USE_CUSTOM_FONT
 
 private val lightScheme = lightColorScheme(
     primary = primaryLight,
@@ -94,23 +103,63 @@ private val darkScheme = darkColorScheme(
 
 @Composable
 fun MSiMusicTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    blackTheme: Boolean = Preferences.blackTheme,
-    dynamicColor: Boolean = Preferences.isMaterialYouTheme,
-    customFont: Boolean = Preferences.isCustomFont,
+    darkTheme: Boolean? = null,
+    blackTheme: Boolean? = null,
+    dynamicColor: Boolean? = null,
+    customFont: Boolean? = null,
     content: @Composable () -> Unit
 ) {
+    val context = LocalContext.current
+    val isInEditMode = LocalView.current.isInEditMode
+    val preferences = remember(context, isInEditMode) {
+        if (isInEditMode) null else PreferenceManager.getDefaultSharedPreferences(context)
+    }
+
+    val storedGeneralTheme = if (preferences != null) {
+        val state by preferences.observeKeyAsState(GENERAL_THEME, GeneralTheme.AUTO)
+        state
+    } else {
+        GeneralTheme.AUTO
+    }
+    val storedBlackTheme = if (preferences != null) {
+        val state by preferences.observeKeyAsState(BLACK_THEME, false)
+        state
+    } else {
+        false
+    }
+    val storedDynamicColor = if (preferences != null) {
+        val state by preferences.observeKeyAsState(MATERIAL_YOU, hasS())
+        state
+    } else {
+        hasS()
+    }
+    val storedCustomFont = if (preferences != null) {
+        val state by preferences.observeKeyAsState(USE_CUSTOM_FONT, true)
+        state
+    } else {
+        true
+    }
+
+    val resolvedBlackTheme = blackTheme ?: storedBlackTheme
+    val effectiveGeneralTheme = if (resolvedBlackTheme) GeneralTheme.BLACK else storedGeneralTheme
+    val resolvedDarkTheme = darkTheme ?: when (effectiveGeneralTheme) {
+        GeneralTheme.LIGHT -> false
+        GeneralTheme.DARK, GeneralTheme.BLACK -> true
+        else -> isSystemInDarkTheme()
+    }
+    val resolvedDynamicColor = dynamicColor ?: storedDynamicColor
+    val resolvedCustomFont = customFont ?: storedCustomFont
+
     var colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        resolvedDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+            if (resolvedDarkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
 
-        darkTheme -> darkScheme
+        resolvedDarkTheme -> darkScheme
         else -> lightScheme
     }
 
-    if (darkTheme && blackTheme) {
+    if (resolvedDarkTheme && resolvedBlackTheme) {
         colorScheme = colorScheme.copy(
             background = Color.Black,
             surface = Color.Black,
@@ -122,7 +171,7 @@ fun MSiMusicTheme(
 
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = if (customFont) customTypography else defaultTypography,
+        typography = if (resolvedCustomFont) customTypography else defaultTypography,
         content = content
     )
 }
