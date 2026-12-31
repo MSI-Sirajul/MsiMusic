@@ -38,6 +38,7 @@ fun EqualizerWaveform(
     val minGain = valueRange.start
     val maxGain = valueRange.endInclusive
     val rangeSize = maxGain - minGain
+    if (rangeSize <= 0f) return
 
     var isVisibleInViewport by remember { mutableStateOf(false) }
     val strokePath = remember { Path() }
@@ -49,6 +50,9 @@ fun EqualizerWaveform(
             join = StrokeJoin.Round
         )
     }
+    val xs = remember(bands.size) { FloatArray(bands.size) }
+    val ys = remember(bands.size) { FloatArray(bands.size) }
+    val gradientColors = remember(actualFillColor) { listOf(actualFillColor, Color.Transparent) }
 
     Canvas(
         modifier = modifier.onVisibilityChanged { isVisibleInViewport = it }
@@ -70,37 +74,34 @@ fun EqualizerWaveform(
                 )
             }
 
-            val points = bands.mapIndexed { index, bandValue ->
-                val x = if (bands.size > 1) {
-                    (index.toFloat() / (bands.size - 1)) * width
-                } else {
-                    width / 2f
-                }
-                val y = height - ((bandValue - minGain) / rangeSize) * height
-                Offset(x, y)
+            val count = bands.size
+            val denom = (count - 1).coerceAtLeast(1)
+            for (index in 0 until count) {
+                xs[index] = if (count > 1) (index.toFloat() / denom) * width else width / 2f
+                ys[index] = height - ((bands[index] - minGain) / rangeSize) * height
             }
 
-            if (points.size >= 2) {
+            if (count >= 2) {
                 strokePath.rewind()
-                strokePath.moveTo(points[0].x, points[0].y)
+                strokePath.moveTo(xs[0], ys[0])
 
-                for (i in 0 until points.size - 1) {
-                    val p0 = points[i]
-                    val p1 = points[i + 1]
+                for (i in 0 until count - 1) {
+                    val p0x = xs[i]
+                    val p0y = ys[i]
+                    val p1x = xs[i + 1]
+                    val p1y = ys[i + 1]
 
-                    // Calculate control points based on neighbors
-                    val prev = if (i > 0) points[i - 1] else p0
-                    val next = if (i < points.size - 2) points[i + 2] else p1
+                    val prevX = if (i > 0) xs[i - 1] else p0x
+                    val prevY = if (i > 0) ys[i - 1] else p0y
+                    val nextX = if (i < count - 2) xs[i + 2] else p1x
+                    val nextY = if (i < count - 2) ys[i + 2] else p1y
 
-                    // Control Point 1 (near p0)
-                    val cp1x = p0.x + (p1.x - prev.x) * smoothingTension
-                    val cp1y = p0.y + (p1.y - prev.y) * smoothingTension
+                    val cp1x = p0x + (p1x - prevX) * smoothingTension
+                    val cp1y = p0y + (p1y - prevY) * smoothingTension
+                    val cp2x = p1x - (nextX - p0x) * smoothingTension
+                    val cp2y = p1y - (nextY - p0y) * smoothingTension
 
-                    // Control Point 2 (near p1)
-                    val cp2x = p1.x - (next.x - p0.x) * smoothingTension
-                    val cp2y = p1.y - (next.y - p0.y) * smoothingTension
-
-                    strokePath.cubicTo(cp1x, cp1y, cp2x, cp2y, p1.x, p1.y)
+                    strokePath.cubicTo(cp1x, cp1y, cp2x, cp2y, p1x, p1y)
                 }
 
                 fillPath.rewind()
@@ -112,7 +113,7 @@ fun EqualizerWaveform(
                 drawPath(
                     path = fillPath,
                     brush = Brush.verticalGradient(
-                        colors = listOf(actualFillColor, Color.Transparent),
+                        colors = gradientColors,
                         startY = 0f,
                         endY = height
                     )
@@ -124,12 +125,11 @@ fun EqualizerWaveform(
                     style = bandStroke
                 )
 
-                // Draw band points
-                points.forEach { point ->
+                for (i in 0 until count) {
                     drawCircle(
                         color = actualColor,
                         radius = strokeWidth * 1.5f,
-                        center = point
+                        center = Offset(xs[i], ys[i])
                     )
                 }
             }

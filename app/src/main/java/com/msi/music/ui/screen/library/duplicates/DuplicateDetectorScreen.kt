@@ -18,12 +18,22 @@
 package com.msi.music.ui.screen.library.duplicates
 
 import android.text.format.Formatter
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,6 +41,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -47,6 +59,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -54,10 +69,13 @@ import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -71,10 +89,11 @@ import com.msi.music.ui.component.compose.CollapsibleAppBarScaffold
 import com.msi.music.ui.component.compose.EmptyView
 import com.msi.music.ui.component.compose.rememberAppBarMode
 import com.msi.music.ui.screen.library.LibraryViewModel
+import com.msi.music.ui.theme.MSiMotion
 import org.koin.compose.viewmodel.koinActivityViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun DuplicateDetectorScreen(
     onBackClick: () -> Unit,
@@ -84,10 +103,13 @@ fun DuplicateDetectorScreen(
     libraryViewModel: LibraryViewModel = koinActivityViewModel()
 ) {
     val context = LocalContext.current
+    val layoutDirection = LocalLayoutDirection.current
     val uiState by duplicateViewModel.uiState.collectAsStateWithLifecycle()
     val selectedFilter by duplicateViewModel.selectedFilter.collectAsStateWithLifecycle()
     val selectedSongIds by duplicateViewModel.selectedSongIds.collectAsStateWithLifecycle()
+    val isRefreshing by duplicateViewModel.isRefreshing.collectAsStateWithLifecycle()
     val miniPlayerMargin by libraryViewModel.getMiniPlayerMargin().observeAsState(LibraryMargin(0))
+    val listState = rememberLazyListState()
 
     val headerMode = rememberAppBarMode()
 
@@ -97,159 +119,66 @@ fun DuplicateDetectorScreen(
         headerMode = headerMode,
         miniPlayerMargin = miniPlayerMargin.totalMargin
     ) { contentPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(contentPadding)
+        val mergedPadding = remember(contentPadding, layoutDirection) {
+            PaddingValues(
+                start = contentPadding.calculateStartPadding(layoutDirection) + 16.dp,
+                top = contentPadding.calculateTopPadding() + 8.dp,
+                end = contentPadding.calculateEndPadding(layoutDirection) + 16.dp,
+                bottom = contentPadding.calculateBottomPadding() + 16.dp
+            )
+        }
+
+        val pullToRefreshState = rememberPullToRefreshState()
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = { duplicateViewModel.scanLibrary(force = true) },
+            state = pullToRefreshState,
+            indicator = {
+                PullToRefreshDefaults.Indicator(
+                    state = pullToRefreshState,
+                    isRefreshing = isRefreshing,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = contentPadding.calculateTopPadding())
+                )
+            },
+            modifier = Modifier.fillMaxSize()
         ) {
-            when (val state = uiState) {
-                is DuplicateDetectorUiState.Scanning -> {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier.align(Alignment.Center)
-                        ) {
-                            CircularProgressIndicator()
-                            Text(
-                                text = stringResource(R.string.duplicate_scanning),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-
-                is DuplicateDetectorUiState.Empty -> {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        EmptyView(
-                            icon = painterResource(R.drawable.ic_content_copy_24dp),
-                            title = stringResource(R.string.duplicate_empty_title),
-                            subtitle = stringResource(R.string.duplicate_empty_subtitle),
-                            modifier = Modifier.align(Alignment.Center)
-                        )
-                    }
-                }
-
-                is DuplicateDetectorUiState.Success -> {
-                    val formattedSize = remember(context, state.totalRecoverableBytes) {
-                        Formatter.formatShortFileSize(
-                            context,
-                            state.totalRecoverableBytes
-                        )
-                    }
-
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
-                    ) {
-                        Card(
-                            shape = MaterialTheme.shapes.large,
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                            ),
-                            modifier = Modifier.fillMaxWidth()
+            AnimatedContent(
+                targetState = uiState,
+                contentKey = { it::class },
+                transitionSpec = { MSiMotion.fadeThrough() },
+                label = "duplicate_detector_ui_state",
+                modifier = Modifier.fillMaxSize()
+            ) { state ->
+                when (state) {
+                    is DuplicateDetectorUiState.Scanning -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(mergedPadding)
                         ) {
                             Column(
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                                modifier = Modifier.padding(14.dp)
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier.align(Alignment.Center)
                             ) {
+                                CircularProgressIndicator()
                                 Text(
-                                    text = stringResource(
-                                        R.string.duplicate_groups_summary,
-                                        state.totalGroupsCount,
-                                        state.totalExtraCopies,
-                                        formattedSize
-                                    ),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold
+                                    text = stringResource(R.string.duplicate_scanning),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                Text(
-                                    text = stringResource(R.string.duplicate_detector_subtitle),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
-                                )
-                            }
-                        }
-
-                        ButtonGroup(
-                            onSelected = { duplicateViewModel.setFilter(it) },
-                            buttonItems = DuplicateFilter.entries,
-                            buttonStateResolver = { it == selectedFilter },
-                            buttonTextResolver = { stringResource(it.labelRes) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("duplicate_filter_group")
-                        )
-
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            FilledTonalButton(
-                                onClick = { duplicateViewModel.smartSelectRedundant() },
-                                enabled = state.groups.isNotEmpty(),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("duplicate_smart_select_button")
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_check_24dp),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(ButtonDefaults.IconSize)
-                                )
-                                Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-                                Text(
-                                    text = stringResource(R.string.duplicate_smart_select),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-
-                            if (selectedSongIds.isNotEmpty()) {
-                                TextButton(
-                                    onClick = { duplicateViewModel.clearSelection() },
-                                    modifier = Modifier.testTag("duplicate_clear_selection_button")
-                                ) {
-                                    Text(stringResource(R.string.duplicate_clear_selection))
-                                }
-
-                                Button(
-                                    onClick = {
-                                        val toDelete = duplicateViewModel.getSelectedSongs()
-                                        if (toDelete.isNotEmpty()) {
-                                            onDeleteSongs(toDelete)
-                                        }
-                                    },
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = MaterialTheme.colorScheme.error,
-                                        contentColor = MaterialTheme.colorScheme.onError
-                                    ),
-                                    modifier = Modifier.testTag("duplicate_delete_selected_button")
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_delete_24dp),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(ButtonDefaults.IconSize)
-                                    )
-                                    Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-                                    Text(
-                                        text = stringResource(
-                                            R.string.duplicate_delete_selected,
-                                            selectedSongIds.size
-                                        )
-                                    )
-                                }
                             }
                         }
                     }
 
-                    if (state.groups.isEmpty()) {
-                        Box(modifier = Modifier.fillMaxSize()) {
+                    is DuplicateDetectorUiState.Empty -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(mergedPadding)
+                        ) {
                             EmptyView(
                                 icon = painterResource(R.drawable.ic_content_copy_24dp),
                                 title = stringResource(R.string.duplicate_empty_title),
@@ -257,23 +186,162 @@ fun DuplicateDetectorScreen(
                                 modifier = Modifier.align(Alignment.Center)
                             )
                         }
-                    } else {
+                    }
+
+                    is DuplicateDetectorUiState.Success -> {
+                        val formattedSize = remember(context, state.totalRecoverableBytes) {
+                            Formatter.formatShortFileSize(
+                                context,
+                                state.totalRecoverableBytes
+                            )
+                        }
+
                         LazyColumn(
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                            state = listState,
+                            contentPadding = mergedPadding,
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                             modifier = Modifier.fillMaxSize()
                         ) {
-                            items(
-                                items = state.groups,
-                                key = { it.id },
-                                contentType = { "duplicate_group" }
-                            ) { group ->
-                                DuplicateGroupCard(
-                                    group = group,
-                                    selectedIds = selectedSongIds,
-                                    onToggleSelection = { duplicateViewModel.toggleSelection(it) },
-                                    onAuditionSong = onAuditionSong
-                                )
+                            item(key = "summary_header", contentType = "summary") {
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Card(
+                                        shape = MaterialTheme.shapes.large,
+                                        colors = CardDefaults.cardColors(
+                                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                        ),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Column(
+                                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                                            modifier = Modifier.padding(14.dp)
+                                        ) {
+                                            Text(
+                                                text = stringResource(
+                                                    R.string.duplicate_groups_summary,
+                                                    state.totalGroupsCount,
+                                                    state.totalExtraCopies,
+                                                    formattedSize
+                                                ),
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            Text(
+                                                text = stringResource(R.string.duplicate_detector_subtitle),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
+                                            )
+                                        }
+                                    }
+
+                                    ButtonGroup(
+                                        onSelected = { duplicateViewModel.setFilter(it) },
+                                        buttonItems = DuplicateFilter.entries,
+                                        buttonStateResolver = { it == selectedFilter },
+                                        buttonTextResolver = { stringResource(it.labelRes) },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("duplicate_filter_group")
+                                    )
+
+                                    FilledTonalButton(
+                                        onClick = { duplicateViewModel.smartSelectRedundant() },
+                                        enabled = state.groups.isNotEmpty(),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("duplicate_smart_select_button")
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_check_24dp),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(ButtonDefaults.IconSize)
+                                        )
+                                        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                                        Text(
+                                            text = stringResource(R.string.duplicate_smart_select),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+
+                                    AnimatedVisibility(
+                                        visible = selectedSongIds.isNotEmpty(),
+                                        enter = expandVertically(MSiMotion.spatialFast()) + fadeIn(MSiMotion.effectsFast()),
+                                        exit = shrinkVertically(MSiMotion.spatialFast()) + fadeOut(MSiMotion.effectsFast())
+                                    ) {
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            TextButton(
+                                                onClick = { duplicateViewModel.clearSelection() },
+                                                modifier = Modifier.testTag("duplicate_clear_selection_button")
+                                            ) {
+                                                Text(stringResource(R.string.duplicate_clear_selection))
+                                            }
+
+                                            Button(
+                                                onClick = {
+                                                    val toDelete = duplicateViewModel.getSelectedSongs()
+                                                    if (toDelete.isNotEmpty()) {
+                                                        onDeleteSongs(toDelete)
+                                                    }
+                                                },
+                                                colors = ButtonDefaults.buttonColors(
+                                                    containerColor = MaterialTheme.colorScheme.error,
+                                                    contentColor = MaterialTheme.colorScheme.onError
+                                                ),
+                                                modifier = Modifier.testTag("duplicate_delete_selected_button")
+                                            ) {
+                                                Icon(
+                                                    painter = painterResource(R.drawable.ic_delete_24dp),
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(ButtonDefaults.IconSize)
+                                                )
+                                                Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                                                Text(
+                                                    text = stringResource(
+                                                        R.string.duplicate_delete_selected,
+                                                        selectedSongIds.size
+                                                    )
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (state.groups.isEmpty()) {
+                                item(key = "filtered_empty", contentType = "empty") {
+                                    EmptyView(
+                                        icon = painterResource(R.drawable.ic_content_copy_24dp),
+                                        title = stringResource(R.string.duplicate_empty_title),
+                                        subtitle = stringResource(R.string.duplicate_empty_subtitle),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 48.dp)
+                                    )
+                                }
+                            } else {
+                                items(
+                                    items = state.groups,
+                                    key = { it.id },
+                                    contentType = { "duplicate_group" }
+                                ) { group ->
+                                    DuplicateGroupCard(
+                                        group = group,
+                                        selectedIds = selectedSongIds,
+                                        onToggleSelection = { duplicateViewModel.toggleSelection(it) },
+                                        onAuditionSong = onAuditionSong,
+                                        modifier = Modifier.animateItem(
+                                            placementSpec = MSiMotion.itemPlacementSpec()
+                                        )
+                                    )
+                                }
                             }
                         }
                     }
@@ -288,7 +356,8 @@ private fun DuplicateGroupCard(
     group: DuplicateGroup,
     selectedIds: Set<Long>,
     onToggleSelection: (Long) -> Unit,
-    onAuditionSong: (Song) -> Unit
+    onAuditionSong: (Song) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
 
@@ -297,7 +366,7 @@ private fun DuplicateGroupCard(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(
@@ -367,12 +436,20 @@ private fun DuplicateGroupCard(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.medium)
+                        .toggleable(
+                            value = isSelected,
+                            role = Role.Checkbox,
+                            onValueChange = { onToggleSelection(song.id) }
+                        )
                         .padding(vertical = 6.dp)
                 ) {
                     Checkbox(
                         checked = isSelected,
-                        onCheckedChange = { onToggleSelection(song.id) },
-                        modifier = Modifier.testTag("duplicate_checkbox_${song.id}")
+                        onCheckedChange = null,
+                        modifier = Modifier
+                            .padding(start = 4.dp)
+                            .testTag("duplicate_checkbox_${song.id}")
                     )
 
                     Column(

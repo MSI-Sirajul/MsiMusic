@@ -18,6 +18,7 @@
 package com.msi.music.ui.screen.library.duplicates
 
 import androidx.annotation.StringRes
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.msi.music.R
@@ -35,6 +36,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -51,6 +53,7 @@ enum class DuplicateFilter(@param:StringRes val labelRes: Int) {
     Near(R.string.duplicate_filter_near)
 }
 
+@Immutable
 data class DuplicateCandidate(
     val song: Song,
     val formatLabel: String,
@@ -58,6 +61,7 @@ data class DuplicateCandidate(
     val isBestQuality: Boolean
 )
 
+@Immutable
 data class DuplicateGroup(
     val id: String,
     val displayTitle: String,
@@ -70,6 +74,7 @@ data class DuplicateGroup(
 sealed interface DuplicateDetectorUiState {
     data object Scanning : DuplicateDetectorUiState
     data object Empty : DuplicateDetectorUiState
+    @Immutable
     data class Success(
         val groups: List<DuplicateGroup>,
         val filter: DuplicateFilter,
@@ -91,6 +96,9 @@ class DuplicateDetectorViewModel(
 
     private val _selectedSongIds = MutableStateFlow<Set<Long>>(emptySet())
     val selectedSongIds: StateFlow<Set<Long>> = _selectedSongIds.asStateFlow()
+
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
     private var scanJob: Job? = null
 
@@ -121,11 +129,13 @@ class DuplicateDetectorViewModel(
                 )
             }
         }
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = DuplicateDetectorUiState.Scanning
-    )
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = DuplicateDetectorUiState.Scanning
+        )
 
     init {
         scanLibrary(force = true)
@@ -180,15 +190,20 @@ class DuplicateDetectorViewModel(
         }
         scanJob?.cancel()
         scanJob = viewModelScope.launch(Dispatchers.IO) {
-            val allSongs = repository.allSongs()
-            val detectedGroups = detectDuplicates(allSongs)
-            val validIds = detectedGroups
-                .asSequence()
-                .flatMap { it.candidates.asSequence() }
-                .mapTo(HashSet()) { it.song.id }
-            _selectedSongIds.update { current -> current.intersect(validIds) }
-            needsRescan = false
-            allGroups.value = detectedGroups
+            if (allGroups.value != null) _isRefreshing.value = true
+            try {
+                val allSongs = repository.allSongs()
+                val detectedGroups = detectDuplicates(allSongs)
+                val validIds = detectedGroups
+                    .asSequence()
+                    .flatMap { it.candidates.asSequence() }
+                    .mapTo(HashSet()) { it.song.id }
+                _selectedSongIds.update { current -> current.intersect(validIds) }
+                needsRescan = false
+                allGroups.value = detectedGroups
+            } finally {
+                _isRefreshing.value = false
+            }
         }
     }
 

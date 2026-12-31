@@ -26,7 +26,8 @@ class ParallaxPagerTransformer(private val id: Int) : ViewPager.PageTransformer 
     private var speed = 0.2f
 
     override fun transformPage(page: View, position: Float) {
-        val parallaxView = page.findViewById<View>(id)
+        val parallaxView = (page.getTag(id) as? View)
+            ?: page.findViewById<View>(id)?.also { page.setTag(id, it) }
         page.apply {
             if (position > -1f && position < 1f) {
                 setWillNotDraw(false)

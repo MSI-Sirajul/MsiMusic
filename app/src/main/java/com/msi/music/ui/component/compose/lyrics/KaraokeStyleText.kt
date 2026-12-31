@@ -114,7 +114,7 @@ fun KaraokeLineView(
             lineHeight * wrappedLines.size
         }
 
-        val lineEnd = rowRenderData.last().lastWordEnd
+        val lineEnd = rowRenderData.lastOrNull()?.lastWordEnd ?: 0L
         val lineHasAlreadyPassed = currentMillis >= lineEnd && !selectedLine
         val animatedAlpha by animateFloatAsState(
             targetValue = if (lineHasAlreadyPassed) .4f else 1f,
@@ -439,13 +439,13 @@ private fun DrawScope.drawRowText(
     drawColor: Color,
     shadowEffect: Boolean
 ) {
-    rowLayouts.forEach { syllableLayout ->
-        val shadow = if (shadowEffect) Shadow(
-            color = drawColor.copy(alpha = 0.4f),
-            offset = Offset(0f, 2f * density),
-            blurRadius = 4f * density
-        ) else Shadow.None
+    val shadow = if (shadowEffect) Shadow(
+        color = drawColor.copy(alpha = 0.4f),
+        offset = Offset(0f, 2f * density),
+        blurRadius = 4f * density
+    ) else Shadow.None
 
+    rowLayouts.forEach { syllableLayout ->
         drawText(
             textLayoutResult = syllableLayout.textLayoutResult,
             color = drawColor,

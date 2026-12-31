@@ -18,6 +18,7 @@
 package com.msi.music.ui.screen.insights
 
 import androidx.annotation.StringRes
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.msi.music.R
@@ -36,7 +37,9 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
@@ -50,6 +53,7 @@ enum class InsightsTimeframe(
     Last7Days(R.string.insights_timeframe_week, 7L * 24 * 60 * 60 * 1000L)
 }
 
+@Immutable
 data class ArtistInsight(
     val rawName: String,
     val displayName: String,
@@ -61,6 +65,7 @@ data class ArtistInsight(
     val shareFraction: Float
 )
 
+@Immutable
 data class AlbumInsight(
     val albumId: Long,
     val name: String,
@@ -71,6 +76,7 @@ data class AlbumInsight(
     val shareFraction: Float
 )
 
+@Immutable
 data class TrackInsight(
     val song: Song,
     val playCount: Int,
@@ -80,11 +86,13 @@ data class TrackInsight(
 
 sealed interface ListeningInsightsUiState {
     data object Loading : ListeningInsightsUiState
+    @Immutable
     data class Empty(
         val timeframe: InsightsTimeframe,
         val allLibrarySongs: List<Song>
     ) : ListeningInsightsUiState
 
+    @Immutable
     data class Success(
         val timeframe: InsightsTimeframe,
         val totalPlays: Int,
@@ -124,6 +132,9 @@ class ListeningInsightsViewModel(
 
     private val snapshot = MutableStateFlow<InsightsSnapshot?>(null)
 
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
     private var refreshJob: Job? = null
     private var lastRefreshTimeMs: Long = 0L
 
@@ -139,11 +150,13 @@ class ListeningInsightsViewModel(
         } else {
             buildUiState(currentSnapshot, timeframe)
         }
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = ListeningInsightsUiState.Loading
-    )
+    }
+        .flowOn(Dispatchers.IO)
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = ListeningInsightsUiState.Loading
+        )
 
     init {
         refresh(force = true)
@@ -168,19 +181,24 @@ class ListeningInsightsViewModel(
         }
         refreshJob?.cancel()
         refreshJob = viewModelScope.launch(Dispatchers.IO) {
-            val loadedSnapshot = coroutineScope {
-                val allSongsDeferred = async { repository.allSongs() }
-                val playedDeferred = async { repository.allPlayedEntities() }
-                val historyDeferred = async { repository.historyEntities(0L) }
-                InsightsSnapshot(
-                    allSongs = allSongsDeferred.await(),
-                    playedEntities = playedDeferred.await(),
-                    historyEntities = historyDeferred.await()
-                )
+            if (snapshot.value != null) _isRefreshing.value = true
+            try {
+                val loadedSnapshot = coroutineScope {
+                    val allSongsDeferred = async { repository.allSongs() }
+                    val playedDeferred = async { repository.allPlayedEntities() }
+                    val historyDeferred = async { repository.historyEntities(0L) }
+                    InsightsSnapshot(
+                        allSongs = allSongsDeferred.await(),
+                        playedEntities = playedDeferred.await(),
+                        historyEntities = historyDeferred.await()
+                    )
+                }
+                lastRefreshTimeMs = System.currentTimeMillis()
+                isDirty = false
+                snapshot.value = loadedSnapshot
+            } finally {
+                _isRefreshing.value = false
             }
-            lastRefreshTimeMs = System.currentTimeMillis()
-            isDirty = false
-            snapshot.value = loadedSnapshot
         }
     }
 

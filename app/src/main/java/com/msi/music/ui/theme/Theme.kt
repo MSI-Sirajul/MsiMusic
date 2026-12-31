@@ -134,7 +134,7 @@ fun PlayerTheme(
 ) {
     val base = MaterialTheme.colorScheme
 
-    val scheme = remember(playerColorScheme) {
+    val scheme = remember(playerColorScheme, base) {
         if (playerColorScheme.mode == PlayerColorScheme.Mode.AppTheme) {
             base
         } else {

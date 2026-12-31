@@ -29,16 +29,16 @@ class CarouselPagerTransformer(context: Context) : ViewPager.PageTransformer {
     }
 
     override fun transformPage(view: View, position: Float) {
-        if (viewPager == null) {
-            viewPager = view.parent as ViewPager
-        }
+        val pager = viewPager ?: (view.parent as? ViewPager)?.also { viewPager = it } ?: return
+        val pagerWidth = pager.measuredWidth
+        if (pagerWidth <= 0) return
 
-        val leftInScreen = view.left - viewPager!!.scrollX
+        val leftInScreen = view.left - pager.scrollX
         val centerXInViewPager = leftInScreen + view.measuredWidth / 2
-        val offsetX = centerXInViewPager - viewPager!!.measuredWidth / 2
-        val offsetRate = offsetX.toFloat() * 0.30f / viewPager!!.measuredWidth
-        val scaleFactor = 1 - abs(offsetRate)
-        if (scaleFactor > 0) {
+        val offsetX = centerXInViewPager - pagerWidth / 2
+        val offsetRate = offsetX.toFloat() * 0.30f / pagerWidth
+        val scaleFactor = 1f - abs(offsetRate)
+        if (scaleFactor > 0f) {
             view.scaleX = scaleFactor
             view.scaleY = scaleFactor
             view.translationX = -maxTranslateOffsetX * offsetRate

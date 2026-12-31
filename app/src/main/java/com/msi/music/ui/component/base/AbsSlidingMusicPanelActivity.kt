@@ -551,7 +551,9 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                 binding.navigationView.setWillNotDraw(false)
                 binding.navigationView.isVisible = !isInOneTabMode
             }
-            binding.navigationView.translationY = progress * 500
+            val navTravel = binding.navigationView.height.toFloat()
+                .takeIf { it > 0f } ?: dip(R.dimen.bottom_nav_height).toFloat()
+            binding.navigationView.translationY = progress * navTravel
             binding.navigationView.alpha = (1f - progress).coerceIn(0f, 1f)
         }
 

@@ -23,6 +23,10 @@ class VerticalStackTransformer : ViewPager.PageTransformer {
                 else -> {
                     setWillNotDraw(false)
                     isVisible = true
+                    scaleX = 1f
+                    scaleY = 1f
+                    translationX = 0f
+                    translationY = 0f
                 }
             }
         }

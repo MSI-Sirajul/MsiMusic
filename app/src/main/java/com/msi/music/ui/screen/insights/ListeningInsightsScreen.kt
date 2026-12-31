@@ -17,13 +17,20 @@
 
 package com.msi.music.ui.screen.insights
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,6 +41,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -49,6 +57,9 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
@@ -56,6 +67,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -75,6 +87,8 @@ import com.msi.music.ui.component.compose.MediaImage
 import com.msi.music.ui.component.compose.SmallHeader
 import com.msi.music.ui.component.compose.rememberAppBarMode
 import com.msi.music.ui.screen.library.LibraryViewModel
+import com.msi.music.ui.theme.MSiMotion
+import com.msi.music.ui.theme.pressScale
 import org.koin.compose.viewmodel.koinActivityViewModel
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.math.roundToInt
@@ -92,7 +106,9 @@ fun ListeningInsightsScreen(
 ) {
     val uiState by insightsViewModel.uiState.collectAsStateWithLifecycle()
     val selectedTimeframe by insightsViewModel.selectedTimeframe.collectAsStateWithLifecycle()
+    val isRefreshing by insightsViewModel.isRefreshing.collectAsStateWithLifecycle()
     val miniPlayerMargin by libraryViewModel.getMiniPlayerMargin().observeAsState(LibraryMargin(0))
+    val layoutDirection = LocalLayoutDirection.current
 
     val headerMode = rememberAppBarMode()
 
@@ -102,86 +118,156 @@ fun ListeningInsightsScreen(
         headerMode = headerMode,
         miniPlayerMargin = miniPlayerMargin.totalMargin
     ) { contentPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(contentPadding)
-        ) {
-            ButtonGroup(
-                onSelected = { insightsViewModel.selectTimeframe(it) },
-                buttonItems = InsightsTimeframe.entries,
-                buttonStateResolver = { it == selectedTimeframe },
-                buttonTextResolver = { stringResource(it.labelRes) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .testTag("insights_timeframe_group")
+        val mergedPadding = remember(contentPadding, layoutDirection) {
+            PaddingValues(
+                start = contentPadding.calculateStartPadding(layoutDirection) + 16.dp,
+                top = contentPadding.calculateTopPadding() + 8.dp,
+                end = contentPadding.calculateEndPadding(layoutDirection) + 16.dp,
+                bottom = contentPadding.calculateBottomPadding() + 16.dp
             )
+        }
 
-            when (val state = uiState) {
-                is ListeningInsightsUiState.Loading -> {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-                    }
-                }
-
-                is ListeningInsightsUiState.Empty -> {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        EmptyView(
-                            icon = painterResource(R.drawable.ic_trending_up_24dp),
-                            title = stringResource(R.string.insights_empty_title),
-                            subtitle = stringResource(R.string.insights_empty_subtitle),
-                            modifier = Modifier.align(Alignment.Center),
-                            button = {
-                                if (state.allLibrarySongs.isNotEmpty()) {
-                                    Button(
-                                        onClick = { onShuffleSongs(state.allLibrarySongs) },
-                                        modifier = Modifier.testTag("insights_shuffle_library_button")
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.ic_shuffle_24dp),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(ButtonDefaults.IconSize)
-                                        )
-                                        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-                                        Text(stringResource(R.string.insights_shuffle_library))
-                                    }
-                                }
+        val pullToRefreshState = rememberPullToRefreshState()
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = { insightsViewModel.refresh(force = true) },
+            state = pullToRefreshState,
+            indicator = {
+                PullToRefreshDefaults.Indicator(
+                    state = pullToRefreshState,
+                    isRefreshing = isRefreshing,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = contentPadding.calculateTopPadding())
+                )
+            },
+            modifier = Modifier.fillMaxSize()
+        ) {
+            AnimatedContent(
+                targetState = uiState,
+                contentKey = { it::class },
+                transitionSpec = { MSiMotion.fadeThrough() },
+                label = "insights_ui_state",
+                modifier = Modifier.fillMaxSize()
+            ) { state ->
+                when (state) {
+                    is ListeningInsightsUiState.Loading -> {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(mergedPadding)
+                        ) {
+                            TimeframeSelector(
+                                selectedTimeframe = selectedTimeframe,
+                                onSelect = { insightsViewModel.selectTimeframe(it) }
+                            )
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                             }
+                        }
+                    }
+
+                    is ListeningInsightsUiState.Empty -> {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(mergedPadding)
+                        ) {
+                            TimeframeSelector(
+                                selectedTimeframe = selectedTimeframe,
+                                onSelect = { insightsViewModel.selectTimeframe(it) }
+                            )
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                EmptyView(
+                                    icon = painterResource(R.drawable.ic_trending_up_24dp),
+                                    title = stringResource(R.string.insights_empty_title),
+                                    subtitle = stringResource(R.string.insights_empty_subtitle),
+                                    modifier = Modifier.align(Alignment.Center),
+                                    button = {
+                                        if (state.allLibrarySongs.isNotEmpty()) {
+                                            Button(
+                                                onClick = { onShuffleSongs(state.allLibrarySongs) },
+                                                modifier = Modifier.testTag("insights_shuffle_library_button")
+                                            ) {
+                                                Icon(
+                                                    painter = painterResource(R.drawable.ic_shuffle_24dp),
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(ButtonDefaults.IconSize)
+                                                )
+                                                Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                                                Text(stringResource(R.string.insights_shuffle_library))
+                                            }
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    is ListeningInsightsUiState.Success -> {
+                        ListeningInsightsContent(
+                            state = state,
+                            selectedTimeframe = selectedTimeframe,
+                            onSelectTimeframe = { insightsViewModel.selectTimeframe(it) },
+                            contentPadding = mergedPadding,
+                            onPlaySongs = onPlaySongs,
+                            onShuffleSongs = onShuffleSongs,
+                            onArtistClick = onArtistClick,
+                            onAlbumClick = onAlbumClick
                         )
                     }
-                }
-
-                is ListeningInsightsUiState.Success -> {
-                    ListeningInsightsContent(
-                        state = state,
-                        onPlaySongs = onPlaySongs,
-                        onShuffleSongs = onShuffleSongs,
-                        onArtistClick = onArtistClick,
-                        onAlbumClick = onAlbumClick
-                    )
                 }
             }
         }
     }
 }
 
+@Composable
+private fun TimeframeSelector(
+    selectedTimeframe: InsightsTimeframe,
+    onSelect: (InsightsTimeframe) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    ButtonGroup(
+        onSelected = onSelect,
+        buttonItems = InsightsTimeframe.entries,
+        buttonStateResolver = { it == selectedTimeframe },
+        buttonTextResolver = { stringResource(it.labelRes) },
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("insights_timeframe_group")
+    )
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ListeningInsightsContent(
     state: ListeningInsightsUiState.Success,
+    selectedTimeframe: InsightsTimeframe,
+    onSelectTimeframe: (InsightsTimeframe) -> Unit,
+    contentPadding: PaddingValues,
     onPlaySongs: (List<Song>, Int) -> Unit,
     onShuffleSongs: (List<Song>) -> Unit,
     onArtistClick: (ArtistInsight) -> Unit,
     onAlbumClick: (AlbumInsight) -> Unit
 ) {
     val topTrackSongs = remember(state.topTracks) { state.topTracks.map { it.song } }
+    val listState = rememberLazyListState()
+    val albumsListState = rememberLazyListState()
 
     LazyColumn(
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        state = listState,
+        contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxSize()
     ) {
+        item(key = "timeframe_selector", contentType = "timeframe") {
+            TimeframeSelector(
+                selectedTimeframe = selectedTimeframe,
+                onSelect = onSelectTimeframe
+            )
+        }
+
         item(key = "hero_summary", contentType = "hero") {
             InsightsHeroCard(state = state)
         }
@@ -245,14 +331,16 @@ private fun ListeningInsightsContent(
 
             itemsIndexed(
                 items = state.topArtists,
-                key = { index, artist -> "artist_${index}_${artist.rawName}" },
+                key = { _, artist -> "artist_${artist.rawName}" },
                 contentType = { _, _ -> "artist_row" }
             ) { index, artist ->
                 ArtistInsightCard(
                     rank = index + 1,
                     artistInsight = artist,
                     onClick = { onArtistClick(artist) },
-                    modifier = Modifier.testTag("insights_artist_row_$index")
+                    modifier = Modifier
+                        .animateItem(placementSpec = MSiMotion.itemPlacementSpec())
+                        .testTag("insights_artist_row_$index")
                 )
             }
         }
@@ -264,6 +352,7 @@ private fun ListeningInsightsContent(
 
             item(key = "top_albums_row", contentType = "albums_carousel") {
                 LazyRow(
+                    state = albumsListState,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -275,7 +364,9 @@ private fun ListeningInsightsContent(
                         AlbumInsightCard(
                             albumInsight = album,
                             onClick = { onAlbumClick(album) },
-                            modifier = Modifier.testTag("insights_album_card_${album.albumId}")
+                            modifier = Modifier
+                                .animateItem(placementSpec = MSiMotion.itemPlacementSpec())
+                                .testTag("insights_album_card_${album.albumId}")
                         )
                     }
                 }
@@ -296,13 +387,16 @@ private fun ListeningInsightsContent(
                     rank = index + 1,
                     trackInsight = track,
                     onClick = { onPlaySongs(topTrackSongs, index) },
-                    modifier = Modifier.testTag("insights_track_row_${track.song.id}")
+                    modifier = Modifier
+                        .animateItem(placementSpec = MSiMotion.itemPlacementSpec())
+                        .testTag("insights_track_row_${track.song.id}")
                 )
             }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun InsightsHeroCard(state: ListeningInsightsUiState.Success) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -353,8 +447,9 @@ private fun InsightsHeroCard(state: ListeningInsightsUiState.Success) {
                     }
                 }
 
-                Row(
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Surface(
@@ -429,8 +524,13 @@ private fun InsightsHeroCard(state: ListeningInsightsUiState.Success) {
                         fontWeight = FontWeight.Bold
                     )
                 }
+                val animatedCoverage by animateFloatAsState(
+                    targetValue = state.libraryCoverageFraction,
+                    animationSpec = MSiMotion.effectsDefault(),
+                    label = "library_coverage_progress"
+                )
                 LinearProgressIndicator(
-                    progress = { state.libraryCoverageFraction },
+                    progress = { animatedCoverage },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(8.dp)
@@ -457,13 +557,25 @@ private fun ArtistInsightCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val formattedDuration = remember(artistInsight.totalDurationMs) {
+        artistInsight.totalDurationMs.asReadableDuration(readableFormat = true)
+    }
+    val animatedShare by animateFloatAsState(
+        targetValue = artistInsight.shareFraction,
+        animationSpec = MSiMotion.effectsDefault(),
+        label = "artist_share_progress"
+    )
     Card(
         onClick = onClick,
+        interactionSource = interactionSource,
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            .pressScale(interactionSource)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -509,7 +621,7 @@ private fun ArtistInsightCard(
                 }
 
                 LinearProgressIndicator(
-                    progress = { artistInsight.shareFraction },
+                    progress = { animatedShare },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(5.dp)
@@ -517,7 +629,7 @@ private fun ArtistInsightCard(
                 )
 
                 Text(
-                    text = artistInsight.totalDurationMs.asReadableDuration(readableFormat = true),
+                    text = formattedDuration,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -532,13 +644,17 @@ private fun AlbumInsightCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Card(
         onClick = onClick,
+        interactionSource = interactionSource,
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
-        modifier = modifier.width(152.dp)
+        modifier = modifier
+            .width(152.dp)
+            .pressScale(interactionSource)
     ) {
         Column(modifier = Modifier.padding(10.dp)) {
             Box {
@@ -592,13 +708,22 @@ private fun TrackInsightCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val animatedShare by animateFloatAsState(
+        targetValue = trackInsight.shareFraction,
+        animationSpec = MSiMotion.effectsDefault(),
+        label = "track_share_progress"
+    )
     Card(
         onClick = onClick,
+        interactionSource = interactionSource,
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            .pressScale(interactionSource)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -635,7 +760,7 @@ private fun TrackInsightCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 LinearProgressIndicator(
-                    progress = { trackInsight.shareFraction },
+                    progress = { animatedShare },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(4.dp)

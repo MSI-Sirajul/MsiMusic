@@ -104,7 +104,7 @@ import com.msi.music.extensions.toChooser
 import com.msi.music.extensions.tryStartActivity
 import com.msi.music.ui.component.compose.CollapsibleAppBarScaffold
 import com.msi.music.ui.component.compose.ShapedText
-import com.msi.music.ui.component.views.TopAppBarLayout
+import com.msi.music.ui.component.compose.rememberAppBarMode
 import com.msi.music.util.Constants.APP_GITHUB_URL
 import com.msi.music.util.Constants.AUTHOR_GITHUB_URL
 import com.msi.music.util.Constants.CHANGELOG_LINK
@@ -118,8 +118,6 @@ import com.msi.music.util.Constants.SUPPORT_EMAIL
 import com.msi.music.util.Constants.TELEGRAM_LINK
 import com.msi.music.util.Constants.TERMS_OF_SERVICE_LINK
 import com.msi.music.util.Constants.TRANSLATIONS_LINK
-import com.msi.music.util.APPBAR_MODE
-import com.msi.music.util.AppBarMode
 import com.msi.music.util.Constants.WEBSITE_LINK
 import com.mikepenz.aboutlibraries.ui.compose.android.produceLibraries
 import com.mikepenz.aboutlibraries.ui.compose.m3.LibrariesContainer
@@ -152,14 +150,7 @@ fun AboutScreen(
         }
     }
 
-    val preferences = remember(context) { PreferenceManager.getDefaultSharedPreferences(context) }
-    val headerMode by preferences.observeKeyAsState(APPBAR_MODE, TopAppBarLayout.AppBarMode.SIMPLE) {
-        if (preferences.getString(it, AppBarMode.COMPACT) == AppBarMode.COMPACT) {
-            TopAppBarLayout.AppBarMode.SIMPLE
-        } else {
-            TopAppBarLayout.AppBarMode.COLLAPSING
-        }
-    }
+    val headerMode = rememberAppBarMode()
 
     var showTranslatorsDialog by remember { mutableStateOf(false) }
     if (showTranslatorsDialog) {

@@ -68,8 +68,6 @@ fun Modifier.animatedGradient(
         }
     }
 
-    val effectiveTime = time.value
-
     val safeSize = colors.size.coerceAtLeast(1)
     val rawBase = colors.getOrNull(0) ?: Color.Transparent
 
@@ -97,48 +95,58 @@ fun Modifier.animatedGradient(
     this
         .onVisibilityChanged { isVisibleInViewport = it }
         .drawBehind {
-            if (!isVisibleInViewport) return@drawBehind
+            if (!isVisibleInViewport || size.minDimension <= 0f) return@drawBehind
             if (baseColor == Color.Transparent && color1 == Color.Transparent &&
-                color2 == Color.Transparent && color3 == Color.Transparent) return@drawBehind
+                color2 == Color.Transparent && color3 == Color.Transparent
+            ) return@drawBehind
 
-        drawRect(baseColor)
+            val effectiveTime = time.value
+            val minDim = size.minDimension
 
-        val x1 = (0.5f + 0.35f * sin(effectiveTime * 0.5f)).coerceIn(0f, 1f)
-        val y1 = (0.5f + 0.35f * cos(effectiveTime * 0.3f)).coerceIn(0f, 1f)
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(color1.copy(alpha = 0.8f), Color.Transparent),
-                center = Offset(x1 * size.width, y1 * size.height),
-                radius = size.minDimension * 0.9f
-            ),
-            center = Offset(x1 * size.width, y1 * size.height),
-            radius = size.minDimension * 0.9f
-        )
+            drawRect(baseColor)
 
-        val x2 = (0.5f + 0.4f * cos(effectiveTime * 0.2f)).coerceIn(0f, 1f)
-        val y2 = (0.5f + 0.4f * sin(effectiveTime * 0.4f)).coerceIn(0f, 1f)
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(color2.copy(alpha = 0.7f), Color.Transparent),
-                center = Offset(x2 * size.width, y2 * size.height),
-                radius = size.minDimension * 1.1f
-            ),
-            center = Offset(x2 * size.width, y2 * size.height),
-            radius = size.minDimension * 1.1f
-        )
+            val x1 = (0.5f + 0.35f * sin(effectiveTime * 0.5f)).coerceIn(0f, 1f)
+            val y1 = (0.5f + 0.35f * cos(effectiveTime * 0.3f)).coerceIn(0f, 1f)
+            val c1 = Offset(x1 * size.width, y1 * size.height)
+            val r1 = minDim * 0.9f
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(color1.copy(alpha = 0.8f), Color.Transparent),
+                    center = c1,
+                    radius = r1
+                ),
+                center = c1,
+                radius = r1
+            )
 
-        val x3 = (0.5f + 0.3f * sin(effectiveTime * 0.7f + 2f)).coerceIn(0f, 1f)
-        val y3 = (0.5f + 0.3f * cos(effectiveTime * 0.6f + 1f)).coerceIn(0f, 1f)
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(color3.copy(alpha = 0.6f), Color.Transparent),
-                center = Offset(x3 * size.width, y3 * size.height),
-                radius = size.minDimension * 0.8f
-            ),
-            center = Offset(x3 * size.width, y3 * size.height),
-            radius = size.minDimension * 0.8f
-        )
-    }
+            val x2 = (0.5f + 0.4f * cos(effectiveTime * 0.2f)).coerceIn(0f, 1f)
+            val y2 = (0.5f + 0.4f * sin(effectiveTime * 0.4f)).coerceIn(0f, 1f)
+            val c2 = Offset(x2 * size.width, y2 * size.height)
+            val r2 = minDim * 1.1f
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(color2.copy(alpha = 0.7f), Color.Transparent),
+                    center = c2,
+                    radius = r2
+                ),
+                center = c2,
+                radius = r2
+            )
+
+            val x3 = (0.5f + 0.3f * sin(effectiveTime * 0.7f + 2f)).coerceIn(0f, 1f)
+            val y3 = (0.5f + 0.3f * cos(effectiveTime * 0.6f + 1f)).coerceIn(0f, 1f)
+            val c3 = Offset(x3 * size.width, y3 * size.height)
+            val r3 = minDim * 0.8f
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(color3.copy(alpha = 0.6f), Color.Transparent),
+                    center = c3,
+                    radius = r3
+                ),
+                center = c3,
+                radius = r3
+            )
+        }
 }
 
 private fun adjustColorForBackground(color: Color): Color {

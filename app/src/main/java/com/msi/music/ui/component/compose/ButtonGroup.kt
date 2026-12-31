@@ -1,5 +1,6 @@
 package com.msi.music.ui.component.compose
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,12 +13,14 @@ import androidx.compose.material3.FilledTonalToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import com.msi.music.ui.theme.MSiMotion
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -37,7 +40,11 @@ fun <T> ButtonGroup(
     ) {
         buttonItems.forEachIndexed { index, item ->
             val isChecked = buttonStateResolver(item)
-            val buttonWeight = if (isChecked) 1.5f else 1f
+            val buttonWeight by animateFloatAsState(
+                targetValue = if (isChecked) 1.5f else 1f,
+                animationSpec = MSiMotion.spatialFast(),
+                label = "button_group_weight_$index"
+            )
             FilledTonalToggleButton(
                 enabled = enabled,
                 checked = isChecked,

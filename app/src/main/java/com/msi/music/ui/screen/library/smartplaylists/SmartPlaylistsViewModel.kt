@@ -19,6 +19,7 @@ package com.msi.music.ui.screen.library.smartplaylists
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.msi.music.R
@@ -51,6 +52,7 @@ enum class SmartMixId {
     ExtendedCuts
 }
 
+@Immutable
 data class SmartMix(
     val id: SmartMixId,
     @param:StringRes val titleRes: Int,
@@ -65,6 +67,7 @@ data class SmartMix(
 sealed interface SmartPlaylistsUiState {
     data object Loading : SmartPlaylistsUiState
     data object Empty : SmartPlaylistsUiState
+    @Immutable
     data class Success(val mixes: List<SmartMix>) : SmartPlaylistsUiState
 }
 
@@ -78,6 +81,9 @@ class SmartPlaylistsViewModel(
 
     private val _savedPlaylistEvents = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val savedPlaylistEvents: SharedFlow<String> = _savedPlaylistEvents.asSharedFlow()
+
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
     private var refreshJob: Job? = null
     private var lastRefreshTimeMs: Long = 0L
@@ -104,6 +110,8 @@ class SmartPlaylistsViewModel(
         }
         refreshJob?.cancel()
         refreshJob = viewModelScope.launch(Dispatchers.IO) {
+            if (_uiState.value !is SmartPlaylistsUiState.Loading) _isRefreshing.value = true
+            try {
             val (allSongs, playedEntities, historyEntities, favoriteSongs, recentSongsRaw) = coroutineScope {
                 val songsDeferred = async { repository.allSongs() }
                 val playedDeferred = async { repository.allPlayedEntities() }
@@ -244,6 +252,9 @@ class SmartPlaylistsViewModel(
                 SmartPlaylistsUiState.Empty
             } else {
                 SmartPlaylistsUiState.Success(mixes)
+            }
+            } finally {
+                _isRefreshing.value = false
             }
         }
     }

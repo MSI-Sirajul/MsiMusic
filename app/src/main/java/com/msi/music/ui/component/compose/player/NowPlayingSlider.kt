@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
+import com.msi.music.ui.theme.MSiMotion
 
 enum class TrackStyle { Straight, Wavy }
 enum class ThumbStyle { Straight, Ball }
@@ -81,11 +82,15 @@ fun NowPlayingSlider(
 @Composable
 fun StraightThumb(isDragging: Boolean) {
     val animatedHeight by animateDpAsState(
-        targetValue = if (isDragging) 40.dp else 35.dp
+        targetValue = if (isDragging) 40.dp else 35.dp,
+        animationSpec = MSiMotion.spatialFast(),
+        label = "straight_thumb_height"
     )
 
     val animatedWidth by animateDpAsState(
-        targetValue = if (isDragging) 10.dp else 6.dp
+        targetValue = if (isDragging) 10.dp else 6.dp,
+        animationSpec = MSiMotion.spatialFast(),
+        label = "straight_thumb_width"
     )
 
     SliderDefaults.Thumb(
@@ -97,7 +102,9 @@ fun StraightThumb(isDragging: Boolean) {
 @Composable
 fun BallThumb(isDragging: Boolean) {
     val width by animateDpAsState(
-        targetValue = if (isDragging) 28.dp else 20.dp
+        targetValue = if (isDragging) 28.dp else 20.dp,
+        animationSpec = MSiMotion.spatialFast(),
+        label = "ball_thumb_width"
     )
     SliderDefaults.Thumb(
         interactionSource = rememberInteractionSource(),
@@ -117,16 +124,19 @@ fun WavyTrack(
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val isLifecycleStarted = lifecycleState.isAtLeast(Lifecycle.State.STARTED)
 
+    val density = LocalDensity.current
     val animatedHeight by animateDpAsState(
-        if (sliderState.isDragging) 7.dp else 4.dp
+        targetValue = if (sliderState.isDragging) 7.dp else 4.dp,
+        animationSpec = MSiMotion.spatialFast(),
+        label = "wavy_track_height"
     )
-    val trackStroke = Stroke(
-        width =
-            with(LocalDensity.current) {
-                animatedHeight.toPx()
-            },
-        cap = StrokeCap.Round,
-    )
+    val trackStrokeWidthPx = with(density) { animatedHeight.toPx() }
+    val trackStroke = remember(trackStrokeWidthPx) {
+        Stroke(
+            width = trackStrokeWidthPx,
+            cap = StrokeCap.Round,
+        )
+    }
 
     LinearWavyProgressIndicator(
         modifier = Modifier

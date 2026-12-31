@@ -119,7 +119,7 @@ fun Modifier.fadingEdges(
                     if (isRtl) {
                         drawRect(
                             startBrush,
-                            topLeft = Offset(0f, width - startEdgeLengthPx),
+                            topLeft = Offset(width - startEdgeLengthPx, 0f),
                             size = size,
                             blendMode = BlendMode.DstIn
                         )

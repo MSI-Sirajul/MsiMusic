@@ -390,22 +390,24 @@ fun LyricsLineContentView(
         else -> ((progressMillis - startMillis).toFloat() / (endMillis - startMillis).toFloat()).coerceIn(0f, 1f)
     }
 
-    val effectDuration = ((endMillis - startMillis) / 2).coerceAtMost(500).toInt()
-    val blurRadius by animateFloatAsState(
-        targetValue = if (index == selectedIndex) 0f else
+    val effectDuration = ((endMillis - startMillis) / 2).coerceIn(1, 500).toInt()
+    val blurEffect = if (hasS() && enableBlurEffect) {
+        val blurRadius by animateFloatAsState(
+            targetValue = if (index == selectedIndex) 0f else
                 (abs(index - selectedIndex).toFloat() + 1.5f).coerceIn(0f, 10f),
-        animationSpec = tween(effectDuration)
-    )
-
-    val blurEffect = remember(enableBlurEffect, blurRadius) {
-        if (hasS() && enableBlurEffect && blurRadius > 0f) {
-            BlurEffect(
-                radiusX = blurRadius,
-                radiusY = blurRadius,
-                edgeTreatment = TileMode.Clamp
-            )
-        } else null
-    }
+            animationSpec = tween(effectDuration),
+            label = "lyrics_blur_radius"
+        )
+        remember(blurRadius) {
+            if (blurRadius > 0f) {
+                BlurEffect(
+                    radiusX = blurRadius,
+                    radiusY = blurRadius,
+                    edgeTreatment = TileMode.Clamp
+                )
+            } else null
+        }
+    } else null
 
     val mainSyllables = content.getSyllables(backgroundContent)
     val mainText = content.getText(backgroundContent)
@@ -557,29 +559,27 @@ private fun LineSyncedView(
         animationSpec = tween(effectDuration)
     )
 
-    val shadow = if (shadowEffect && selectedLine) {
-        Shadow(
-            color = color.copy(alpha = .5f),
-            blurRadius = shadowRadius
-        )
-    } else {
-        Shadow.None
+    val shadow = remember(shadowEffect, selectedLine, color, shadowRadius) {
+        if (shadowEffect && selectedLine) {
+            Shadow(
+                color = color.copy(alpha = .5f),
+                blurRadius = shadowRadius
+            )
+        } else {
+            Shadow.None
+        }
     }
 
-    val textStyle by remember(color, selectedLine, progressiveColoring, animatedOrigin) {
-        derivedStateOf {
-            if (progressiveColoring) {
-                style.copy(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(color, color.copy(alpha = .4f)),
-                        startY = animatedOrigin - 10f,
-                        endY = animatedOrigin + 10f
-                    )
-                )
-            } else {
-                style.copy(color = color.copy(alpha = animatedAlpha))
-            }
-        }
+    val textStyle = if (progressiveColoring) {
+        style.copy(
+            brush = Brush.verticalGradient(
+                colors = listOf(color, color.copy(alpha = .4f)),
+                startY = animatedOrigin - 10f,
+                endY = animatedOrigin + 10f
+            )
+        )
+    } else {
+        style.copy(color = color.copy(alpha = animatedAlpha))
     }
 
     Text(
@@ -652,31 +652,15 @@ private fun BubblesLine(
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val isAnimating = selectedLine && isVisibleInViewport && lifecycleState.isAtLeast(Lifecycle.State.STARTED)
 
-    val progressFraction by remember(progressMillis) {
-        derivedStateOf {
-            ((progressMillis.toFloat() - startMillis) / (endMillis - startMillis))
-                .coerceIn(0f, 1f)
-        }
-    }
+    val duration = (endMillis - startMillis).coerceAtLeast(1L).toFloat()
+    val progressFraction = ((progressMillis.toFloat() - startMillis) / duration).coerceIn(0f, 1f)
 
     val density = LocalDensity.current
     val height = with(density) { (fontSize / 1.35).toDp() }
 
-    val firstBubbleProgress by remember(progressFraction) {
-        derivedStateOf {
-            (progressFraction / .33f).coerceIn(0f, 1f)
-        }
-    }
-    val secondBubbleProgress by remember(progressFraction) {
-        derivedStateOf {
-            ((progressFraction - .33f) / .33f).coerceIn(0f, 1f)
-        }
-    }
-    val thirdBubbleProgress by remember(progressFraction) {
-        derivedStateOf {
-            ((progressFraction - .33f * 2) / .33f).coerceIn(0f, 1f)
-        }
-    }
+    val firstBubbleProgress = (progressFraction / .33f).coerceIn(0f, 1f)
+    val secondBubbleProgress = ((progressFraction - .33f) / .33f).coerceIn(0f, 1f)
+    val thirdBubbleProgress = ((progressFraction - .33f * 2) / .33f).coerceIn(0f, 1f)
 
     val firstBubbleTranslationX: Float
     val secondBubbleTranslationX: Float
@@ -816,21 +800,25 @@ private fun Bubble(
                 scaleY = scale
             }
             .drawBehind {
-                drawCircle(
-                    radius = size.width,
-                    brush = Brush.radialGradient(
-                        0f to Color.Transparent,
-                        .5f to Color.Transparent,
-                        .5f to color.copy(alpha = animationProgress / 2 - .25f),
-                        .6f to color.copy(alpha = animationProgress / 3 - .25f),
-                        .8f to Color.Transparent,
-                        radius = size.width
+                val ringAlpha1 = (animationProgress / 2f - .25f).coerceIn(0f, 1f)
+                val ringAlpha2 = (animationProgress / 3f - .25f).coerceIn(0f, 1f)
+                if (ringAlpha1 > 0f || ringAlpha2 > 0f) {
+                    drawCircle(
+                        radius = size.width,
+                        brush = Brush.radialGradient(
+                            0f to Color.Transparent,
+                            .5f to Color.Transparent,
+                            .5f to color.copy(alpha = ringAlpha1),
+                            .6f to color.copy(alpha = ringAlpha2),
+                            .8f to Color.Transparent,
+                            radius = size.width
+                        )
                     )
-                )
+                }
 
                 drawCircle(
                     color = color.copy(
-                        alpha = .25f + animationProgress
+                        alpha = (.25f + animationProgress).coerceIn(0f, 1f)
                     )
                 )
             }

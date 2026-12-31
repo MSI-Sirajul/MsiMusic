@@ -34,16 +34,16 @@ fun AnimatedEqBars(
     basePeriodMillis: Int = 1800
 ) {
     val density = LocalDensity.current
-    val barWidthPx = with(density) { barWidth.toPx() }
-    val gapPx = with(density) { gap.toPx() }
+    val barWidthPx = remember(density, barWidth) { with(density) { barWidth.toPx() } }
+    val gapPx = remember(density, gap) { with(density) { gap.toPx() } }
 
     var isVisibleInViewport by remember { mutableStateOf(false) }
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val isActive = isPlaying && isVisibleInViewport && lifecycleState.isAtLeast(Lifecycle.State.STARTED)
 
-    val t = if (isActive) {
+    val phaseState = if (isActive) {
         val transition = rememberInfiniteTransition(label = "eq")
-        val animT by transition.animateFloat(
+        transition.animateFloat(
             initialValue = 0f,
             targetValue = (2f * Math.PI).toFloat(),
             animationSpec = infiniteRepeatable(
@@ -52,12 +52,11 @@ fun AnimatedEqBars(
             ),
             label = "time"
         )
-        animT
     } else {
-        0f
+        null
     }
 
-    val activity by animateFloatAsState(
+    val activityState = animateFloatAsState(
         targetValue = if (isActive) 1f else 0f,
         animationSpec = tween(220, easing = FastOutSlowInEasing),
         label = "activity"
@@ -67,6 +66,8 @@ fun AnimatedEqBars(
         modifier = modifier.onVisibilityChanged { isVisibleInViewport = it }
     ) {
         if (!isVisibleInViewport) return@Canvas
+        val t = phaseState?.value ?: 0f
+        val activity = activityState.value
         val h = size.height
         val totalWidth = barCount * barWidthPx + (barCount - 1) * gapPx
 
@@ -78,7 +79,7 @@ fun AnimatedEqBars(
             val shaped = wave * wave
 
             val frac = minHeightFraction + (maxHeightFraction - minHeightFraction) *
-                    shaped * activity + minHeightFraction * (1f - activity)
+                shaped * activity + minHeightFraction * (1f - activity)
 
             val barH = h * frac
             val y = (h - barH) / 2f
