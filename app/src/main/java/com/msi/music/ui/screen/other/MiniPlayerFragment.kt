@@ -35,6 +35,7 @@ import com.msi.music.extensions.isTablet
 import com.msi.music.extensions.launchAndRepeatWithViewLifecycle
 import com.msi.music.extensions.media.displayArtistName
 import com.msi.music.extensions.resources.*
+import com.msi.music.ui.component.base.AbsSlidingMusicPanelActivity
 import com.msi.music.ui.component.base.SkipButtonTouchHandler
 import com.msi.music.ui.component.base.SkipButtonTouchHandler.Companion.DIRECTION_NEXT
 import com.msi.music.ui.component.base.SkipButtonTouchHandler.Companion.DIRECTION_PREVIOUS
@@ -104,8 +105,13 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
         setupImageStyle()
         setUpButtons()
         setUpProgressStyle()
-        view.setOnTouchListener { _, event ->
-            Preferences.miniPlayerSwipeToSkip && flingPlayBackController.onTouchEvent(event)
+        view.setOnClickListener(this)
+        view.setOnTouchListener { v, event ->
+            val handled = Preferences.miniPlayerSwipeToSkip && flingPlayBackController.onTouchEvent(event)
+            if (handled && event.actionMasked == MotionEvent.ACTION_UP) {
+                v.isPressed = false
+            }
+            handled
         }
     }
 
@@ -190,6 +196,7 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
     override fun onClick(view: View) {
         when (view) {
             binding.actionPlayPause -> playerViewModel.togglePlayPause()
+            this.view -> (activity as? AbsSlidingMusicPanelActivity)?.expandPanel()
         }
     }
 
@@ -209,7 +216,8 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
         setUpProgressStyle()
     }
 
-    private var flingPlayBackController = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
+    private val flingPlayBackController by lazy {
+        GestureDetector(requireContext(), object : GestureDetector.SimpleOnGestureListener() {
             override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
                 if (abs(velocityX) > abs(velocityY)) {
                     if (velocityX < 0) {
@@ -223,4 +231,5 @@ class MiniPlayerFragment : Fragment(R.layout.fragment_mini_player),
                 return false
             }
         })
+    }
 }

@@ -17,6 +17,7 @@
 
 package com.msi.music.ui.component.base
 
+import android.animation.Animator
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.SharedPreferences
@@ -30,6 +31,7 @@ import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
+import androidx.core.animation.doOnCancel
 import androidx.core.animation.doOnEnd
 import androidx.core.content.edit
 import androidx.core.view.ViewCompat
@@ -167,6 +169,9 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
      */
     private var isHiddenByDestination = false
     private var isNavHiddenByPlayer = false
+    private var isBottomNavRequestedVisible = true
+    private var peekHeightAnimator: Animator? = null
+    private var navigationLayoutListener: View.OnLayoutChangeListener? = null
 
     private val onBackPressedCallback = object : OnBackPressedCallback(true) {
         override fun handleOnBackPressed() {
@@ -194,7 +199,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         binding = SlidingMusicPanelLayoutBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        ViewCompat.setOnApplyWindowInsetsListener(binding.sheetView) { _, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
             insets.also { windowInsets = it }
         }
 
@@ -275,6 +280,14 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
     override fun onDestroy() {
         super.onDestroy()
+        peekHeightAnimator?.cancel()
+        peekHeightAnimator = null
+        navigationLayoutListener?.let { listener ->
+            if (::binding.isInitialized) {
+                navigationView.removeOnLayoutChangeListener(listener)
+            }
+        }
+        navigationLayoutListener = null
         if (::bottomSheetBehavior.isInitialized) {
             clearNavigationViewGestures()
             bottomSheetBehavior.removeBottomSheetCallback(bottomSheetCallback)
@@ -292,6 +305,24 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         navigationView.labelVisibilityMode = Preferences.bottomTitlesMode
         if (navigationView is NavigationRailView) {
             navigationView.applyWindowInsets(left = true, top = true)
+        } else if (navigationView is BottomNavigationView) {
+            val listener = View.OnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+                val newHeight = bottom - top
+                val oldHeight = oldBottom - oldTop
+                if (newHeight > 0 &&
+                    newHeight != oldHeight &&
+                    isBottomNavRequestedVisible &&
+                    navigationView.isVisible &&
+                    !isHiddenByDestination &&
+                    ::bottomSheetBehavior.isInitialized &&
+                    panelState != STATE_EXPANDED &&
+                    playerViewModel.queue.isNotEmpty()
+                ) {
+                    hideBottomSheet(hide = false, animate = false, isBottomNavVisible = true)
+                }
+            }
+            navigationLayoutListener = listener
+            navigationView.addOnLayoutChangeListener(listener)
         }
     }
 
@@ -336,10 +367,12 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         isNavHiddenByPlayer = false
         val hide = hideBottomSheet ?: playerViewModel.queue.isEmpty()
         if (isInOneTabMode) {
+            isBottomNavRequestedVisible = false
             hideBottomSheet(hide = hide, animate = animate, isBottomNavVisible = false)
             return
         }
         val isBottomNavView = (navigationView is BottomNavigationView)
+        isBottomNavRequestedVisible = visible && isBottomNavView
         if (visible xor navigationView.isVisible) {
             if (visible) {
                 navigationView.setWillNotDraw(false)
@@ -348,6 +381,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             if (mAnimate) {
                 if (visible) {
                     navigationView.bringToFront()
+                    navigationView.translationY = 0f
                     navigationView.show()
                 } else {
                     navigationView.hide()
@@ -355,30 +389,45 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             } else {
                 navigationView.isVisible = visible
                 if (visible && isBottomNavView && panelState != STATE_EXPANDED) {
+                    navigationView.translationY = 0f
+                    navigationView.alpha = 1f
                     navigationView.bringToFront()
                 }
             }
+        } else if (visible && isBottomNavView && panelState != STATE_EXPANDED) {
+            navigationView.setWillNotDraw(false)
+            navigationView.translationY = 0f
+            navigationView.alpha = 1f
+            navigationView.bringToFront()
         }
         hideBottomSheet(
             hide = hide,
             animate = animate,
-            isBottomNavVisible = visible && navigationView is BottomNavigationView
+            isBottomNavVisible = isBottomNavRequestedVisible
         )
     }
 
     private fun hideBottomSheet(
         hide: Boolean,
         animate: Boolean = false,
-        isBottomNavVisible: Boolean = navigationView.isVisible && navigationView is BottomNavigationView
+        isBottomNavVisible: Boolean = isBottomNavRequestedVisible && navigationView is BottomNavigationView
     ) {
         val miniPlayerHeight = dip(R.dimen.mini_player_height)
         val bottomNavHeight = dip(R.dimen.bottom_nav_height)
 
-        val bottomInsets = windowInsets.getBottomInsets(this)
+        val currentInsets = ViewCompat.getRootWindowInsets(binding.root) ?: windowInsets
+        val bottomInsets = currentInsets.getBottomInsets(this)
         val fabExtraSpace = dip(R.dimen.fab_margin_top_left_right)
         val heightOfBar = bottomInsets + miniPlayerHeight
-        val heightOfBarWithTabs = heightOfBar + bottomNavHeight
+        val resolvedBottomNavHeight = if (isBottomNavVisible && navigationView.height > 0) {
+            maxOf(bottomNavHeight + bottomInsets, navigationView.height)
+        } else {
+            bottomNavHeight + bottomInsets
+        }
+        val heightOfBarWithTabs = miniPlayerHeight + resolvedBottomNavHeight
         if (hide) {
+            peekHeightAnimator?.cancel()
+            peekHeightAnimator = null
             val collapsedPeek = (-bottomInsets).coerceAtLeast(0)
             if (bottomSheetBehavior.peekHeight != collapsedPeek) {
                 bottomSheetBehavior.peekHeight = collapsedPeek
@@ -399,13 +448,26 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             )
         } else {
             if (playerViewModel.queue.isNotEmpty()) {
+                if (panelState == STATE_HIDDEN) {
+                    panelState = STATE_COLLAPSED
+                }
+                if (panelState == STATE_COLLAPSED) {
+                    setMiniPlayerAlphaProgress(0f)
+                }
                 if (slidingPanel.elevation != 0f) slidingPanel.elevation = 0f
                 if (navigationView.elevation != 5f) navigationView.elevation = 5f
                 if (isBottomNavVisible) {
-                    if (animate) {
-                        bottomSheetBehavior.peekHeightAnimate(heightOfBarWithTabs)
-                    } else if (bottomSheetBehavior.peekHeight != heightOfBarWithTabs) {
-                        bottomSheetBehavior.peekHeight = heightOfBarWithTabs
+                    if (panelState != STATE_EXPANDED) {
+                        navigationView.bringToFront()
+                    }
+                    peekHeightAnimator?.cancel()
+                    if (animate && bottomSheetBehavior.peekHeight != heightOfBarWithTabs) {
+                        peekHeightAnimator = bottomSheetBehavior.peekHeightAnimate(heightOfBarWithTabs)
+                    } else {
+                        peekHeightAnimator = null
+                        if (bottomSheetBehavior.peekHeight != heightOfBarWithTabs) {
+                            bottomSheetBehavior.peekHeight = heightOfBarWithTabs
+                        }
                     }
                     libraryViewModel.setLibraryMargins(
                         fabBottomMargin = LibraryMargin(
@@ -419,11 +481,19 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                         )
                     )
                 } else {
-                    if (animate) {
-                        bottomSheetBehavior.peekHeightAnimate(heightOfBar).doOnEnd {
-                            slidingPanel.bringToFront()
+                    peekHeightAnimator?.cancel()
+                    if (animate && bottomSheetBehavior.peekHeight != heightOfBar) {
+                        var isCanceled = false
+                        peekHeightAnimator = bottomSheetBehavior.peekHeightAnimate(heightOfBar).apply {
+                            doOnCancel { isCanceled = true }
+                            doOnEnd {
+                                if (!isCanceled && !isBottomNavRequestedVisible) {
+                                    slidingPanel.bringToFront()
+                                }
+                            }
                         }
                     } else {
+                        peekHeightAnimator = null
                         if (bottomSheetBehavior.peekHeight != heightOfBar) {
                             bottomSheetBehavior.peekHeight = heightOfBar
                         }
@@ -450,7 +520,9 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     }
 
     fun expandPanel() {
-        panelState = STATE_EXPANDED
+        if (panelState != STATE_EXPANDED) {
+            panelState = STATE_EXPANDED
+        }
     }
 
     fun getBottomSheetBehavior() = bottomSheetBehavior
@@ -741,7 +813,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         supportFragmentManager.executePendingTransactions()
         playerFragment = whichFragment(R.id.player_container)
         miniPlayerFragment = whichFragment(R.id.mini_player_container)
-        miniPlayerFragment?.view?.setOnClickListener { expandPanel() }
     }
 
     private val bottomSheetCallback = object : BottomSheetCallback() {

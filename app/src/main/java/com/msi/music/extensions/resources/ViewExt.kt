@@ -606,8 +606,23 @@ inline fun Context.createMSiMusicBalloon(
 }
 
 fun BottomSheetBehavior<*>.peekHeightAnimate(value: Int): Animator {
-    return ObjectAnimator.ofInt(this, "peekHeight", value).apply {
+    var isCanceled = false
+    return ValueAnimator.ofInt(peekHeight, value).apply {
         duration = MSI_ANIM_TIME
+        addUpdateListener { peekHeight = it.animatedValue as Int }
+        doOnEnd {
+            if (!isCanceled) {
+                peekHeight = value
+            }
+        }
+        addListener(object : Animator.AnimatorListener {
+            override fun onAnimationStart(animation: Animator) = Unit
+            override fun onAnimationEnd(animation: Animator) = Unit
+            override fun onAnimationCancel(animation: Animator) {
+                isCanceled = true
+            }
+            override fun onAnimationRepeat(animation: Animator) = Unit
+        })
         start()
     }
 }
