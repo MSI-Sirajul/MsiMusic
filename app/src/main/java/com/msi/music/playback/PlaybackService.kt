@@ -241,22 +241,27 @@ class PlaybackService :
         customCommands = listOf(
             CommandButton.Builder(CommandButton.ICON_SHUFFLE_OFF)
                 .setDisplayName(getString(R.string.shuffle_mode))
+                .setCustomIconResId(R.drawable.ic_notif_shuffle_off_24dp)
                 .setPlayerCommand(Player.COMMAND_SET_SHUFFLE_MODE, true)
                 .build(),
             CommandButton.Builder(CommandButton.ICON_SHUFFLE_ON)
                 .setDisplayName(getString(R.string.shuffle_mode))
+                .setCustomIconResId(R.drawable.ic_notif_shuffle_on_24dp)
                 .setPlayerCommand(Player.COMMAND_SET_SHUFFLE_MODE, false)
                 .build(),
             CommandButton.Builder(CommandButton.ICON_REPEAT_OFF)
                 .setDisplayName(getString(R.string.repeat_mode))
+                .setCustomIconResId(R.drawable.ic_notif_repeat_off_24dp)
                 .setPlayerCommand(Player.COMMAND_SET_REPEAT_MODE, Player.REPEAT_MODE_ALL)
                 .build(),
             CommandButton.Builder(CommandButton.ICON_REPEAT_ALL)
                 .setDisplayName(getString(R.string.repeat_mode))
+                .setCustomIconResId(R.drawable.ic_notif_repeat_all_24dp)
                 .setPlayerCommand(Player.COMMAND_SET_REPEAT_MODE, Player.REPEAT_MODE_ONE)
                 .build(),
             CommandButton.Builder(CommandButton.ICON_REPEAT_ONE)
                 .setDisplayName(getString(R.string.repeat_mode))
+                .setCustomIconResId(R.drawable.ic_notif_repeat_one_24dp)
                 .setPlayerCommand(Player.COMMAND_SET_REPEAT_MODE, Player.REPEAT_MODE_OFF)
                 .build()
         )

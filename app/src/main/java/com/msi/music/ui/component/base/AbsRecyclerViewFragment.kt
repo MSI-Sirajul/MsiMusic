@@ -71,11 +71,36 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
 
     protected val sharedPreferences: SharedPreferences by inject()
 
+    private var hasLoadedData = false
+    private val adapterDataObserver = object : RecyclerView.AdapterDataObserver() {
+        override fun onChanged() {
+            super.onChanged()
+            onAdapterDataUpdated()
+        }
+
+        override fun onItemRangeInserted(positionStart: Int, itemCount: Int) {
+            super.onItemRangeInserted(positionStart, itemCount)
+            if (hasLoadedData) {
+                checkIsEmpty()
+            }
+        }
+
+        override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) {
+            super.onItemRangeRemoved(positionStart, itemCount)
+            if (hasLoadedData) {
+                checkIsEmpty()
+            }
+        }
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         applyWindowInsetsFromView(view)
 
         _binding = FragmentMainRecyclerBinding.bind(view)
+        hasLoadedData = false
+        binding.empty.isVisible = false
+        binding.progressIndicator.show()
 
         topLevelTransition(view)
         setSupportActionBar(toolbar)
@@ -175,20 +200,22 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
 
     private fun initAdapter() {
         adapter = createAdapter()
-        adapter?.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
-            override fun onChanged() {
-                super.onChanged()
-                checkIsEmpty()
-            }
-        })
+        adapter?.registerAdapterDataObserver(adapterDataObserver)
+    }
+
+    private fun onAdapterDataUpdated() {
+        hasLoadedData = true
+        _binding?.progressIndicator?.hide()
+        checkIsEmpty()
     }
 
     protected open val emptyMessageRes: Int
         @StringRes get() = R.string.empty_label
 
     private fun checkIsEmpty() {
-        binding.emptyText.setText(emptyMessageRes)
-        binding.empty.isVisible = adapter!!.itemCount == 0
+        val currentBinding = _binding ?: return
+        currentBinding.emptyText.setText(emptyMessageRes)
+        currentBinding.empty.isVisible = hasLoadedData && (adapter?.itemCount == 0)
     }
 
     private fun checkForMargins() {
@@ -209,8 +236,12 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
     }
 
     protected fun invalidateAdapter() {
+        adapter?.unregisterAdapterDataObserver(adapterDataObserver)
         initAdapter()
-        checkIsEmpty()
+        if (hasLoadedData) {
+            _binding?.progressIndicator?.hide()
+            checkIsEmpty()
+        }
         binding.recyclerView.adapter = adapter
     }
 
@@ -246,6 +277,7 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
     }
 
     override fun onDestroyView() {
+        adapter?.unregisterAdapterDataObserver(adapterDataObserver)
         _binding?.recyclerView?.layoutManager = null
         _binding?.recyclerView?.adapter = null
         _binding = null
