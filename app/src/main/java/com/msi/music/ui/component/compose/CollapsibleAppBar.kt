@@ -33,6 +33,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.preference.PreferenceManager
 import com.msi.music.R
 import com.msi.music.extensions.observeKeyAsState
@@ -203,5 +206,45 @@ fun TopAppBarFilledIconButton(
             painter = icon,
             contentDescription = contentDescription
         )
+    }
+}
+
+/**
+ * Wraps a [PaddingValues] (such as Material 3 `Scaffold`'s mutable-state-backed `contentPadding`)
+ * so that extra padding is added dynamically on each layout read instead of freezing initial values.
+ */
+@Composable
+fun PaddingValues.rememberAdded(
+    start: Dp = 0.dp,
+    top: Dp = 0.dp,
+    end: Dp = 0.dp,
+    bottom: Dp = 0.dp,
+    includeHorizontal: Boolean = true,
+    includeTop: Boolean = true,
+    includeBottom: Boolean = true
+): PaddingValues = remember(
+    this,
+    start,
+    top,
+    end,
+    bottom,
+    includeHorizontal,
+    includeTop,
+    includeBottom
+) {
+    object : PaddingValues {
+        override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp =
+            (if (includeHorizontal) this@rememberAdded.calculateLeftPadding(layoutDirection) else 0.dp) +
+                if (layoutDirection == LayoutDirection.Ltr) start else end
+
+        override fun calculateTopPadding(): Dp =
+            (if (includeTop) this@rememberAdded.calculateTopPadding() else 0.dp) + top
+
+        override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp =
+            (if (includeHorizontal) this@rememberAdded.calculateRightPadding(layoutDirection) else 0.dp) +
+                if (layoutDirection == LayoutDirection.Ltr) end else start
+
+        override fun calculateBottomPadding(): Dp =
+            (if (includeBottom) this@rememberAdded.calculateBottomPadding() else 0.dp) + bottom
     }
 }

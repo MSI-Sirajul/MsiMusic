@@ -32,8 +32,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -71,7 +69,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -87,6 +84,7 @@ import com.msi.music.extensions.media.songDurationStr
 import com.msi.music.ui.component.compose.ButtonGroup
 import com.msi.music.ui.component.compose.CollapsibleAppBarScaffold
 import com.msi.music.ui.component.compose.EmptyView
+import com.msi.music.ui.component.compose.rememberAdded
 import com.msi.music.ui.component.compose.rememberAppBarMode
 import com.msi.music.ui.screen.library.LibraryViewModel
 import com.msi.music.ui.theme.MSiMotion
@@ -103,7 +101,6 @@ fun DuplicateDetectorScreen(
     libraryViewModel: LibraryViewModel = koinActivityViewModel()
 ) {
     val context = LocalContext.current
-    val layoutDirection = LocalLayoutDirection.current
     val uiState by duplicateViewModel.uiState.collectAsStateWithLifecycle()
     val selectedFilter by duplicateViewModel.selectedFilter.collectAsStateWithLifecycle()
     val selectedSongIds by duplicateViewModel.selectedSongIds.collectAsStateWithLifecycle()
@@ -119,14 +116,12 @@ fun DuplicateDetectorScreen(
         headerMode = headerMode,
         miniPlayerMargin = miniPlayerMargin.totalMargin
     ) { contentPadding ->
-        val mergedPadding = remember(contentPadding, layoutDirection) {
-            PaddingValues(
-                start = contentPadding.calculateStartPadding(layoutDirection) + 16.dp,
-                top = contentPadding.calculateTopPadding() + 8.dp,
-                end = contentPadding.calculateEndPadding(layoutDirection) + 16.dp,
-                bottom = contentPadding.calculateBottomPadding() + 16.dp
-            )
-        }
+        val mergedPadding = contentPadding.rememberAdded(
+            start = 16.dp,
+            top = 8.dp,
+            end = 16.dp,
+            bottom = 16.dp
+        )
 
         val pullToRefreshState = rememberPullToRefreshState()
         PullToRefreshBox(

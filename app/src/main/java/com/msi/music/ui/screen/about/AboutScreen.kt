@@ -29,8 +29,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -75,7 +73,6 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -104,6 +101,7 @@ import com.msi.music.extensions.toChooser
 import com.msi.music.extensions.tryStartActivity
 import com.msi.music.ui.component.compose.CollapsibleAppBarScaffold
 import com.msi.music.ui.component.compose.ShapedText
+import com.msi.music.ui.component.compose.rememberAdded
 import com.msi.music.ui.component.compose.rememberAppBarMode
 import com.msi.music.util.Constants.APP_GITHUB_URL
 import com.msi.music.util.Constants.AUTHOR_GITHUB_URL
@@ -138,7 +136,6 @@ fun AboutScreen(
     onBackClick: () -> Unit
 ) {
     val context = LocalContext.current
-    val layoutDirection = LocalLayoutDirection.current
 
     val appVersion = remember(context) {
         try {
@@ -197,14 +194,12 @@ fun AboutScreen(
         headerMode = headerMode,
         onBackClick = onBackClick
     ) { contentPadding ->
-        val mergedPadding = remember(contentPadding, layoutDirection) {
-            PaddingValues(
-                start = contentPadding.calculateStartPadding(layoutDirection) + 16.dp,
-                top = contentPadding.calculateTopPadding() + 16.dp,
-                end = contentPadding.calculateEndPadding(layoutDirection) + 16.dp,
-                bottom = contentPadding.calculateBottomPadding() + 16.dp
-            )
-        }
+        val mergedPadding = contentPadding.rememberAdded(
+            start = 16.dp,
+            top = 16.dp,
+            end = 16.dp,
+            bottom = 16.dp
+        )
 
         LazyColumn(
             state = listState,
