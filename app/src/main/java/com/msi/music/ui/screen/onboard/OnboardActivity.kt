@@ -27,12 +27,17 @@ import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import com.msi.music.App
 import com.msi.music.MainActivity
+import com.msi.music.core.MediaEventBus
+import com.msi.music.core.appwidgets.WidgetDataSource
+import com.msi.music.core.model.MediaEvent
+import com.msi.music.data.repository.Repository
 import com.msi.music.extensions.extra
 import com.msi.music.ui.component.base.AbsBaseActivity
 import com.msi.music.ui.theme.MSiMusicTheme
 import com.msi.music.util.ONBOARD_SHOWN
 import com.msi.music.util.Preferences
 import kotlinx.parcelize.Parcelize
+import org.koin.android.ext.android.inject
 
 @Parcelize
 data class OnboardParams(
@@ -44,6 +49,8 @@ data class OnboardParams(
 class OnboardActivity : AbsBaseActivity() {
 
     private val params by extra<OnboardParams>(EXTRA_ONBOARD_PARAMS, OnboardParams())
+    private val repository: Repository by inject()
+    private val repositoryEventBus: MediaEventBus by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -63,6 +70,9 @@ class OnboardActivity : AbsBaseActivity() {
                     onFinish = {
                         prefs.edit { putBoolean(ONBOARD_SHOWN, true) }
                         AppCompatDelegate.setDefaultNightMode(Preferences.getDayNightMode())
+                        repository.invalidateSongCache()
+                        WidgetDataSource.invalidate()
+                        repositoryEventBus.postEvent(MediaEvent.MediaContentChanged)
                         if (params.mustBeCompleted) {
                             // The user successfully completed; we can launch the app again.
                             startActivity(

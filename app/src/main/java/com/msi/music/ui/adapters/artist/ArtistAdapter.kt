@@ -23,6 +23,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isGone
 import androidx.fragment.app.FragmentActivity
+import coil3.request.allowHardware
 import com.msi.music.R
 import com.msi.music.coil.DEFAULT_ARTIST_IMAGE
 import com.msi.music.core.sort.ArtistSortMode
@@ -77,7 +78,9 @@ class ArtistAdapter constructor(
         } else {
             holder.image?.transitionName = transitionName
         }
-        holder.loadPaletteImage(artist, DEFAULT_ARTIST_IMAGE)
+        holder.loadPaletteImage(artist, DEFAULT_ARTIST_IMAGE) {
+            allowHardware(false)
+        }
     }
 
     private fun getArtistTitle(artist: Artist): String {

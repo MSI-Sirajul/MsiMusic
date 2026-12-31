@@ -28,6 +28,7 @@ import androidx.core.view.isGone
 import androidx.fragment.app.FragmentActivity
 import androidx.recyclerview.widget.RecyclerView
 import coil3.load
+import coil3.request.allowHardware
 import com.msi.music.R
 import com.msi.music.coil.DEFAULT_GENRE_IMAGE
 import com.msi.music.coil.albumImage
@@ -101,7 +102,9 @@ class SearchAdapter(
                 holder.text?.text = album.albumInfo()
                 holder.image?.let {
                     it.transitionName = album.id.toString()
-                    it.albumImage(album)
+                    it.albumImage(album) {
+                        allowHardware(false)
+                    }
                 }
             }
 
@@ -111,7 +114,9 @@ class SearchAdapter(
                 holder.text?.text = artist.artistInfo(holder.itemView.context)
                 holder.image?.let {
                     it.transitionName = if (artist.isAlbumArtist) artist.name else artist.id.toString()
-                    it.artistImage(artist)
+                    it.artistImage(artist) {
+                        allowHardware(false)
+                    }
                 }
             }
 
@@ -129,7 +134,9 @@ class SearchAdapter(
                 val playlist = dataSet[position] as PlaylistWithSongs
                 holder.title?.text = playlist.playlistEntity.playlistName
                 holder.text?.text = playlist.songCount.asNumberOfSongs(holder.itemView.context)
-                holder.image?.playlistImage(playlist)
+                holder.image?.playlistImage(playlist) {
+                    allowHardware(false)
+                }
             }
 
             GENRE -> {

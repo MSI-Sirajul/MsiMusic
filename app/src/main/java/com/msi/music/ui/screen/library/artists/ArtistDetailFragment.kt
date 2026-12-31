@@ -31,6 +31,7 @@ import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import coil3.request.allowHardware
 import coil3.request.crossfade
 import com.google.android.material.transition.MaterialArcMotion
 import com.google.android.material.transition.MaterialContainerTransform
@@ -170,7 +171,10 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
                 arguments.artistId.toString()
             }
             headerBinding.image.removeHorizontalMarginIfRequired()
-            headerBinding.image.artistImage(getArtist()) { crossfade(false) }
+            headerBinding.image.artistImage(getArtist()) {
+                crossfade(false)
+                allowHardware(false)
+            }
 
             headerBinding.title.text = getArtist().displayName()
             headerBinding.subtitle.text = getArtist().artistInfo(requireContext())

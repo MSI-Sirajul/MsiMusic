@@ -30,6 +30,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import coil3.request.allowHardware
 import com.google.android.material.transition.MaterialArcMotion
 import com.google.android.material.transition.MaterialContainerTransform
 import com.h6ah4i.android.widget.advrecyclerview.animator.RefactoredDefaultItemAnimator
@@ -130,7 +131,9 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_playlis
             }
             binding.collapsingAppBarLayout.title = playlist.playlistEntity.playlistName
             binding.header.subtitle.text = playlist.songs.toSongs().playlistInfo(requireContext())
-            binding.header.image.playlistImage(playlist)
+            binding.header.image.playlistImage(playlist) {
+                allowHardware(false)
+            }
         }
         detailViewModel.getSongs().observe(viewLifecycleOwner) {
             binding.progressIndicator.hide()

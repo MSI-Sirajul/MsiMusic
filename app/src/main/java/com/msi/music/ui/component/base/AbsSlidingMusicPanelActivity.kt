@@ -154,7 +154,12 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         get() = navigationView.isVisible && navigationView is BottomNavigationView
 
     val isBottomSheetHidden: Boolean
-        get() = panelState == STATE_COLLAPSED && bottomSheetBehavior.peekHeight == 0
+        get() = ::bottomSheetBehavior.isInitialized &&
+            panelState == STATE_COLLAPSED &&
+            bottomSheetBehavior.peekHeight == 0
+
+    protected var isFinishingForOnboard: Boolean = false
+        private set
 
     /**
      * Set while a destination is holding the sheet down.
@@ -181,7 +186,11 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        launchOnboardIfNecessary()
+        if (launchOnboardIfNecessary()) {
+            isFinishingForOnboard = true
+            finish()
+            return
+        }
         binding = SlidingMusicPanelLayoutBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -251,6 +260,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
     override fun onResume() {
         super.onResume()
+        if (!::bottomSheetBehavior.isInitialized) return
         Preferences.registerOnSharedPreferenceChangeListener(this)
         if (bottomSheetBehavior.state == STATE_EXPANDED) {
             setMiniPlayerAlphaProgress(1f)
@@ -259,15 +269,23 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
     override fun onPause() {
         super.onPause()
+        if (!::bottomSheetBehavior.isInitialized) return
         Preferences.unregisterOnSharedPreferenceChangeListener(this)
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        clearNavigationViewGestures()
-        bottomSheetBehavior.removeBottomSheetCallback(bottomSheetCallback)
+        if (::bottomSheetBehavior.isInitialized) {
+            clearNavigationViewGestures()
+            bottomSheetBehavior.removeBottomSheetCallback(bottomSheetCallback)
+        }
         miniPlayerFragment = null
         playerFragment = null
+    }
+
+    override fun onHasPermissionsChanged(hasPermissions: Boolean) {
+        super.onHasPermissionsChanged(hasPermissions)
+        libraryViewModel.onPermissionsChanged(hasPermissions)
     }
 
     private fun setupNavigationView() {
@@ -666,7 +684,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
     private fun launchOnboardIfNecessary(
         needsMusicFolderAccess: Boolean = false
-    ) {
+    ): Boolean {
         val preferences = PreferenceManager.getDefaultSharedPreferences(this)
         val onboardShown = preferences.getBoolean(ONBOARD_SHOWN, false)
         val params = if (onboardShown) {
@@ -699,7 +717,9 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                 Intent(this, OnboardActivity::class.java)
                     .putExtra(OnboardActivity.EXTRA_ONBOARD_PARAMS, params)
             )
+            return params.mustBeCompleted
         }
+        return false
     }
 
     private fun chooseFragmentForTheme() {

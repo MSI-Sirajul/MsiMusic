@@ -24,6 +24,7 @@ import android.view.ViewGroup
 import androidx.annotation.LayoutRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isGone
+import coil3.request.allowHardware
 import com.msi.music.R
 import com.msi.music.coil.playlistImage
 import com.msi.music.data.local.room.PlaylistWithSongs
@@ -80,7 +81,9 @@ class PlaylistAdapter(
         } else {
             holder.image?.transitionName = playlist.playlistEntity.playlistName
         }
-        holder.image?.playlistImage(playlist)
+        holder.image?.playlistImage(playlist) {
+            allowHardware(false)
+        }
     }
 
     override fun getItemId(position: Int): Long {

@@ -23,6 +23,7 @@ import com.msi.music.core.MediaEventBus
 import com.msi.music.core.model.MediaEvent
 import com.msi.music.data.repository.Repository
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -36,6 +37,8 @@ class HomeViewModel(
 
     private val _uiState = MutableStateFlow<HomeUiState>(HomeUiState.Loading)
     val uiState = _uiState.asStateFlow()
+
+    private var loadJob: Job? = null
 
     init {
         loadSuggestions()
@@ -51,17 +54,20 @@ class HomeViewModel(
         }
     }
 
-    fun loadSuggestions() = viewModelScope.launch {
-        if (_uiState.value !is HomeUiState.Success) {
-            _uiState.value = HomeUiState.Loading
-        }
-        val suggestions = withContext(Dispatchers.IO) {
-            runCatching { repository.homeSuggestions() }.getOrDefault(emptyList())
-        }
-        if (suggestions.isEmpty()) {
-            _uiState.value = HomeUiState.Empty
-        } else {
-            _uiState.value = HomeUiState.Success(suggestions)
+    fun loadSuggestions() {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            if (_uiState.value !is HomeUiState.Success) {
+                _uiState.value = HomeUiState.Loading
+            }
+            val suggestions = withContext(Dispatchers.IO) {
+                runCatching { repository.homeSuggestions() }.getOrDefault(emptyList())
+            }
+            if (suggestions.isEmpty()) {
+                _uiState.value = HomeUiState.Empty
+            } else {
+                _uiState.value = HomeUiState.Success(suggestions)
+            }
         }
     }
 }

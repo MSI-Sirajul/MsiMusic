@@ -22,6 +22,7 @@ import android.content.ClipDescription
 import android.content.ContentResolver
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
 import android.database.Cursor
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -31,6 +32,7 @@ import android.provider.MediaStore
 import android.provider.MediaStore.Audio.AudioColumns
 import android.provider.OpenableColumns
 import android.util.Log
+import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import com.msi.music.core.MediaEventBus
 import com.msi.music.core.model.MediaEvent
@@ -43,6 +45,7 @@ import com.msi.music.data.model.Artist
 import com.msi.music.data.model.Song
 import com.msi.music.data.model.UnindexedSong
 import com.msi.music.extensions.files.getCanonicalPathSafe
+import com.msi.music.extensions.getStoragePermissions
 import com.msi.music.extensions.hasQ
 import com.msi.music.extensions.hasR
 import com.msi.music.extensions.utilities.getStringSafe
@@ -124,9 +127,23 @@ class RealSongRepository(
         return resolveSongFromCursor(cursor, false)
     }
 
+    private fun hasAudioPermission(): Boolean {
+        return getStoragePermissions().all {
+            ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+        }
+    }
+
     override fun songs(): List<Song> {
+        if (!hasAudioPermission()) {
+            invalidateCache()
+            return emptyList()
+        }
         cachedAllSongs?.let { return it }
         synchronized(cacheLock) {
+            if (!hasAudioPermission()) {
+                invalidateCache()
+                return emptyList()
+            }
             cachedAllSongs?.let { return it }
             val version = cacheVersion.get()
             val cursor = makeSongCursor(null, null) ?: return emptyList()
@@ -334,6 +351,9 @@ class RealSongRepository(
         whitelistedPaths: List<String>? = null,
         blacklistedPaths: List<String>? = null
     ): Cursor? {
+        if (!hasAudioPermission()) {
+            return null
+        }
         if (!ignoreLibrarySettings) {
             // Minimum duration
             val minimumSongDuration = Preferences.minimumSongDuration

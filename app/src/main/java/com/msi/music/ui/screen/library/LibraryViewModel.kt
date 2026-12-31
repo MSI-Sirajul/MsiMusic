@@ -34,7 +34,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.liveData
 import androidx.lifecycle.viewModelScope
 import com.msi.music.coil.CustomPlaylistImageManager
+import com.msi.music.core.MediaEventBus
 import com.msi.music.core.model.LibraryMargin
+import com.msi.music.core.model.MediaEvent
 import com.msi.music.core.model.filesystem.FileSystemItem
 import com.msi.music.core.model.filesystem.FileSystemQuery
 import com.msi.music.data.SongProvider
@@ -73,7 +75,8 @@ import kotlin.coroutines.resume
 class LibraryViewModel(
     private val repository: Repository,
     private val inclExclDao: InclExclDao,
-    private val customPlaylistImageManager: CustomPlaylistImageManager
+    private val customPlaylistImageManager: CustomPlaylistImageManager,
+    private val mediaEventBus: MediaEventBus
 ) : ViewModel() {
 
     init {
@@ -81,6 +84,24 @@ class LibraryViewModel(
             initializeBlacklist()
             deleteMissingContent()
         }
+    }
+
+    fun onPermissionsChanged(hasPermissions: Boolean) {
+        repository.invalidateSongCache()
+        if (hasPermissions) {
+            viewModelScope.launch(IO) {
+                initializeBlacklist()
+                deleteMissingContent()
+            }
+            forceReload(ReloadType.Songs)
+            forceReload(ReloadType.Albums)
+            forceReload(ReloadType.Artists)
+            forceReload(ReloadType.Playlists)
+            forceReload(ReloadType.Genres)
+            forceReload(ReloadType.Years)
+            forceReload(ReloadType.Folders)
+        }
+        mediaEventBus.postEvent(MediaEvent.MediaContentChanged)
     }
 
     private val _addToPlaylistUiState = MutableStateFlow<AddToPlaylistUiState?>(null)

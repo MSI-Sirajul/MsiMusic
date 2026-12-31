@@ -18,12 +18,15 @@
 package com.msi.music.data.repository
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.annotation.StringRes
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.LiveData
 import androidx.media3.common.MediaItem
 import com.msi.music.R
 import com.msi.music.core.model.filesystem.FileSystemQuery
+import com.msi.music.extensions.getStoragePermissions
 import com.msi.music.data.SearchFilter
 import com.msi.music.data.local.room.HistoryEntity
 import com.msi.music.data.local.room.PlayCountEntity
@@ -291,6 +294,11 @@ class RealRepository(
         playlistRepository.updatePlaylistsContainingIds(songIds)
 
     override suspend fun deleteMissingContent() {
+        val hasStoragePermission = getStoragePermissions().all {
+            ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+        }
+        if (!hasStoragePermission) return
+
         // Clean up playlists
         val playlists = playlistRepository.playlistsWithSongs()
         playlists.forEach { playlistWithSongs ->

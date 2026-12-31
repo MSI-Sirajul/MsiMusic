@@ -30,6 +30,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
+import coil3.request.allowHardware
 import coil3.request.crossfade
 import com.google.android.material.transition.MaterialArcMotion
 import com.google.android.material.transition.MaterialContainerTransform
@@ -159,7 +160,10 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
         headerAdapter = HeaderAdapter { headerBinding ->
             headerBinding.image.transitionName = arguments.albumId.toString()
             headerBinding.image.removeHorizontalMarginIfRequired()
-            headerBinding.image.albumImage(getAlbum()) { crossfade(false) }
+            headerBinding.image.albumImage(getAlbum()) {
+                crossfade(false)
+                allowHardware(false)
+            }
 
             headerBinding.title.text = getAlbum().name
 

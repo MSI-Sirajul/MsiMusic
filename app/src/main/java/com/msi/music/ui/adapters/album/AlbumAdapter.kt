@@ -24,6 +24,7 @@ import android.view.ViewGroup
 import androidx.annotation.LayoutRes
 import androidx.core.view.isGone
 import androidx.fragment.app.FragmentActivity
+import coil3.request.allowHardware
 import com.msi.music.R
 import com.msi.music.coil.DEFAULT_ALBUM_IMAGE
 import com.msi.music.core.model.sort.SortKey
@@ -84,7 +85,9 @@ open class AlbumAdapter(
         } else {
             holder.image?.transitionName = album.id.toString()
         }
-        holder.loadPaletteImage(album, DEFAULT_ALBUM_IMAGE)
+        holder.loadPaletteImage(album, DEFAULT_ALBUM_IMAGE) {
+            allowHardware(false)
+        }
     }
 
     private fun getAlbumTitle(album: Album): String {

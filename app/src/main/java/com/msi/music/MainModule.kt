@@ -302,7 +302,12 @@ private val dataModule = module {
 
 private val viewModule = module {
     viewModel {
-        LibraryViewModel(repository = get(), inclExclDao = get(), customPlaylistImageManager = get())
+        LibraryViewModel(
+            repository = get(),
+            inclExclDao = get(),
+            customPlaylistImageManager = get(),
+            mediaEventBus = get()
+        )
     }
 
     viewModel {

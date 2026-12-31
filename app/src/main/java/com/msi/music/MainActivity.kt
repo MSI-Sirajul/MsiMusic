@@ -71,6 +71,7 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (isFinishingForOnboard) return
         title = null
 
         updateTabs()
