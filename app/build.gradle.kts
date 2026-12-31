@@ -1,5 +1,6 @@
 import com.android.build.api.dsl.ApkSigningConfig
 import com.android.build.api.variant.BuildConfigField
+import com.android.build.api.variant.FilterConfiguration
 import java.io.File
 import java.security.KeyStore
 import java.security.MessageDigest
@@ -173,9 +174,23 @@ android {
     androidResources {
         generateLocaleConfig = true
     }
+    val isBundleTask = gradle.startParameter.taskNames.any {
+        it.contains("bundle", ignoreCase = true)
+    }
+    val isDebugOnlyTask = gradle.startParameter.taskNames.isNotEmpty() &&
+        gradle.startParameter.taskNames.all { it.contains("Debug", ignoreCase = true) }
+    val enableReleaseAbiSplits = !isBundleTask && !isDebugOnlyTask &&
+        gradle.startParameter.taskNames.any {
+            it.contains("Release", ignoreCase = true) ||
+                it.equals("assemble", ignoreCase = true) ||
+                it.endsWith(":assemble", ignoreCase = true)
+        }
     splits {
         abi {
-            isEnable = false
+            isEnable = enableReleaseAbiSplits
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = true
         }
     }
     packaging {
@@ -214,14 +229,27 @@ android {
 }
 
 androidComponents {
+    val abiVersionCodeOffsets = mapOf(
+        "armeabi-v7a" to 1,
+        "arm64-v8a" to 2
+    )
     onVariants { variant ->
         val gitHash = runGitCommand("git rev-parse --short=7 HEAD")
 
         val isCI = System.getenv("RELEASE_TYPE") == "CI"
-        if (isCI && variant.buildType == "release" && gitHash.isNotEmpty()) {
+        if (variant.buildType == "release") {
             variant.outputs.forEach { output ->
-                val currentVersionName = output.versionName.get().substringBefore("-")
-                output.versionName.set("$currentVersionName.$gitHash")
+                if (isCI && gitHash.isNotEmpty()) {
+                    val currentVersionName = output.versionName.get().substringBefore("-")
+                    output.versionName.set("$currentVersionName.$gitHash")
+                }
+                val abiIdentifier = output.filters
+                    .find { it.filterType == FilterConfiguration.FilterType.ABI }
+                    ?.identifier
+                val abiOffset = abiVersionCodeOffsets[abiIdentifier] ?: 0
+                if (abiOffset != 0) {
+                    output.versionCode.set(currentVersionCode + abiOffset)
+                }
             }
         }
 
