@@ -282,14 +282,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                 if (currentFragment(R.id.fragment_container) is EqualizerFragment) {
                     (activity as? MainActivity)?.collapsePanel()
                 } else {
-                    goToDestination(
-                        activity = requireActivity(),
-                        destinationId = R.id.nav_equalizer,
-                        args = EqualizerFragmentArgs.Builder()
-                            .setFromPlayer(true)
-                            .build()
-                            .toBundle()
-                    )
+                    findNavController().navigate(R.id.nav_quick_equalizer)
                 }
                 true
             }

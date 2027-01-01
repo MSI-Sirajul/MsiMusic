@@ -48,6 +48,7 @@ interface LyricsRepository {
 
     suspend fun writableUris(song: Song): List<Uri>
     suspend fun deleteAllLyrics()
+    fun invalidateEmbeddedLyrics(songId: Long)
 }
 
 class RealLyricsRepository(
@@ -342,6 +343,10 @@ class RealLyricsRepository(
     override suspend fun deleteAllLyrics() {
         lyricsDao.removeLyrics()
         cachedRawLyrics.evictAll()
+    }
+
+    override fun invalidateEmbeddedLyrics(songId: Long) {
+        removeCachedLyrics(LyricsSource.Embedded, songId)
     }
 
     private inline fun <reified T : RawLyrics> getCachedLyrics(

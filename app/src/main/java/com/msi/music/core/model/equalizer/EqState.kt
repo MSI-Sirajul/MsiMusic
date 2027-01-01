@@ -10,7 +10,8 @@ data class EqState(
     val disableReason: DisableReason?,
     val preferredBandCount: Int,
     val engineMode: EqEngineMode,
-    val proMode: Boolean
+    val proMode: Boolean,
+    val autoApplyDevicePresets: Boolean = true
 ) {
     val isDisabledByReason = disableReason != null
     val isUsable = supported && enabled && !isDisabledByReason
@@ -27,7 +28,8 @@ data class EqState(
             disableReason = null,
             preferredBandCount = 0,
             engineMode = EqEngineMode.Auto,
-            proMode = false
+            proMode = false,
+            autoApplyDevicePresets = true
         )
     }
 }

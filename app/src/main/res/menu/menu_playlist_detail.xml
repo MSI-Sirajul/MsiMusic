@@ -27,6 +27,10 @@
 		</menu>
 	</item>
 	<item
+		android:id="@+id/action_batch_tag_embed"
+		android:title="@string/batch_tag_embed_title"
+		app:showAsAction="never"/>
+	<item
 		android:id="@+id/action_export_playlist"
 		android:title="@string/action_export_playlist"
 		app:showAsAction="never"/>

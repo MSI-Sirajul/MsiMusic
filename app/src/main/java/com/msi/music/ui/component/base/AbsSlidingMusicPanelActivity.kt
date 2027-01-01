@@ -94,6 +94,7 @@ import com.msi.music.ui.screen.player.styles.gradientstyle.GradientPlayerFragmen
 import com.msi.music.ui.screen.player.styles.m3style.M3PlayerFragment
 import com.msi.music.ui.screen.player.styles.peekplayerstyle.PeekPlayerFragment
 import com.msi.music.ui.screen.player.styles.plainstyle.PlainPlayerFragment
+import com.msi.music.ui.screen.queue.SplitQueueFragment
 import com.msi.music.util.ADAPTIVE_CONTROLS
 import com.msi.music.util.ADD_EXTRA_CONTROLS
 import com.msi.music.util.CAROUSEL_EFFECT
@@ -204,6 +205,13 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         }
 
         chooseFragmentForTheme()
+        if (binding.playerQueueContainer != null &&
+            supportFragmentManager.findFragmentById(R.id.player_queue_container) == null
+        ) {
+            supportFragmentManager.commit {
+                replace(R.id.player_queue_container, SplitQueueFragment())
+            }
+        }
         setupNavigationView()
         setupSlidingUpPanel()
         setupBottomSheet()
@@ -339,9 +347,13 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             ViewTreeObserver.OnGlobalLayoutListener {
             override fun onGlobalLayout() {
                 binding.sheetView.viewTreeObserver.removeOnGlobalLayoutListener(this)
-                if (nowPlayingScreen == NowPlayingScreen.Peek) {
+                if (nowPlayingScreen == NowPlayingScreen.Peek && binding.playerQueueContainer == null) {
                     slidingPanel.updateLayoutParams<ViewGroup.LayoutParams> {
                         height = ViewGroup.LayoutParams.WRAP_CONTENT
+                    }
+                } else if (binding.playerQueueContainer != null) {
+                    slidingPanel.updateLayoutParams<ViewGroup.LayoutParams> {
+                        height = ViewGroup.LayoutParams.MATCH_PARENT
                     }
                 }
                 when (panelState) {
@@ -538,10 +550,10 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
     protected open fun onPanelExpanded() {
         setMiniPlayerAlphaProgress(1f)
-        if (nowPlayingScreen != NowPlayingScreen.Peek) {
+        if (nowPlayingScreen != NowPlayingScreen.Peek || binding.playerQueueContainer != null) {
             binding.fragmentContainer.setWillNotDraw(true)
             binding.fragmentContainer.isVisible = false
-            if (!resources.isLandscape && binding.navigationView.isVisible) {
+            if (binding.navigationView !is NavigationRailView && binding.navigationView.isVisible) {
                 isNavHiddenByPlayer = true
                 binding.navigationView.setWillNotDraw(true)
                 binding.navigationView.isVisible = false
@@ -635,7 +647,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             binding.fragmentContainer.setWillNotDraw(false)
             binding.fragmentContainer.isVisible = true
         }
-        if (!resources.isLandscape) {
+        if (binding.navigationView !is NavigationRailView) {
             if (progress < 1f && isNavHiddenByPlayer) {
                 isNavHiddenByPlayer = false
                 binding.navigationView.setWillNotDraw(false)
@@ -653,10 +665,28 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             binding.playerContainer.alpha = 0f
             binding.playerContainer.setWillNotDraw(true)
             binding.playerContainer.isVisible = false
+            binding.playerQueueContainer?.let { queuePane ->
+                queuePane.alpha = 0f
+                queuePane.setWillNotDraw(true)
+                queuePane.isVisible = false
+            }
+            binding.playerSplitDivider?.let { divider ->
+                divider.alpha = 0f
+                divider.isVisible = false
+            }
         } else {
             binding.playerContainer.setWillNotDraw(false)
             binding.playerContainer.isVisible = true
             binding.playerContainer.alpha = playerAlpha
+            binding.playerQueueContainer?.let { queuePane ->
+                queuePane.setWillNotDraw(false)
+                queuePane.isVisible = true
+                queuePane.alpha = playerAlpha
+            }
+            binding.playerSplitDivider?.let { divider ->
+                divider.isVisible = true
+                divider.alpha = playerAlpha
+            }
             if (!wasPlayerVisible) {
                 playerFragment?.prepareForDisplay()
             }
@@ -709,11 +739,12 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             LIBRARY_CATEGORIES -> updateTabs()
             NOW_PLAYING_SCREEN -> {
                 chooseFragmentForTheme()
+                val shouldUseWrapHeight = nowPlayingScreen == NowPlayingScreen.Peek && binding.playerQueueContainer == null
                 slidingPanel.updateLayoutParams<ViewGroup.LayoutParams> {
-                    height = if (nowPlayingScreen != NowPlayingScreen.Peek) {
-                        ViewGroup.LayoutParams.MATCH_PARENT
-                    } else {
+                    height = if (shouldUseWrapHeight) {
                         ViewGroup.LayoutParams.WRAP_CONTENT
+                    } else {
+                        ViewGroup.LayoutParams.MATCH_PARENT
                     }
                 }
                 miniPlayerFragment?.setupButtonStyle()

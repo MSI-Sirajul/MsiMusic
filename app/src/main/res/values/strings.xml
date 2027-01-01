@@ -1130,4 +1130,49 @@
     <string name="duplicate_empty_title">No duplicates found</string>
     <string name="duplicate_empty_subtitle">Your music library is clean with no duplicate song files detected.</string>
     <string name="duplicate_audition_track">Play track to compare</string>
+
+    <!-- Per-Device EQ & Quick Equalizer -->
+    <string name="eq_auto_apply_device_presets">Auto-apply device presets</string>
+    <string name="eq_device_specific_preset_label">This device: %s</string>
+    <string name="eq_quick_title">Quick Equalizer</string>
+    <string name="eq_quick_open_full">Full Equalizer</string>
+    <string name="eq_quick_link_device">Auto-apply for %s</string>
+    <string name="eq_quick_linked_device">Auto-applies for %s</string>
+    <string name="eq_quick_save_for_device">Save &amp; link for %s</string>
+    <string name="eq_quick_bands_toggle">Adjust bands (%d)</string>
+    <string name="eq_quick_bands_show">Show</string>
+    <string name="eq_quick_bands_hide">Hide</string>
+    <string name="eq_quick_presets_header">Presets</string>
+
+    <!-- Batch Tag Embedder (Synced LRC & Cover Art) -->
+    <string name="batch_tag_embed_title">Batch Embed Lyrics &amp; Art</string>
+    <string name="batch_tag_embed_summary">Download &amp; embed synced LRC lyrics and album covers into audio file tags</string>
+    <string name="batch_embed_scope_library">Entire Music Library</string>
+    <string name="batch_embed_scope_album">Album: %s</string>
+    <string name="batch_embed_scope_playlist">Playlist: %s</string>
+    <string name="batch_embed_scope_folder">Folder: %s</string>
+    <string name="batch_embed_scanning">Scanning tags…</string>
+    <string name="batch_embed_option_lyrics">Embed synced LRC lyrics</string>
+    <string name="batch_embed_option_lyrics_desc">Downloads synced timestamped lyrics into the track tag</string>
+    <string name="batch_embed_option_cover">Embed cover art</string>
+    <string name="batch_embed_option_cover_desc">Uses local folder art or high-res Deezer album cover</string>
+    <string name="batch_embed_option_skip_existing">Skip existing embedded tags</string>
+    <string name="batch_embed_option_skip_existing_desc">Keeps tracks that already contain embedded lyrics or artwork</string>
+    <string name="batch_embed_ready_counts">%1$d tracks • %2$d need tags</string>
+    <string name="batch_embed_already_complete_count">%d already embedded</string>
+    <string name="batch_embed_start">Start Batch Embed</string>
+    <string name="batch_embed_fetching">Fetching lyrics &amp; cover art (%1$d/%2$d)…</string>
+    <string name="batch_embed_writing">Writing tags (%1$d/%2$d)…</string>
+    <string name="batch_embed_permission_pending">Waiting for Android write permission…</string>
+    <string name="batch_embed_permission_denied">Write permission was cancelled. No files were modified.</string>
+    <string name="batch_embed_done_summary">Embedded %1$d lyrics and %2$d covers (%3$d skipped, %4$d failed)</string>
+    <string name="batch_embed_nothing_to_write">All eligible tracks already have embedded tags or no new online matches were found.</string>
+    <string name="batch_embed_status_has_all">Already has lyrics &amp; art</string>
+    <string name="batch_embed_status_missing_lyrics">Missing lyrics</string>
+    <string name="batch_embed_status_missing_art">Missing cover art</string>
+    <string name="batch_embed_status_missing_both">Missing lyrics &amp; art</string>
+    <string name="batch_embed_result_updated">Updated tags</string>
+    <string name="batch_embed_result_skipped">Skipped</string>
+    <string name="batch_embed_result_failed">Write failed</string>
+    <string name="batch_embed_empty_tracks">No tracks found in this selection.</string>
 </resources>

@@ -97,7 +97,7 @@ class EqualizerManager(
     private val balanceProcessor: BalanceAudioProcessor,
     private val replayGainProcessor: ReplayGainAudioProcessor,
     private val eqRepository: RealAutoEqRepository,
-    audioOutputObserver: AudioOutputObserver,
+    private val audioOutputObserver: AudioOutputObserver,
 ) {
 
     private val eqScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
@@ -262,11 +262,16 @@ class EqualizerManager(
 
     fun getNewProfileFromCustom(
         profileName: String,
-        associatedDevices: Set<AudioDeviceType>
+        associatedDevices: Set<AudioDeviceType>,
+        associatedDeviceNames: Set<String> = emptySet()
     ): EqProfile {
         return equalizerSettings.value.customProfile.copy(
             name = profileName,
             associations = associatedDevices,
+            deviceNames = associatedDeviceNames
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .toSet(),
             isCustom = false,
             isAutoEq = false
         )
@@ -275,10 +280,16 @@ class EqualizerManager(
     suspend fun editProfile(
         profile: EqProfile,
         newName: String,
-        newAssociations: Set<AudioDeviceType>
+        newAssociations: Set<AudioDeviceType>,
+        newDeviceNames: Set<String> = profile.deviceNames
     ): Boolean {
         val trimmedName = newName.trim()
         if (trimmedName.isEmpty()) return false
+
+        val normalizedDeviceNames = newDeviceNames
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .toSet()
 
         val currentProfiles = equalizerSettings.value.profiles
         if (profile.name != trimmedName &&
@@ -293,11 +304,20 @@ class EqualizerManager(
             when {
                 itemIndex == targetIndex -> oldProfile.copy(
                     name = trimmedName,
-                    associations = newAssociations
+                    associations = newAssociations,
+                    deviceNames = normalizedDeviceNames
                 )
-                else -> oldProfile.associations.intersect(newAssociations).let { intersect ->
-                    if (intersect.isNotEmpty()) {
-                        oldProfile.copy(associations = oldProfile.associations - intersect)
+                else -> {
+                    val remainingAssociations = oldProfile.associations - newAssociations
+                    val remainingDeviceNames = oldProfile.deviceNames.filterTo(linkedSetOf()) { existingName ->
+                        normalizedDeviceNames.none { it.equals(existingName, ignoreCase = true) }
+                    }
+                    if (remainingAssociations != oldProfile.associations ||
+                        remainingDeviceNames != oldProfile.deviceNames) {
+                        oldProfile.copy(
+                            associations = remainingAssociations,
+                            deviceNames = remainingDeviceNames
+                        )
                     } else {
                         oldProfile
                     }
@@ -306,33 +326,88 @@ class EqualizerManager(
         }
 
         setEqualizerProfiles(newProfiles)
-        if (profile == equalizerSettings.value.currentProfile) {
+        if (profile.name == equalizerSettings.value.currentProfile.name &&
+            profile.isCustom == equalizerSettings.value.currentProfile.isCustom) {
             setCurrentProfile(newProfiles[targetIndex])
         }
         return true
     }
 
+    suspend fun toggleProfileDeviceLink(profile: EqProfile, device: AudioDevice): Boolean {
+        if (profile.isCustom || device == AudioDevice.Unknown) return false
+        val deviceKey = EqProfile.deviceKeyFor(device)
+        return if (deviceKey != null) {
+            val alreadyLinked = profile.deviceNames.any { it.equals(deviceKey, ignoreCase = true) }
+            val updatedDeviceNames = if (alreadyLinked) {
+                profile.deviceNames.filterNot { it.equals(deviceKey, ignoreCase = true) }.toSet()
+            } else {
+                profile.deviceNames + deviceKey
+            }
+            editProfile(
+                profile = profile,
+                newName = profile.name,
+                newAssociations = profile.associations,
+                newDeviceNames = updatedDeviceNames
+            )
+        } else {
+            val alreadyLinked = profile.associations.contains(device.type)
+            val updatedAssociations = if (alreadyLinked) {
+                profile.associations - device.type
+            } else {
+                profile.associations + device.type
+            }
+            editProfile(
+                profile = profile,
+                newName = profile.name,
+                newAssociations = updatedAssociations,
+                newDeviceNames = profile.deviceNames
+            )
+        }
+    }
+
     suspend fun addProfile(profile: EqProfile, allowReplace: Boolean, useProfile: Boolean): Boolean {
         if (!profile.isValid) return false
 
-        val currentProfiles = equalizerSettings.value.profiles.toMutableList()
-        val index = currentProfiles.indexOfFirst { it.name.equals(profile.name, ignoreCase = true) }
+        val normalizedProfile = profile.copy(
+            deviceNames = profile.deviceNames.map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+        )
+
+        val currentProfiles = equalizerSettings.value.profiles.mapTo(mutableListOf()) { existing ->
+            if (existing.name.equals(normalizedProfile.name, ignoreCase = true)) {
+                existing
+            } else {
+                val remainingAssociations = existing.associations - normalizedProfile.associations
+                val remainingDeviceNames = existing.deviceNames.filterTo(linkedSetOf()) { existingName ->
+                    normalizedProfile.deviceNames.none { it.equals(existingName, ignoreCase = true) }
+                }
+                if (remainingAssociations != existing.associations ||
+                    remainingDeviceNames != existing.deviceNames) {
+                    existing.copy(
+                        associations = remainingAssociations,
+                        deviceNames = remainingDeviceNames
+                    )
+                } else {
+                    existing
+                }
+            }
+        }
+        val index = currentProfiles.indexOfFirst { it.name.equals(normalizedProfile.name, ignoreCase = true) }
         if (index != -1) {
             if (allowReplace) {
-                currentProfiles[index] = profile
+                currentProfiles[index] = normalizedProfile
                 setEqualizerProfiles(currentProfiles)
                 if (useProfile) {
-                    setCurrentProfile(profile)
+                    setCurrentProfile(normalizedProfile)
                 }
                 return true
             }
             return false
         }
 
-        currentProfiles.add(profile)
+        currentProfiles.add(normalizedProfile)
         setEqualizerProfiles(currentProfiles)
         if (useProfile) {
-            setCurrentProfile(profile)
+            setCurrentProfile(normalizedProfile)
         }
         return true
     }
@@ -454,6 +529,8 @@ class EqualizerManager(
         val customProfile = currentProfile.copy(
             name = EqProfile.CUSTOM_PROFILE_NAME,
             levels = newBandLevels,
+            associations = emptySet(),
+            deviceNames = emptySet(),
             isAutoEq = false,
             isCustom = true
         )
@@ -559,6 +636,7 @@ class EqualizerManager(
             prefs[Keys.EQ_ENGINE_MODE] = state.engineMode.ordinal
             prefs[Keys.EQ_BAND_COUNT] = state.preferredBandCount
             prefs[Keys.EQ_PRO_MODE_ENABLED] = state.proMode
+            prefs[Keys.AUTO_APPLY_DEVICE_PRESETS] = state.autoApplyDevicePresets
             if (newProfile != null) {
                 val serializedProfile = Json.encodeToString(newProfile)
                 prefs[Keys.PROFILE] = serializedProfile
@@ -808,8 +886,21 @@ class EqualizerManager(
         _bandCapabilities.value = bandCapabilities
     }
 
+    suspend fun setAutoApplyDevicePresets(enabled: Boolean) {
+        context.eqDataStore.edit { prefs ->
+            prefs[Keys.AUTO_APPLY_DEVICE_PRESETS] = enabled
+        }
+        if (enabled) {
+            setCurrentDevice(audioOutputObserver.audioDevice.value)
+        }
+    }
+
     private suspend fun setCurrentDevice(device: AudioDevice) {
         val eqState = equalizerSettings.value.eqState
+        if (!eqState.autoApplyDevicePresets) {
+            this.pendingDevice = null
+            return
+        }
         if (eqState == EqState.Unspecified || !eqState.supported || device == AudioDevice.Unknown) {
             if (device != AudioDevice.Unknown && !device.isPending) {
                 pendingDevice = device.copy(isPending = true)
@@ -817,11 +908,11 @@ class EqualizerManager(
             return
         }
         this.pendingDevice = null
-        val profileByDevice = equalizerSettings.value.profiles.firstOrNull { profile ->
-            profile.associations.contains(device.type)
-        }
-        if (profileByDevice != null) {
-            setCurrentProfile(profileByDevice)
+        val profiles = equalizerSettings.value.profiles
+        val matchedProfile = profiles.firstOrNull { it.matchesDeviceName(device) }
+            ?: profiles.firstOrNull { it.associations.contains(device.type) }
+        if (matchedProfile != null && matchedProfile != equalizerSettings.value.currentProfile) {
+            setCurrentProfile(matchedProfile)
         }
     }
 
@@ -1080,7 +1171,8 @@ class EqualizerManager(
             },
             preferredBandCount = prefs[Keys.EQ_BAND_COUNT] ?: engineMode.defaultBandCount,
             engineMode = engineMode,
-            proMode = prefs[Keys.EQ_PRO_MODE_ENABLED] ?: false
+            proMode = prefs[Keys.EQ_PRO_MODE_ENABLED] ?: false,
+            autoApplyDevicePresets = prefs[Keys.AUTO_APPLY_DEVICE_PRESETS] ?: true
         )
 
         val customProfile = runCatching {
@@ -1221,6 +1313,7 @@ class EqualizerManager(
             val EQ_SUPPORTED = booleanPreferencesKey("eq.supported")
             val EQ_BAND_COUNT = intPreferencesKey("eq.band.count")
             val EQ_ENGINE_MODE = intPreferencesKey("eq.engine")
+            val AUTO_APPLY_DEVICE_PRESETS = booleanPreferencesKey("eq.auto_apply_device_presets")
             val EQ_PRO_MODE_ENABLED = booleanPreferencesKey("eq.pro.enabled")
             val VIRTUALIZER_SUPPORTED = booleanPreferencesKey("eq.virtualizer.supported")
             val VIRTUALIZER_ENABLED = booleanPreferencesKey("eq.virtualizer.enabled")

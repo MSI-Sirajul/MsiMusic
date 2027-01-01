@@ -45,6 +45,8 @@ import com.msi.music.ui.adapters.song.SongAdapter
 import com.msi.music.ui.component.base.AbsMainActivityFragment
 import com.msi.music.ui.component.menu.onSongMenu
 import com.msi.music.ui.component.menu.onSongsMenu
+import com.msi.music.ui.screen.tageditor.batch.BatchEmbedScope
+import com.msi.music.ui.screen.tageditor.batch.BatchTagEmbedFragmentArgs
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
 
@@ -145,6 +147,17 @@ class FolderDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_li
                     R.id.nav_search,
                     searchArgs(folder.searchFilter(requireContext()))
                 )
+                true
+            }
+
+            item.itemId == R.id.action_batch_tag_embed -> {
+                val args = BatchTagEmbedFragmentArgs.Builder()
+                    .setScopeType(BatchEmbedScope.TYPE_FOLDER)
+                    .setScopePath(arguments.extraFolderPath)
+                    .setScopeTitle(folder.fileName)
+                    .build()
+                    .toBundle()
+                findNavController().navigate(R.id.nav_batch_tag_embed, args)
                 true
             }
 

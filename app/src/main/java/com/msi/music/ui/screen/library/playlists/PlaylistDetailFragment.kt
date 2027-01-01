@@ -65,6 +65,8 @@ import com.msi.music.ui.component.menu.onPlaylistMenu
 import com.msi.music.ui.component.menu.onSongMenu
 import com.msi.music.ui.component.menu.onSongsMenu
 import com.msi.music.ui.dialogs.playlists.RemoveFromPlaylistDialog
+import com.msi.music.ui.screen.tageditor.batch.BatchEmbedScope
+import com.msi.music.ui.screen.tageditor.batch.BatchTagEmbedFragmentArgs
 import com.msi.music.util.Preferences
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
@@ -242,6 +244,17 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_playlis
                     showToast(R.string.playlist_unlocked)
                 }
                 playlistSongAdapter?.setLockDrag(lockedPlaylists)
+                true
+            }
+
+            R.id.action_batch_tag_embed -> {
+                val args = BatchTagEmbedFragmentArgs.Builder()
+                    .setScopeType(BatchEmbedScope.TYPE_PLAYLIST)
+                    .setScopeId(playlist.playlistEntity.playListId)
+                    .setScopeTitle(playlist.playlistEntity.playlistName)
+                    .build()
+                    .toBundle()
+                findNavController().navigate(R.id.nav_batch_tag_embed, args)
                 true
             }
 

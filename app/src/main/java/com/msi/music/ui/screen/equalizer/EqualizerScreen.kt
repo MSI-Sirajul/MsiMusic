@@ -432,8 +432,9 @@ fun EqualizerScreen(
 
     if (showProfileSaverDialog) {
         ProfileSaverDialog(
-            onConfirm = { profileName: String, allowReplace: Boolean, associatedDevices: Set<AudioDeviceType> ->
-                eqViewModel.saveProfile(profileName, allowReplace, associatedDevices)
+            connectedDeviceKey = EqProfile.deviceKeyFor(audioDevice),
+            onConfirm = { profileName: String, allowReplace: Boolean, associatedDevices: Set<AudioDeviceType>, associatedDeviceNames: Set<String> ->
+                eqViewModel.saveProfile(profileName, allowReplace, associatedDevices, associatedDeviceNames)
             },
             onDismiss = { showProfileSaverDialog = false }
         )
@@ -443,8 +444,9 @@ fun EqualizerScreen(
         if (showDialog) {
             ProfileEditorDialog(
                 profile = targetProfile,
-                onConfirm = { newName, newAssociations ->
-                    eqViewModel.editProfile(targetProfile, newName, newAssociations)
+                connectedDeviceKey = EqProfile.deviceKeyFor(audioDevice),
+                onConfirm = { newName, newAssociations, newDeviceNames ->
+                    eqViewModel.editProfile(targetProfile, newName, newAssociations, newDeviceNames)
                 },
                 onDismiss = { editProfileState = null }
             )
@@ -595,6 +597,13 @@ fun EqualizerScreen(
                         onClick = { showSetEngineDialog = true },
                         enabled = !eqState.isDisabledByReason,
                         visible = EqEngineMode.isSwitchingSupported()
+                    ),
+                    MenuItem.Button.Checkable(
+                        text = stringResource(R.string.eq_auto_apply_device_presets),
+                        icon = painterResource(R.drawable.ic_headphones_24dp),
+                        onCheckedChange = { eqViewModel.setAutoApplyDevicePresets(it) },
+                        isChecked = eqState.autoApplyDevicePresets,
+                        enabled = eqState.supported && !eqState.isDisabledByReason
                     ),
                     MenuItem.Button.Checkable(
                         text = stringResource(R.string.eq_pro_mode),
@@ -791,7 +800,10 @@ fun EqualizerScreen(
                                     )
                                 }
 
-                                if (eqCurrentProfile.associations.isNotEmpty()) {
+                                if (eqCurrentProfile.deviceNames.isNotEmpty() || eqCurrentProfile.associations.isNotEmpty()) {
+                                    val deviceNames = remember(eqCurrentProfile.deviceNames) {
+                                        eqCurrentProfile.deviceNames.toList()
+                                    }
                                     val associations = remember(eqCurrentProfile.associations) {
                                         eqCurrentProfile.associations.toList()
                                     }
@@ -799,6 +811,17 @@ fun EqualizerScreen(
                                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
+                                        items(
+                                            items = deviceNames,
+                                            key = { "name_$it" },
+                                            contentType = { "device_name_association" }
+                                        ) { deviceName ->
+                                            ShapedText(
+                                                text = deviceName,
+                                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                                style = MaterialTheme.typography.labelSmall
+                                            )
+                                        }
                                         items(
                                             items = associations,
                                             key = { it.name },
@@ -1640,11 +1663,18 @@ private fun ProfileSelectorDialog(
 
 @Composable
 private fun ProfileSaverDialog(
-    onConfirm: (profileName: String, allowReplace: Boolean, associatedDevices: Set<AudioDeviceType>) -> Unit,
+    connectedDeviceKey: String?,
+    onConfirm: (
+        profileName: String,
+        allowReplace: Boolean,
+        associatedDevices: Set<AudioDeviceType>,
+        associatedDeviceNames: Set<String>
+    ) -> Unit,
     onDismiss: () -> Unit
 ) {
     var allowReplace by remember { mutableStateOf(true) }
     val associatedDevices = remember { mutableStateSetOf<AudioDeviceType>() }
+    val associatedDeviceNames = remember { mutableStateSetOf<String>() }
 
     InputDialog(
         icon = painterResource(R.drawable.ic_save_24dp),
@@ -1662,6 +1692,15 @@ private fun ProfileSaverDialog(
             Spacer(Modifier.height(4.dp))
 
             ProfileAssociationView(
+                connectedDeviceKey = connectedDeviceKey,
+                deviceNameCandidates = listOfNotNull(connectedDeviceKey),
+                isDeviceNameChecked = { name -> associatedDeviceNames.any { it.equals(name, ignoreCase = true) } },
+                onDeviceNameStateChange = { name, isChecked ->
+                    associatedDeviceNames.removeAll { it.equals(name, ignoreCase = true) }
+                    if (isChecked) {
+                        associatedDeviceNames.add(name)
+                    }
+                },
                 isChecked = { associatedDevices.contains(it) },
                 onDeviceStateChange = { device, isChecked ->
                     if (isChecked)
@@ -1672,7 +1711,7 @@ private fun ProfileSaverDialog(
         },
         confirmButton = stringResource(R.string.action_save),
         onConfirm = { profileName ->
-            onConfirm(profileName, allowReplace, associatedDevices)
+            onConfirm(profileName, allowReplace, associatedDevices, associatedDeviceNames)
         },
         onDismiss = onDismiss
     )
@@ -1681,10 +1720,20 @@ private fun ProfileSaverDialog(
 @Composable
 private fun ProfileEditorDialog(
     profile: EqProfile,
-    onConfirm: (String, Set<AudioDeviceType>) -> Unit,
+    connectedDeviceKey: String?,
+    onConfirm: (String, Set<AudioDeviceType>, Set<String>) -> Unit,
     onDismiss: () -> Unit
 ) {
     val mutableAssociations = remember { mutableStateSetOf(*profile.associations.toTypedArray()) }
+    val mutableDeviceNames = remember { mutableStateSetOf(*profile.deviceNames.toTypedArray()) }
+    val candidateNames = remember(profile.deviceNames, connectedDeviceKey) {
+        buildList {
+            if (connectedDeviceKey != null) add(connectedDeviceKey)
+            profile.deviceNames.forEach { saved ->
+                if (none { it.equals(saved, ignoreCase = true) }) add(saved)
+            }
+        }
+    }
 
     InputDialog(
         icon = painterResource(R.drawable.ic_edit_24dp),
@@ -1695,6 +1744,15 @@ private fun ProfileEditorDialog(
         inputMaxLength = PRESET_NAME_MAX_LENGTH,
         additionalContent = {
             ProfileAssociationView(
+                connectedDeviceKey = connectedDeviceKey,
+                deviceNameCandidates = candidateNames,
+                isDeviceNameChecked = { name -> mutableDeviceNames.any { it.equals(name, ignoreCase = true) } },
+                onDeviceNameStateChange = { name, isChecked ->
+                    mutableDeviceNames.removeAll { it.equals(name, ignoreCase = true) }
+                    if (isChecked) {
+                        mutableDeviceNames.add(name)
+                    }
+                },
                 isChecked = { mutableAssociations.contains(it) },
                 onDeviceStateChange = { device, isChecked ->
                     if (isChecked)
@@ -1704,7 +1762,7 @@ private fun ProfileEditorDialog(
             )
         },
         confirmButton = stringResource(R.string.action_save),
-        onConfirm = { input -> onConfirm(input, mutableAssociations) },
+        onConfirm = { input -> onConfirm(input, mutableAssociations, mutableDeviceNames) },
         onDismiss = onDismiss
     )
 }
@@ -1786,6 +1844,10 @@ private fun ProfileCheckDialog(
 
 @Composable
 private fun ProfileAssociationView(
+    connectedDeviceKey: String?,
+    deviceNameCandidates: List<String>,
+    isDeviceNameChecked: (String) -> Boolean,
+    onDeviceNameStateChange: (String, Boolean) -> Unit,
     isChecked: (AudioDeviceType) -> Boolean,
     onDeviceStateChange: (AudioDeviceType, Boolean) -> Unit,
     modifier: Modifier = Modifier
@@ -1812,6 +1874,50 @@ private fun ProfileAssociationView(
         HorizontalDivider(
             modifier = Modifier.padding(top = 8.dp)
         )
+
+        deviceNameCandidates.forEach { deviceName ->
+            val checked = isDeviceNameChecked(deviceName)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .toggleable(
+                        value = checked,
+                        onValueChange = { next ->
+                            onDeviceNameStateChange(deviceName, next)
+                        },
+                        role = Role.Checkbox
+                    )
+                    .padding(12.dp)
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_media_bluetooth_on_24dp),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = if (connectedDeviceKey != null && deviceName.equals(connectedDeviceKey, ignoreCase = true)) {
+                            stringResource(R.string.eq_device_specific_preset_label, deviceName)
+                        } else {
+                            deviceName
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Checkbox(
+                    checked = checked,
+                    onCheckedChange = null
+                )
+            }
+        }
 
         AudioDeviceType.entries
             .filterNot { it == AudioDeviceType.Unknown }

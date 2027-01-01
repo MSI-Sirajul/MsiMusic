@@ -25,6 +25,7 @@ import com.msi.music.core.MSiDatabase
 import com.msi.music.core.MediaEventBus
 import com.msi.music.core.audio.AudioOutputObserver
 import com.msi.music.core.storage.StorageAccessManager
+import com.msi.music.data.local.BatchTagEmbedder
 import com.msi.music.data.local.EditTarget
 import com.msi.music.data.local.MediaStoreWriter
 import com.msi.music.data.local.backup.BackupManager
@@ -85,6 +86,8 @@ import com.msi.music.ui.screen.onboard.OnboardViewModel
 import com.msi.music.ui.screen.player.PlayerViewModel
 import com.msi.music.ui.screen.sleeptimer.SleepTimerViewModel
 import com.msi.music.ui.screen.tageditor.TagEditorViewModel
+import com.msi.music.ui.screen.tageditor.batch.BatchEmbedScope
+import com.msi.music.ui.screen.tageditor.batch.BatchTagEmbedViewModel
 import com.msi.music.ui.screen.update.UpdateViewModel
 import io.ktor.client.HttpClient
 import org.koin.android.ext.koin.androidApplication
@@ -299,6 +302,19 @@ private val dataModule = module {
     single {
         RealAutoEqRepository(gitHubService = get(), autoEqDao = get())
     } bind AutoEqRepository::class
+
+    single {
+        BatchTagEmbedder(
+            context = androidContext(),
+            contentResolver = get(),
+            repository = get(),
+            storageAccessManager = get(),
+            lyricsDownloadService = get(),
+            lyricsRepository = get(),
+            mediaEventBus = get(),
+            httpClientProvider = { get<HttpClient>() }
+        )
+    }
 }
 
 private val viewModule = module {
@@ -410,6 +426,10 @@ private val viewModule = module {
 
     viewModel {
         DuplicateDetectorViewModel(repository = get(), mediaEventBus = get())
+    }
+
+    viewModel { (scope: BatchEmbedScope) ->
+        BatchTagEmbedViewModel(scope = scope, batchTagEmbedder = get())
     }
 }
 

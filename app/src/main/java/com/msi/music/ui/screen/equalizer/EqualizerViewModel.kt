@@ -125,6 +125,10 @@ class EqualizerViewModel(
         equalizerManager.setBypassForCompare(bypassed)
     }
 
+    fun setAutoApplyDevicePresets(enabled: Boolean) = viewModelScope.launch {
+        equalizerManager.setAutoApplyDevicePresets(enabled)
+    }
+
     fun resetCustomBandsToFlat() = viewModelScope.launch {
         equalizerManager.resetCustomBandsToFlat()
     }
@@ -354,12 +358,17 @@ class EqualizerViewModel(
     fun saveProfile(
         profileName: String,
         canReplace: Boolean,
-        associatedDevices: Set<AudioDeviceType>
+        associatedDevices: Set<AudioDeviceType>,
+        associatedDeviceNames: Set<String> = emptySet()
     ) = viewModelScope.launch(Dispatchers.IO) {
         val result = if (!canReplace && !equalizerManager.isProfileNameAvailable(profileName)) {
             EqualizerUiEvent.Action(false, R.string.that_name_is_already_in_use, canDismiss = false)
         } else {
-            val newProfile = equalizerManager.getNewProfileFromCustom(profileName, associatedDevices)
+            val newProfile = equalizerManager.getNewProfileFromCustom(
+                profileName = profileName,
+                associatedDevices = associatedDevices,
+                associatedDeviceNames = associatedDeviceNames
+            )
             if (equalizerManager.addProfile(newProfile, canReplace, useProfile = true)) {
                 EqualizerUiEvent.Action(true, R.string.profile_saved_successfully)
             } else {
@@ -372,18 +381,44 @@ class EqualizerViewModel(
     fun editProfile(
         profile: EqProfile,
         newName: String?,
-        newAssociations: Set<AudioDeviceType>
+        newAssociations: Set<AudioDeviceType>,
+        newDeviceNames: Set<String> = profile.deviceNames
     ) = viewModelScope.launch(Dispatchers.IO) {
         val result = if (newName.isNullOrBlank()) {
             EqualizerUiEvent.Action(false, canDismiss = false)
         } else {
-            if (equalizerManager.editProfile(profile, newName, newAssociations.toSet())) {
+            if (equalizerManager.editProfile(profile, newName, newAssociations.toSet(), newDeviceNames.toSet())) {
                 EqualizerUiEvent.Action(true, R.string.profile_saved_successfully)
             } else {
                 EqualizerUiEvent.Action(false, R.string.the_profile_could_not_be_saved)
             }
         }
         _uiEvent.send(result)
+    }
+
+    fun toggleProfileDeviceLink(profile: EqProfile) = viewModelScope.launch(Dispatchers.IO) {
+        val device = audioDevice.value
+        val success = equalizerManager.toggleProfileDeviceLink(profile, device)
+        if (!success) {
+            _uiEvent.send(EqualizerUiEvent.Action(false, R.string.the_profile_could_not_be_saved))
+        }
+    }
+
+    fun saveCustomProfileForCurrentDevice(profileName: String) {
+        val device = audioDevice.value
+        val deviceKey = EqProfile.deviceKeyFor(device)
+        val deviceNames = if (deviceKey != null) setOf(deviceKey) else emptySet()
+        val deviceTypes = if (deviceKey == null && device.type != AudioDeviceType.Unknown) {
+            setOf(device.type)
+        } else {
+            emptySet()
+        }
+        saveProfile(
+            profileName = profileName.trim(),
+            canReplace = true,
+            associatedDevices = deviceTypes,
+            associatedDeviceNames = deviceNames
+        )
     }
 
     fun deleteProfile(

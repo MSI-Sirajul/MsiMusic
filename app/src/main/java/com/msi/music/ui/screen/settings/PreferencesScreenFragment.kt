@@ -76,6 +76,8 @@ import com.msi.music.ui.screen.backup.BackupActivity
 import com.msi.music.ui.screen.library.LibraryViewModel
 import com.msi.music.ui.screen.lyrics.LyricsViewModel
 import com.msi.music.ui.screen.scrobbling.ScrobblingServiceLoginFragment
+import com.msi.music.ui.screen.tageditor.batch.BatchEmbedScope
+import com.msi.music.ui.screen.tageditor.batch.BatchTagEmbedFragmentArgs
 import com.msi.music.ui.screen.update.UpdateSearchResult
 import com.msi.music.ui.screen.update.UpdateViewModel
 import com.msi.music.util.ADD_EXTRA_CONTROLS
@@ -418,6 +420,14 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
             }
             preference.key == "about" -> {
                 findActivityNavController(R.id.fragment_container).navigate(R.id.nav_about)
+                true
+            }
+            preference.key == "batch_tag_embed" -> {
+                val args = BatchTagEmbedFragmentArgs.Builder()
+                    .setScopeType(BatchEmbedScope.TYPE_LIBRARY)
+                    .build()
+                    .toBundle()
+                findActivityNavController(R.id.fragment_container).navigate(R.id.nav_batch_tag_embed, args)
                 true
             }
             else -> super.onPreferenceTreeClick(preference)

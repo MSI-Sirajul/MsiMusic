@@ -34,11 +34,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -115,6 +120,7 @@ fun QueueScreen(
     onDeleteSongClick: (Song) -> Unit,
     onShareClick: (Song) -> Unit,
     onDetailsClick: (Song) -> Unit,
+    embedded: Boolean = false,
     playerViewModel: PlayerViewModel = koinActivityViewModel()
 ) {
     val context = LocalContext.current
@@ -198,137 +204,136 @@ fun QueueScreen(
             }
     }
 
-    BottomSheetDialogSurface(
-        title = {
-            SmallHeader(
-                title = currentSong.title,
-                subtitle = currentSong.displayArtistName(),
-                imageModel = currentSong,
-                modifier = Modifier.fillMaxWidth()
-            )
+    val queueHeaderContent: @Composable () -> Unit = {
+        SmallHeader(
+            title = currentSong.title,
+            subtitle = currentSong.displayArtistName(),
+            imageModel = currentSong,
+            modifier = Modifier.fillMaxWidth()
+        )
 
-            Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(16.dp))
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                FilledTonalToggleButton(
-                    checked = shuffleMode,
-                    onCheckedChange = { checked ->
-                        toggleHapticFeedback(checked)
-                        shouldLocateCurrentTrackOnUpdate = true
-                        playerViewModel.toggleShuffleMode()
-                    },
-                    shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_shuffle_24dp),
-                        contentDescription = stringResource(R.string.action_toggle_shuffle)
-                    )
-                }
-
-                FilledTonalToggleButton(
-                    checked = repeatMode != Player.REPEAT_MODE_OFF,
-                    onCheckedChange = { checked ->
-                        toggleHapticFeedback(checked)
-                        playerViewModel.cycleRepeatMode()
-                    },
-                    shapes = ButtonGroupDefaults.connectedMiddleButtonShapes(),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(
-                        painter = when (repeatMode) {
-                            Player.REPEAT_MODE_ALL -> painterResource(R.drawable.ic_repeat_24dp)
-                            Player.REPEAT_MODE_ONE -> painterResource(R.drawable.ic_repeat_one_24dp)
-                            else -> painterResource(R.drawable.ic_repeat_24dp)
-                        },
-                        contentDescription = stringResource(R.string.action_cycle_repeat)
-                    )
-                }
-
-                FilledTonalToggleButton(
-                    checked = queueLocked,
-                    onCheckedChange = { checked ->
-                        toggleHapticFeedback(checked)
-                        // TODO migrate to DataStore Preferences
-                        sharedPreferences.edit {
-                            putBoolean(LOCKED_QUEUE, checked)
-                        }
-                    },
-                    shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(
-                        painter = if (queueLocked) {
-                            painterResource(R.drawable.ic_lock_24dp)
-                        } else {
-                            painterResource(R.drawable.ic_lock_open_24dp)
-                        },
-                        contentDescription = stringResource(R.string.action_toggle_queue_lock)
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(16.dp))
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(themeColors.surfaceContainerLowest.copy(alpha = .6f))
-                    .padding(vertical = 12.dp)
-                    .padding(start = 16.dp, end = 8.dp)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            FilledTonalToggleButton(
+                checked = shuffleMode,
+                onCheckedChange = { checked ->
+                    toggleHapticFeedback(checked)
+                    shouldLocateCurrentTrackOnUpdate = true
+                    playerViewModel.toggleShuffleMode()
+                },
+                shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
+                modifier = Modifier.weight(1f)
             ) {
                 Icon(
-                    painterResource(R.drawable.ic_queue_music_24dp),
-                    tint = themeColors.secondary,
-                    contentDescription = null
-                )
-
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.up_next),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = themeColors.secondary,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1
-                    )
-
-                    Text(
-                        text = buildInfoString(
-                            playQueue.songCountStr(context),
-                            playQueue.songsDurationStr()
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = themeColors.onSurfaceVariant
-                    )
-                }
-
-                OverflowMenu(
-                    items = listOf(
-                        MenuItem.Button.DropDown(
-                            icon = painterResource(R.drawable.ic_playlist_add_24dp),
-                            text = stringResource(R.string.action_add_to_playlist),
-                            onClick = { onAddToPlaylistClick(playQueue) }
-                        ),
-                        MenuItem.Button.DropDown(
-                            icon = painterResource(R.drawable.ic_clear_all_24dp),
-                            text = stringResource(R.string.clear_queue),
-                            dangerous = true,
-                            onClick = { playerViewModel.clearQueue() }
-                        ),
-                    ),
-                    colors = MenuDefaults.dropDownMenuColors(themeColors.surfaceContainerHigh)
+                    painter = painterResource(R.drawable.ic_shuffle_24dp),
+                    contentDescription = stringResource(R.string.action_toggle_shuffle)
                 )
             }
-        },
-        headingContentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp)
-    ) {
-        Box {
+
+            FilledTonalToggleButton(
+                checked = repeatMode != Player.REPEAT_MODE_OFF,
+                onCheckedChange = { checked ->
+                    toggleHapticFeedback(checked)
+                    playerViewModel.cycleRepeatMode()
+                },
+                shapes = ButtonGroupDefaults.connectedMiddleButtonShapes(),
+                modifier = Modifier.weight(1f)
+            ) {
+                Icon(
+                    painter = when (repeatMode) {
+                        Player.REPEAT_MODE_ALL -> painterResource(R.drawable.ic_repeat_24dp)
+                        Player.REPEAT_MODE_ONE -> painterResource(R.drawable.ic_repeat_one_24dp)
+                        else -> painterResource(R.drawable.ic_repeat_24dp)
+                    },
+                    contentDescription = stringResource(R.string.action_cycle_repeat)
+                )
+            }
+
+            FilledTonalToggleButton(
+                checked = queueLocked,
+                onCheckedChange = { checked ->
+                    toggleHapticFeedback(checked)
+                    // TODO migrate to DataStore Preferences
+                    sharedPreferences.edit {
+                        putBoolean(LOCKED_QUEUE, checked)
+                    }
+                },
+                shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
+                modifier = Modifier.weight(1f)
+            ) {
+                Icon(
+                    painter = if (queueLocked) {
+                        painterResource(R.drawable.ic_lock_24dp)
+                    } else {
+                        painterResource(R.drawable.ic_lock_open_24dp)
+                    },
+                    contentDescription = stringResource(R.string.action_toggle_queue_lock)
+                )
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier
+                .clip(RoundedCornerShape(16.dp))
+                .background(themeColors.surfaceContainerLowest.copy(alpha = .6f))
+                .padding(vertical = 12.dp)
+                .padding(start = 16.dp, end = 8.dp)
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_queue_music_24dp),
+                tint = themeColors.secondary,
+                contentDescription = null
+            )
+
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.up_next),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = themeColors.secondary,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1
+                )
+
+                Text(
+                    text = buildInfoString(
+                        playQueue.songCountStr(context),
+                        playQueue.songsDurationStr()
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = themeColors.onSurfaceVariant
+                )
+            }
+
+            OverflowMenu(
+                items = listOf(
+                    MenuItem.Button.DropDown(
+                        icon = painterResource(R.drawable.ic_playlist_add_24dp),
+                        text = stringResource(R.string.action_add_to_playlist),
+                        onClick = { onAddToPlaylistClick(playQueue) }
+                    ),
+                    MenuItem.Button.DropDown(
+                        icon = painterResource(R.drawable.ic_clear_all_24dp),
+                        text = stringResource(R.string.clear_queue),
+                        dangerous = true,
+                        onClick = { playerViewModel.clearQueue() }
+                    ),
+                ),
+                colors = MenuDefaults.dropDownMenuColors(themeColors.surfaceContainerHigh)
+            )
+        }
+    }
+
+    val queueBodyContent: @Composable (PaddingValues) -> Unit = { extraBottomPadding ->
+        Box(modifier = Modifier.fillMaxSize()) {
             LazyColumnScrollbar(
                 state = listState,
                 settings = ScrollbarSettings(
@@ -340,8 +345,10 @@ fun QueueScreen(
             ) {
                 LazyColumn(
                     state = listState,
-                    contentPadding = PaddingValues(8.dp) + PaddingValues(bottom = listBottomPadding),
-                    modifier = Modifier.fillMaxWidth()
+                    contentPadding = PaddingValues(8.dp) +
+                        PaddingValues(bottom = listBottomPadding) +
+                        extraBottomPadding,
+                    modifier = Modifier.fillMaxSize()
                 ) {
                     itemsIndexed(
                         items = reorderingQueue ?: playQueue,
@@ -528,6 +535,43 @@ fun QueueScreen(
                     Text(stringResource(R.string.go_to_current_track))
                 }
             }
+        }
+    }
+
+    if (embedded) {
+        val safeDrawingPadding = WindowInsets.safeDrawing
+            .only(WindowInsetsSides.Top + WindowInsetsSides.End + WindowInsetsSides.Bottom)
+            .asPaddingValues()
+        Surface(
+            color = themeColors.surfaceContainerLow,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(
+                        top = safeDrawingPadding.calculateTopPadding(),
+                        end = safeDrawingPadding.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr)
+                    )
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp)
+                ) {
+                    queueHeaderContent()
+                }
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    queueBodyContent(PaddingValues(bottom = safeDrawingPadding.calculateBottomPadding()))
+                }
+            }
+        }
+    } else {
+        BottomSheetDialogSurface(
+            title = { queueHeaderContent() },
+            headingContentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp)
+        ) {
+            queueBodyContent(PaddingValues(0.dp))
         }
     }
 }

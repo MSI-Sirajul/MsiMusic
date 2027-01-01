@@ -186,6 +186,11 @@
             android:defaultValue="false" />
     </fragment>
 
+    <dialog
+        android:id="@+id/nav_quick_equalizer"
+        android:name="com.msi.music.ui.screen.equalizer.QuickEqualizerFragment"
+        android:label="QuickEqualizerFragment" />
+
     <fragment
         android:id="@+id/nav_settings"
         android:name="com.msi.music.ui.screen.settings.SettingsFragment"
@@ -215,5 +220,29 @@
         android:id="@+id/nav_duplicate_detector"
         android:name="com.msi.music.ui.screen.library.duplicates.DuplicateDetectorFragment"
         android:label="DuplicateDetectorFragment"/>
+
+    <fragment
+        android:id="@+id/nav_batch_tag_embed"
+        android:name="com.msi.music.ui.screen.tageditor.batch.BatchTagEmbedFragment"
+        android:label="BatchTagEmbedFragment">
+        <argument
+            android:name="scope_type"
+            app:argType="string"
+            android:defaultValue="library" />
+        <argument
+            android:name="scope_id"
+            app:argType="long"
+            android:defaultValue="-1L" />
+        <argument
+            android:name="scope_path"
+            app:argType="string"
+            app:nullable="true"
+            android:defaultValue="@null" />
+        <argument
+            android:name="scope_title"
+            app:argType="string"
+            app:nullable="true"
+            android:defaultValue="@null" />
+    </fragment>
 
 </navigation>

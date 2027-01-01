@@ -23,4 +23,8 @@
                 android:title="@string/playlist_label"/>
         </menu>
     </item>
+    <item
+        android:id="@+id/action_batch_tag_embed"
+        android:title="@string/batch_tag_embed_title"
+        app:showAsAction="never"/>
 </menu>
