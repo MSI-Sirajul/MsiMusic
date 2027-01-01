@@ -36,13 +36,16 @@ class LyricsProviderParams(
     val ignoreProviderSetting: Boolean = false
 )
 
-class LyricsDownloadService(client: HttpClient) {
+class LyricsDownloadService(private val clientProvider: () -> HttpClient) {
 
-    private val apiByProvider = mapOf(
-        LyricsProvider.Lyrically to LyricallyApi(client),
-        LyricsProvider.BetterLyrics to BetterLyricsApi(client),
-        LyricsProvider.LRCLib to LrcLibApi(client)
-    )
+    private val apiByProvider by lazy {
+        val client = clientProvider()
+        mapOf(
+            LyricsProvider.Lyrically to LyricallyApi(client),
+            LyricsProvider.BetterLyrics to BetterLyricsApi(client),
+            LyricsProvider.LRCLib to LrcLibApi(client)
+        )
+    }
 
     @Throws(IOException::class)
     suspend fun remoteLyrics(

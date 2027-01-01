@@ -28,7 +28,12 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import kotlin.time.ExperimentalTime
 
-class GitHubService(private val context: Context, private val client: HttpClient, private val authToken: String? = null) {
+class GitHubService(
+    private val context: Context,
+    private val clientProvider: () -> HttpClient,
+    private val authToken: String? = null
+) {
+    private val client: HttpClient by lazy { clientProvider() }
 
     private suspend fun get(url: String): HttpResponse {
         return client.get(url) {

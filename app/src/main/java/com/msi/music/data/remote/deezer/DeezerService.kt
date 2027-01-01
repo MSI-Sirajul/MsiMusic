@@ -25,7 +25,8 @@ import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.http.encodeURLParameter
 
-class DeezerService(private val client: HttpClient) {
+class DeezerService(private val clientProvider: () -> HttpClient) {
+    private val client: HttpClient by lazy { clientProvider() }
     suspend fun track(artistName: String, title: String) =
         client.get("https://api.deezer.com/search?limit=1") {
             url {

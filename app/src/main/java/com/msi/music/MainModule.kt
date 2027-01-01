@@ -86,6 +86,7 @@ import com.msi.music.ui.screen.player.PlayerViewModel
 import com.msi.music.ui.screen.sleeptimer.SleepTimerViewModel
 import com.msi.music.ui.screen.tageditor.TagEditorViewModel
 import com.msi.music.ui.screen.update.UpdateViewModel
+import io.ktor.client.HttpClient
 import org.koin.android.ext.koin.androidApplication
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
@@ -93,13 +94,13 @@ import org.koin.dsl.bind
 import org.koin.dsl.module
 
 val networkModule = module {
-    factory { jsonHttpClient(okHttpClient = get()) }
-    factory { provideOkHttp(context = get()) }
-    single { GitHubService(context = androidContext(), client = get()) }
-    single { DeezerService(client = get()) }
-    single { ListenBrainzService(client = get()) }
-    single { MusicBrainzService(client = get()) }
-    single { LyricsDownloadService(client = get()) }
+    single { jsonHttpClient(okHttpClient = get()) }
+    single { provideOkHttp(context = get()) }
+    single { GitHubService(context = androidContext(), clientProvider = { get<HttpClient>() }) }
+    single { DeezerService(clientProvider = { get<HttpClient>() }) }
+    single { ListenBrainzService(clientProvider = { get<HttpClient>() }) }
+    single { MusicBrainzService(clientProvider = { get<HttpClient>() }) }
+    single { LyricsDownloadService(clientProvider = { get<HttpClient>() }) }
     single { QueueStateHolder() }
 }
 

@@ -26,7 +26,8 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 
-class MusicBrainzService(private val client: HttpClient) {
+class MusicBrainzService(private val clientProvider: () -> HttpClient) {
+    private val client: HttpClient by lazy { clientProvider() }
 
     suspend fun searchRecording(title: String, artist: String): MusicBrainzSearchResponse {
         val query = "recording:\"$title\" AND artist:\"$artist\""

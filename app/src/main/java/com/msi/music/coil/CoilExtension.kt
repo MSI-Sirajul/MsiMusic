@@ -3,6 +3,7 @@ package com.msi.music.coil
 import android.content.Context
 import android.widget.ImageView
 import coil3.load
+import coil3.request.Disposable
 import coil3.request.ImageRequest
 import coil3.request.error
 import coil3.request.placeholder
@@ -29,17 +30,29 @@ fun RequestBuilder.placeholderDrawableRes(context: Context, foregroundRes: Int) 
 fun ImageView.songImage(
     song: Song?,
     builder: ImageRequest.Builder.() -> Unit = {}
-) = load(song) {
-    placeholderDrawableRes(context, DEFAULT_SONG_IMAGE)
-    builder()
+): Disposable? {
+    if (song == null || song == Song.emptySong) {
+        setImageDrawable(context.getPlaceholderDrawable(DEFAULT_SONG_IMAGE))
+        return null
+    }
+    return load(song) {
+        placeholderDrawableRes(context, DEFAULT_SONG_IMAGE)
+        builder()
+    }
 }
 
 fun ImageView.albumImage(
     album: Album?,
     builder: ImageRequest.Builder.() -> Unit = {}
-) = load(album) {
-    placeholderDrawableRes(context, DEFAULT_ALBUM_IMAGE)
-    builder()
+): Disposable? {
+    if (album == null || album == Album.empty) {
+        setImageDrawable(context.getPlaceholderDrawable(DEFAULT_ALBUM_IMAGE))
+        return null
+    }
+    return load(album) {
+        placeholderDrawableRes(context, DEFAULT_ALBUM_IMAGE)
+        builder()
+    }
 }
 
 fun ImageView.artistImage(

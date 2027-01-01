@@ -15,7 +15,8 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.userAgent
 
-class ListenBrainzService(private val client: HttpClient) {
+class ListenBrainzService(private val clientProvider: () -> HttpClient) {
+    private val client: HttpClient by lazy { clientProvider() }
 
     suspend fun validateToken(token: String): ListenBrainzTokenValidationResponse {
         return client.get("${LISTENBRAINZ_API_URL}validate-token") {

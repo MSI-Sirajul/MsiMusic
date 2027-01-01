@@ -15,6 +15,7 @@ import com.msi.music.data.local.room.QueueDao
 import com.msi.music.data.local.room.QueueEntity
 import com.msi.music.data.repository.Repository
 import com.msi.music.playback.ImprovedShuffleOrder.SerializedOrder
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -282,6 +283,9 @@ class PersistentStorage(
                         }
                     }
                 }
+            } catch (e: CancellationException) {
+                // Cancellation is expected when a newer save supersedes this one.
+                throw e
             } catch (e: Throwable) {
                 Log.e(TAG, "Failed to write current state to disk", e)
             }
