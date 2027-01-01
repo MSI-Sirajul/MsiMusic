@@ -18,7 +18,7 @@
 
 # Preserve the line number information for
 # debugging stack traces.
--keepattributes SourceFile,LineNumberTable
+-keepattributes SourceFile,LineNumberTable,Signature,RuntimeVisibleAnnotations,AnnotationDefault
 
 # Hide original source file names while keeping line numbers for deobfuscation.
 -renamesourcefileattribute SourceFile
@@ -40,59 +40,57 @@
 # is used.
 -keep,allowobfuscation,allowshrinking class kotlin.coroutines.Continuation
 
--keep class * extends coil3.util.DecoderServiceLoaderTarget { *; }
--keep class * extends coil3.util.FetcherServiceLoaderTarget { *; }
+# Coil 3 ServiceLoader targets (keep zero-arg constructors without disabling shrinking/obfuscation elsewhere)
+-keep class * implements coil3.util.DecoderServiceLoaderTarget {
+    <init>();
+}
+-keep class * implements coil3.util.FetcherServiceLoaderTarget {
+    <init>();
+}
 
-# OkHttp
--keepattributes Signature,InnerClasses,EnclosingMethod,RuntimeVisibleAnnotations,AnnotationDefault
--keep interface com.squareup.okhttp3.** { *; }
--dontwarn com.squareup.okhttp3.**
-
-# Ktor
+# Ktor / OkHttp (consumer rules from OkHttp, Ktor, and Kotlinx Serialization handle runtime keeps)
 -dontwarn okhttp3.internal.platform.**
 -dontwarn org.conscrypt.**
 -dontwarn org.bouncycastle.**
 -dontwarn org.openjsse.**
 -dontwarn org.slf4j.impl.StaticLoggerBinder
 
-# Jaudiotagger (keep only audio readers/writers and tag handlers; allow stripping tests/unused utils)
+# Jaudiotagger & JCodec: allow shrinking & obfuscation of ~600+ unused audio/tag classes,
+# keeping only reflectively instantiated ID3v2 frame bodies, datatype copy constructors,
+# and MP4 box constructors.
 -dontwarn org.jaudiotagger.**
--keep class org.jaudiotagger.audio.** { *; }
--keep class org.jaudiotagger.tag.** { *; }
-
-# Kotlinx Serialization (surgical keeps so R8 can shrink unused helper methods inside models)
--keepclassmembers class * {
-    @kotlinx.serialization.Serializable <fields>;
+-dontwarn org.jcodec.**
+-if class org.jaudiotagger.tag.id3.AbstractID3v2Frame
+-keep class org.jaudiotagger.tag.id3.framebody.FrameBody** {
+    public <init>(...);
 }
--keep,includedescriptorclasses class **$$serializer { *; }
--keepclassmembers class * {
-    *** Companion;
+-keepclassmembers,allowobfuscation,allowshrinking class * extends org.jaudiotagger.tag.datatype.AbstractDataType {
+    public <init>(...);
 }
--keepclasseswithmembers class * {
-    kotlinx.serialization.KSerializer serializer(...);
-}
--keepclassmembers,allowobfuscation,allowshrinking class * {
-    @kotlinx.serialization.SerialName <fields>;
+-keepclassmembers,allowobfuscation,allowshrinking class * extends org.jcodec.containers.mp4.boxes.Box {
+    public <init>(org.jcodec.containers.mp4.boxes.Header);
 }
 
-# Android & Jetpack components
--keepclassmembers enum * { *; }
+# Android & Jetpack components (allow shrinking & obfuscation where consumer rules or runtime allow)
+-keepclassmembers,allowshrinking enum * {
+    public static **[] values();
+    public static ** valueOf(java.lang.String);
+}
 -keepnames class androidx.navigation.fragment.NavHostFragment
--keep class * extends androidx.fragment.app.Fragment {
+-keep,allowshrinking class * extends androidx.fragment.app.Fragment {
     public <init>();
 }
--keep class * extends androidx.navigation.NavArgs { *; }
--keep class * extends android.os.Parcelable {
-    static final android.os.Parcelable$Creator CREATOR;
+-keepclassmembers,allowobfuscation,allowshrinking class * implements android.os.Parcelable {
+    static final ** CREATOR;
 }
--keepnames class * extends java.io.Serializable
--keep class * extends androidx.room.RoomDatabase
+-keep class * extends androidx.room.RoomDatabase {
+    void <init>();
+}
 
-# Prevent R8 from merging widget classes and mixing their IDs.
+# Prevent R8 from merging Glance widget classes and mixing their state keys.
 -keepnames class com.msi.music.core.appwidgets.widget.**
 
-# Native security bridge (class and native methods are looked up from JNI_OnLoad).
--keep class com.msi.music.core.security.NativeGuard { *; }
+# Keep JNI native methods and descriptors (TagLib, Media3 FFmpeg, AndroidX).
 -keepclasseswithmembernames,includedescriptorclasses class * {
     native <methods>;
 }

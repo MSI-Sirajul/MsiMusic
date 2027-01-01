@@ -209,12 +209,18 @@ android {
                 "META-INF/AL2.0",
                 "META-INF/LGPL2.1",
                 "META-INF/DEPENDENCIES",
+                "META-INF/INDEX.LIST",
+                "META-INF/CHANGES",
+                "META-INF/README*",
                 "META-INF/java.properties",
                 "META-INF/androidx/*/*/LICENSE.txt",
                 "META-INF/*.version",
+                "META-INF/**/verification.properties",
+                "META-INF/native-image/**",
                 "**/module-info.class",
                 "DebugProbesKt.bin",
-                "kotlin-tooling-metadata.json"
+                "kotlin-tooling-metadata.json",
+                "log4j.xml"
             )
         }
     }
