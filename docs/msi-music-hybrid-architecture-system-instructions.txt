@@ -1,215 +1,146 @@
 ================================================================================
-MSi MUSIC — HYBRID ANDROID ARCHITECTURE & SYSTEM INSTRUCTIONS BLUEPRINT
+UNIVERSAL ANDROID HYBRID ARCHITECTURE — SYSTEM INSTRUCTIONS BLUEPRINT
 ================================================================================
 Purpose:
-  Reusable system instructions for AI coding agents and Android engineers to
-  design, build, or migrate a production-grade Android app using the exact
-  Hybrid XML + Jetpack Compose architecture, Material 3 Expressive theme &
-  motion engine, gesture interoperability, and clean local-first data/media
-  stack implemented in MSi Music (v2.4.5, package com.msi.music).
+  Universal engineering guidelines and system instructions for AI coding agents
+  and Android developers building ANY modern Android application—such as a
+  media/music/video player, chat or communication app, productivity suite,
+  browser, reader, or utility tool—using a pragmatic Hybrid XML + Jetpack
+  Compose architecture with cohesive Material 3 Expressive theming, smooth
+  motion/transitions, responsive gestures, modular design, and production
+  optimization.
 
-Usage:
-  Copy and paste this document into your project's system prompt,
-  AGENTS.md, or AI Studio instructions before generating or refactoring code.
-  Adapt the package name, app name, and domain-specific features (e.g., Media3
-  audio engine, lyrics, Equalizer) to fit your target app.
-
---------------------------------------------------------------------------------
-1. BUILD SYSTEM, TOOLCHAIN & RELEASE CONFIGURATION
---------------------------------------------------------------------------------
-- Language: Kotlin 2.5.0 (JVM Toolchain 21)
-- Android Gradle Plugin (AGP): 9.5.3
-- Symbol Processing: KSP 2.3.6
-- SDK Targets:
-    compileSdk = 37 (minorApiLevel = 2)
-    minSdk     = 26 (Android 8.0)
-    targetSdk  = 36
-- Gradle Version Catalog: gradle/libs.versions.toml (use dot-notation in Kotlin
-  DSL, e.g., libs.androidx.core, libs.bundles.media3).
-- Enabled Plugins:
-    com.android.application
-    androidx.navigation.safeargs
-    kotlin-parcelize
-    org.jetbrains.kotlin.plugin.compose
-    org.jetbrains.kotlin.plugin.serialization
-    com.google.devtools.ksp
-    com.mikepenz.aboutlibraries.plugin.android
-- Build Features:
-    buildConfig = true
-    resValues   = true
-    viewBinding = true
-    compose     = true
-    generateLocaleConfig = true (automatic per-app language config)
-- Versioning Convention:
-    Structured Version sealed class (Alpha / Beta / RC / Stable) computing:
-    versionCode = major*1_000_000 + minor*100_000 + patch*10_000 + offset*100 + build
-    Offset: Alpha=0, Beta=1, RC=2, Stable=3 (e.g., 2.4.5 Stable -> 2450300).
-- Release Optimization Rules:
-    - isMinifyEnabled = true (R8 full shrinking)
-    - isShrinkResources = true
-    - ABI splits for arm64-v8a, armeabi-v7a, and universal APK
-    - packaging { jniLibs { useLegacyPackaging = false } }
-    - dependenciesInfo { includeInApk = false; includeInBundle = false }
-    - Signing V1–V4; inject SIGNING_CERT_SHA256 and IS_CI_BUILD via BuildConfig.
-    - Never hardcode secrets; read optional flags from public.properties or CI env.
+How to Use:
+  Paste this document into your project's system prompt, AGENTS.md, or AI
+  Studio instructions before creating or refactoring an app. Replace generic
+  placeholders (e.g., AppTheme, AppMotion, PrimaryShell) with your own app's
+  branding and domain concepts. Add only the domain-specific libraries your
+  target app actually requires.
 
 --------------------------------------------------------------------------------
-2. COMPLETE REFERENCE TECH STACK (VERIFIED VERSIONS)
+1. CORE ARCHITECTURAL PHILOSOPHY
 --------------------------------------------------------------------------------
-UI & Design System:
-  - Material Components (XML)     : 1.14.0
-  - Jetpack Compose BOM           : 2026.12.00
-  - Compose Material 3 Expressive : 1.5.0
-  - AndroidX Graphics Shapes      : 1.1.0
-  - m3color (Kyant0 HCT palettes) : 2026.1
-  - AndroidX Palette KTX          : 1.1.0
-  - Core Splashscreen             : 1.2.0
-  - ConstraintLayout              : 2.2.2
-  - RecyclerView / CardView       : 1.4.0 / 1.0.0
-  - SwipeRefreshLayout            : 1.2.0
-  - ViewPager                     : 1.1.0
-  - Accompanist Permissions       : 0.37.3
-
-Navigation & Lifecycle:
-  - Navigation (common/runtime/fragment/ui + SafeArgs) : 2.10.2
-  - Fragment KTX                  : 1.9.2
-  - Activity Compose              : 1.13.1
-  - AppCompat                     : 1.8.0
-  - Lifecycle (runtime/compose/livedata/viewmodel)     : 2.11.1
-
-Concurrency & Dependency Injection:
-  - Kotlin Coroutines (android + guava) : 1.11.0
-  - kotlinx-datetime                    : 0.9.0
-  - Koin (core/android/compose)         : 4.2.2
-
-Persistence & Local Files:
-  - Room (ktx + KSP compiler)     : 2.8.5 (SQLite local DB)
-  - AndroidX Preference KTX       : 1.2.1 (SharedPreferences)
-  - AndroidX DocumentFile         : 1.1.0 (SAF / scoped storage)
-
-Media & Audio Engine (for media/player apps):
-  - Media3 (exoplayer, session, midi, ui-compose) : 1.11.1
-  - Jellyfin Media3 FFmpeg Decoder                : 1.9.0+1
-  - AndroidX MediaRouter                          : 1.9.1
-  - TagLib / JAudioTagger                         : 1.0.6 / 2.3.16
-
-Networking & Image Loading:
-  - Coil 3 (coil, coil-compose, coil-network-ktor3) : 3.7.0
-  - Coil Transformations                            : 3.0.0
-  - Ktor Client 3 (core, okhttp, content-negotiation, encoding, json) : 3.6.3
-
-Home-Screen Widgets & Utility UI:
-  - Jetpack Glance (appwidget, preview, material3) : 1.2.0
-  - Balloon Tooltips                               : 1.7.6
-  - LazyColumnScrollbar                            : 2.2.0
-  - Reorderable (Compose drag-and-drop)            : 3.1.0
-  - Advanced RecyclerView (XML drag-and-drop)      : 1.0.0
-  - FastScroll                                     : 1.3.0
-  - FadingEdgeLayout                               : 1.0.0
-  - Compose Markdown / Markwon                     : 0.6.0 / 4.6.2
-  - AboutLibraries Compose M3                      : 15.3.0
-  - CustomActivityOnCrash                          : 2.4.0
-  - KeyboardVisibilityEvent                        : 3.0.0-RC3
+- Adopt a PRAGMATIC HYBRID UI architecture instead of forcing an all-or-nothing
+  rewrite:
+  * Use XML Views + ViewBinding where Android's mature layout system excels:
+    CoordinatorLayout shells, persistent collapsible/expandable BottomSheets,
+    high-density fast-scrolling grids/lists, preference trees, and swappable
+    multi-variant layouts.
+  * Use Jetpack Compose (Material 3) where modern declarative UI shines:
+    dashboards, analytics, interactive editors, onboarding flows, modal bottom
+    sheets/dialogs, rich stateful forms, and expressive hero components.
+- Keep ONE single navigation backbone, ONE reactive theme source of truth,
+  ONE dependency injection graph, and ONE unidirectional state flow across
+  both XML and Compose screens so transitions feel like a single cohesive app.
+- Build local-first and resilient: separate UI, domain logic, local storage,
+  background services, and optional network layers cleanly.
 
 --------------------------------------------------------------------------------
-3. HYBRID XML + JETPACK COMPOSE ARCHITECTURE
+2. ESSENTIAL CORE BUILDING BLOCKS (NO FIXED VERSION LOCK-IN)
 --------------------------------------------------------------------------------
-Adopt a pragmatic Hybrid shell when an app needs rock-solid CoordinatorLayout
-behavior, persistent sliding sheets, mature ViewPager/RecyclerView screens, AND
-modern expressive Jetpack Compose screens side by side.
+Include only the core foundations needed for a hybrid Android app, keeping
+versions aligned in a Gradle Version Catalog (gradle/libs.versions.toml):
+- Language & UI: Kotlin, AndroidX Core/AppCompat/Fragment, ViewBinding, and
+  Jetpack Compose with Material 3.
+- Navigation: Jetpack Navigation Component (single graph with typed arguments).
+- Concurrency & State: Kotlin Coroutines, Flow/StateFlow, and AndroidX
+  Lifecycle (ViewModel + lifecycle-aware collection).
+- Minimal Optional Additions (add ONLY when the app domain needs them):
+  * A lightweight Dependency Injection container (e.g., Koin or Hilt/manual
+    AppContainer).
+  * Local structured persistence (e.g., Room) and key-value preferences
+    (SharedPreferences / DataStore).
+  * Async image loading (e.g., Coil) if displaying remote/local media artwork.
+  * HTTP client + JSON serialization (e.g., Ktor or Retrofit) if calling APIs.
+  * Domain-specific engines (e.g., Media3 for audio/video, WebSocket/realtime
+    client for chat, Glance for widgets, WorkManager for scheduled tasks).
 
-3.1 Root Shell Layout (XML — CoordinatorLayout)
-  Use sliding_music_panel_layout.xml pattern:
-  - CoordinatorLayout (@id/mainContent)
-    1. FragmentContainerView (@id/fragment_container)
-       - android:name="androidx.navigation.fragment.NavHostFragment"
-       - app:defaultNavHost="true"
-       - app:layout_behavior="AppBarLayout$ScrollingViewBehavior"
-    2. FrameLayout (@id/sheet_view)
-       - app:layout_behavior="BottomSheetBehavior"
-       - app:behavior_hideable="true"
-       - app:behavior_peekHeight="0dp"
-       - app:enableEdgeToEdge="true"
-       - app:gestureInsetBottomIgnored="true"
-       - Contains:
-         * FragmentContainerView (@id/player_container) — full expanded view
-         * FragmentContainerView (@id/mini_player_container) — persistent bar
-    3. BottomNavigationView (@id/navigationView)
-       - android:layout_gravity="bottom"
-       - Wired directly to NavController via setupWithNavController().
+Do NOT add unused libraries. Remove or comment out unused dependencies to keep
+APK size, build time, and memory footprint low.
 
-3.2 Where to Use ComposeView Inside Fragments / Dialogs
-  Keep Navigation Component + SafeArgs as the single navigation backbone while
-  authoring new/expressive/interactive screens in Jetpack Compose.
-  Example ComposeView host categories (20 hosts in MSi Music):
-  - Feature & analytics screens: Home, Insights, Duplicate Detector,
-    Smart Playlists, About, Equalizer, Queue, Lyrics, Lyrics Editor,
-    Cover Lyrics, Song Detail, Sleep Timer, Sound Settings, Service Login.
-  - Modal dialogs & sheets: AddToPlaylist, ActionOnCover, ClearQueue,
-    SingleSelection, SongClickAction.
+--------------------------------------------------------------------------------
+3. HYBRID SHELL, SCREEN ALLOCATION & MODULAR STRUCTURE
+--------------------------------------------------------------------------------
+3.1 Recommended Root Shell (when the app has persistent navigation + overlays)
+  Use a CoordinatorLayout root XML layout containing:
+  1. NavHostFragment (@id/fragment_container)
+     - Hosts both XML ViewBinding Fragments and ComposeView Fragments under
+       one unified backstack and bottom navigation / navigation rail.
+  2. Optional Persistent Sliding Panel (@id/sheet_view with BottomSheetBehavior)
+     - Ideal for mini-player -> full-player (media apps), minimized call/chat
+       bar -> active room (communication apps), or active task tray (tools).
+     - Configure hideable, peekHeight, and edge-to-edge inset handling cleanly
+       so the panel never flickers when switching destinations.
+  3. BottomNavigationView / NavigationRail (@id/navigationView)
+     - Synced with NavController for top-level destinations.
 
+  Note: If an app does NOT need a persistent sliding overlay, keep the same
+  CoordinatorLayout / NavHostFragment backbone without the sheet container.
+
+3.2 ComposeView Hosts Inside Fragments & Dialogs
   MANDATORY rules for every Fragment hosting a ComposeView:
-  1. Always set disposal strategy to prevent leaks and stale state:
+  1. Always set disposal strategy to prevent memory leaks and stale state:
        setViewCompositionStrategy(
            ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
        )
-  2. Always set `isTransitionGroup = true` on the ComposeView (or root view)
-     when using Fragment MaterialSharedAxis / Fade transitions so the entire
-     screen animates as one cohesive surface instead of individual child views.
-  3. Always wrap root composable content in the reactive app theme
-     (e.g., `MSiMusicTheme { ... }`) — NEVER hardcode `darkTheme = true`.
-  4. Provide `LocalHeaderMode` via `rememberAppBarMode()` when using
-     `CollapsibleAppBarScaffold`.
+  2. Always set `isTransitionGroup = true` on the ComposeView or root view
+     whenever Fragment transitions (Shared Axis, Fade, Container Transform)
+     are used, so the screen animates as one cohesive surface.
+  3. Wrap root composable content in the app's reactive theme composable
+     (e.g., `AppTheme { ... }`). NEVER hardcode `darkTheme = true/false`.
+  4. Provide screen-level app bar mode and inset locals consistently.
 
-3.3 Where to Use Pure Compose Activities (setContent)
-  Standalone, focused entry points with no sliding panel shell can use pure
-  Compose `ComponentActivity.setContent { MSiMusicTheme { ... } }`:
-  - Onboarding flow (OnboardActivity)
-  - Backup & Restore flow (BackupActivity)
-  - Widget configuration (WidgetSettingsActivity)
-  - External file quick preview (AudioPreviewActivity)
+3.3 Standalone Compose Activities (`setContent`)
+  Use focused pure-Compose Activities for isolated flows outside the main shell:
+  - First-run onboarding & permission setup
+  - Backup / export / restore flows
+  - Widget / shortcut configuration screens
+  - External file / deep-link quick-preview screens
 
-3.4 Where XML + ViewBinding Remains Ideal
-  - Global CoordinatorLayout host & persistent BottomSheetBehavior panel
-  - High-density scrollable library grids/lists with fast-scroll & drag-reorder
-    (e.g., Songs, Albums, Artists, Genres, Years, Folders, Playlists, Search)
-  - Preference hierarchies (androidx.preference / PreferenceScreenFragment)
-  - Multi-variant swappable layouts (e.g., 7 Now Playing styles: default,
-    expressive, full cover, gradient, M3, peek, plain)
-  - Ultra-lightweight persistent MiniPlayer bar (MiniPlayerFragment)
+3.4 Feature-Based Modular Packaging
+  Organize code cleanly by responsibility and feature so any team or agent can
+  navigate and scale it without monolithic files (keep files concise, <500 LOC):
+    app/
+      core/         (models, contracts, base helpers, shared utilities)
+      data/         (repositories, local DB/DAOs, preferences, network clients)
+      service/      (foreground services, background workers, system hooks)
+      di/           (modular DI definitions: network, core, db, data, viewmodels)
+      extensions/   (Kotlin extensions for Fragment, View, Prefs, Context)
+      ui/
+        theme/      (Theme.kt, Color.kt, Typography.kt, Motion.kt)
+        component/  (reusable Compose components, interop bridges, XML views)
+        screen/     (grouped by feature: home, detail, search, settings, etc.)
 
 --------------------------------------------------------------------------------
 4. MANDATORY XML <-> COMPOSE INTEROPERABILITY PATTERNS
 --------------------------------------------------------------------------------
 
-4.1 Nested Scroll & Bottom Sheet Drag Interop (Legacy.kt)
-  When hosting Compose inside an XML CoordinatorLayout / BottomSheetDialog:
-  - Traverse `LocalView.current.parent` upward until finding `CoordinatorLayout`,
-    then obtain `BottomSheetBehavior.from(current)` and expose it via
-    `CompositionLocalProvider(LocalBottomSheetBehavior provides behavior)`.
-  - Attach `rememberNestedScrollInteropConnection()` via `Modifier.nestedScroll(...)`.
-  - For non-scrollable sheet headers/drag handles, apply `detectVerticalDragGestures`:
-      * Forward `dragAmount` to `nestedScrollConnection.onPreScroll(Offset(0f, dragAmount), NestedScrollSource.UserInput)`.
-      * On drag end, call `nestedScrollConnection.onPostFling(Velocity.Zero, Velocity.Zero)`.
-  This guarantees smooth pull-to-expand/collapse across XML and Compose boundaries.
+4.1 Nested Scroll & Bottom Sheet Drag Interop
+  When Compose UI sits inside an XML CoordinatorLayout or BottomSheet:
+  - Walk up `LocalView.current.parent` until finding `CoordinatorLayout`,
+    retrieve `BottomSheetBehavior.from(current)`, and share it via a
+    `CompositionLocal`.
+  - Connect `rememberNestedScrollInteropConnection()` via `Modifier.nestedScroll`.
+  - For non-scrollable drag handles or sheet headers, capture vertical drag
+    gestures (`detectVerticalDragGestures`):
+      * Forward drag delta to `onPreScroll(Offset(0f, dragAmount), UserInput)`.
+      * On drag end, call `onPostFling(Velocity.Zero, Velocity.Zero)`.
+  Result: Seamless finger tracking and fling hand-off between Compose and XML.
 
-4.2 Dynamic Scaffold Padding (CollapsibleAppBar.kt) — CRITICAL BUG PREVENTION
-  NEVER snapshot Material 3 `Scaffold`'s `contentPadding` with:
+4.2 Dynamic Scaffold Padding (Prevent Clipped Headers & Frozen Insets)
+  NEVER freeze Material 3 `Scaffold`'s `contentPadding` inside:
       remember(contentPadding, layoutDirection) {
-          PaddingValues(top = contentPadding.calculateTopPadding() + ...)
+          PaddingValues(top = contentPadding.calculateTopPadding() + extra)
       }
-  Why: Material 3 `Scaffold` returns a mutable-state-backed `PaddingValues`
-  object whose identity stays constant while `calculateTopPadding()` updates
-  dynamically when TopAppBar, LargeFlexibleTopAppBar, WindowInsets, or
-  mini-player bottom margins change. Freezing it clips content under the TopAppBar.
+  Why: `Scaffold` returns a mutable-state-backed `PaddingValues` object whose
+  identity stays constant while its calculated values update dynamically for
+  collapsing TopAppBars, WindowInsets, keyboards, or persistent bottom bars.
+  Snapshotting it breaks layout and clips sub-headers/tabs beneath the TopAppBar.
 
-  ALWAYS use a dynamic delegating wrapper (`PaddingValues.rememberAdded`):
+  ALWAYS wrap `contentPadding` in a dynamic delegating `PaddingValues`:
       @Composable
       fun PaddingValues.rememberAdded(
-          start: Dp = 0.dp,
-          top: Dp = 0.dp,
-          end: Dp = 0.dp,
-          bottom: Dp = 0.dp,
+          start: Dp = 0.dp, top: Dp = 0.dp, end: Dp = 0.dp, bottom: Dp = 0.dp,
           includeHorizontal: Boolean = true,
           includeTop: Boolean = true,
           includeBottom: Boolean = true
@@ -234,255 +165,208 @@ modern expressive Jetpack Compose screens side by side.
           }
       }
 
-  For pinned sub-headers / tab bars directly below a TopAppBar:
-  - Lay them out inside a `Column(Modifier.fillMaxSize().padding(topOnlyPadding))`
-    where `topOnlyPadding = contentPadding.rememberAdded(includeBottom = false, includeHorizontal = false)`
-  - Clip the scrollable/PullToRefreshBox area directly below it so content
-    never bleeds behind the pinned header.
-  - Make Empty/Error states scrollable using `BoxWithConstraints` +
-    `verticalScroll(rememberScrollState())` + `heightIn(min = maxHeight)` so
-    pull-to-refresh always works even when lists are empty.
+  Pinned Sub-Header / Tab Bar Layout Rule:
+  - Place sticky filter bars, segmented tabs, or search strips in a `Column`
+    padded only by the top inset (`includeBottom = false, includeHorizontal = false`).
+  - Clip the scrollable / pull-to-refresh container right below it so content
+    never renders behind the pinned strip.
+  - Ensure Empty / Error states remain vertically scrollable (`BoxWithConstraints`
+    + `verticalScroll` + `heightIn(min = maxHeight)`) so pull-to-refresh works
+    even when no data is present.
 
-4.3 Synchronous Reactive SharedPreferences Bridge (SharedPreferencesExt.kt)
-  When XML `AppCompatDelegate` / `SharedPreferences` and Compose screens share
-  theme, layout, or header preferences:
-  - Read `initialValue` synchronously inside `remember(this, key, defaultValue)`
-    so the very first frame NEVER flashes the wrong theme or header mode.
-  - Subscribe via `produceState` + `OnSharedPreferenceChangeListener`,
-    re-read immediately after registering to prevent missed updates, and
-    unregister inside `awaitDispose`.
-
-      @Composable
-      fun <T> SharedPreferences.observeKeyAsState(
-          key: String,
-          defaultValue: T,
-          resolveValue: (key: String) -> T = { defaultValue }
-      ): State<T> {
-          val initialValue = remember(this, key, defaultValue) {
-              readValue(key, defaultValue, resolveValue)
-          }
-          return produceState(initialValue = initialValue, key1 = this, key2 = key) {
-              val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, changedKey ->
-                  if (changedKey == key) {
-                      value = readValue(key, defaultValue, resolveValue)
-                  }
-              }
-              value = readValue(key, defaultValue, resolveValue)
-              registerOnSharedPreferenceChangeListener(listener)
-              awaitDispose { unregisterOnSharedPreferenceChangeListener(listener) }
-          }
-      }
+4.3 Synchronous Reactive Preferences Bridge (`observeKeyAsState`)
+  When XML (`AppCompatDelegate` / Views) and Compose share settings (theme,
+  compact vs. expanded header mode, layout density, font toggle):
+  - Read `initialValue` SYNCHRONOUSLY inside `remember(this, key, defaultValue)`
+    so the very first frame never flashes the wrong theme or bar height.
+  - Subscribe via `produceState` + `OnSharedPreferenceChangeListener`, re-read
+    immediately after registering (avoiding race windows), and unregister inside
+    `awaitDispose`.
 
 4.4 Collapsible App Bar Mode Switching
-  - Support two header modes driven by preference `APPBAR_MODE`:
-      * `SIMPLE`     -> Material 3 `TopAppBar` + `enterAlwaysScrollBehavior()`
-      * `COLLAPSING` -> Material 3 Expressive `LargeFlexibleTopAppBar` +
-                        `exitUntilCollapsedScrollBehavior()`
-  - Apply `contentWindowInsets = WindowInsets.safeDrawing.only(Bottom + Horizontal).add(WindowInsets(bottom = miniPlayerMargin))`
-    so every Compose screen automatically clears the persistent Mini Player and
-    system gesture bars.
+  Provide one reusable scaffold wrapper (`CollapsibleAppBarScaffold`) supporting
+  both compact (`TopAppBar` + `enterAlwaysScrollBehavior`) and expressive
+  collapsing (`LargeFlexibleTopAppBar` + `exitUntilCollapsedScrollBehavior`),
+  with automatic `WindowInsets.safeDrawing` + optional bottom-bar/sheet margin.
 
 --------------------------------------------------------------------------------
-5. REACTIVE THEME & DYNAMIC COLOR ENGINE (Theme.kt + AbsThemeActivity)
+5. UNIFIED REACTIVE THEME & DYNAMIC COLOR ENGINE
 --------------------------------------------------------------------------------
-- Single source of truth: `GENERAL_THEME` (LIGHT / DARK / BLACK / AUTO),
-  `BLACK_THEME` (boolean OLED pure black), `MATERIAL_YOU` (dynamic color on
-  API 31+), and `USE_CUSTOM_FONT`.
-- Compose theme signature uses NULLABLE overrides (`Boolean? = null`):
+- Maintain ONE source of truth for appearance preferences:
+    * Theme mode: Light / Dark / Pure Black (AMOLED) / Follow System
+    * Dynamic color toggle (Material You on Android 12+ / API 31+)
+    * Custom typography toggle
+- Define the Compose theme with NULLABLE override parameters:
     @Composable
-    fun MSiMusicTheme(
+    fun AppTheme(
         darkTheme: Boolean? = null,
         blackTheme: Boolean? = null,
         dynamicColor: Boolean? = null,
         customFont: Boolean? = null,
         content: @Composable () -> Unit
     )
-  Behavior:
-  - Guard `LocalView.current.isInEditMode` so Android Studio Previews never
-    crash querying PreferenceManager.
-  - Observe all 4 preference keys reactively via `observeKeyAsState(...)`.
-  - Compute:
-      val effectiveGeneralTheme = if (resolvedBlackTheme) GeneralTheme.BLACK else storedGeneralTheme
-      val resolvedDarkTheme = darkTheme ?: when (effectiveGeneralTheme) {
-          GeneralTheme.LIGHT -> false
-          GeneralTheme.DARK, GeneralTheme.BLACK -> true
-          else -> isSystemInDarkTheme()
-      }
-  - On API 31+ with Material You enabled, use `dynamicDarkColorScheme(context)` /
-    `dynamicLightColorScheme(context)`. Otherwise fall back to curated HCT /
-    Material 3 `darkScheme` / `lightScheme`.
-  - When `resolvedDarkTheme && resolvedBlackTheme`, override `background`,
-    `surface` to `Color.Black` and use pure-black tonal container resources.
-- Onboarding / settings changes call
-  `AppCompatDelegate.setDefaultNightMode(Preferences.getDayNightMode())`
-  so XML Activities and Compose screens stay 100% synchronized.
-- Scoped dynamic palette override (`PlayerTheme`):
-  Wraps Now Playing / Lyrics / Mini surfaces to blend album-art extracted
-  colors (`PlayerColorScheme` via `Palette` + `m3color` HCT schemes) into
-  `MaterialTheme.colorScheme` without mutating the global app theme.
-- Supported HCT Palette Styles (`m3color`):
-  TonalSpot, Neutral, Vibrant, Expressive, Rainbow, FruitSalad, Monochrome,
-  Fidelity, Content.
-- XML Host Activity (`AbsThemeActivity`):
-  Calls `enableEdgeToEdge()`, applies `DynamicColors`, overlays
-  `CustomFontThemeOverlay`, and dynamically updates light/dark status & nav
-  bar icon contrast when the sliding panel expands or collapses.
+  Rules:
+  1. Guard `LocalView.current.isInEditMode` so design previews never crash.
+  2. Observe preference keys reactively via `observeKeyAsState`.
+  3. Resolve `darkTheme` from user choice, falling back to `isSystemInDarkTheme()`.
+  4. Apply `dynamicDarkColorScheme` / `dynamicLightColorScheme` on API 31+ when
+     enabled; otherwise use curated Material 3 tonal light/dark schemes.
+  5. When pure-black OLED mode is active in dark mode, override `background`
+     and `surface` to `Color.Black` with subtle dark tonal containers.
+  6. Never hardcode raw hex colors in Composables or layouts; always pull from
+     `MaterialTheme.colorScheme` or theme attributes (`?colorSurface`, etc.).
+- Keep XML Activities synchronized:
+  * Call `AppCompatDelegate.setDefaultNightMode(...)` immediately when theme
+    preferences change (including after onboarding finishes).
+  * Call `enableEdgeToEdge()` and dynamically update status/navigation bar
+    light/dark icon contrast whenever an overlay sheet expands or collapses.
+- Optional Scoped Surface Theming:
+  * For immersive detail views (media artwork, contact profile, document cover),
+    wrap only that subtree in a derived `MaterialTheme` override so brand/media
+    colors enrich the surface without mutating the global app theme.
 
 --------------------------------------------------------------------------------
-6. MOTION, ANIMATION & GESTURE ENGINE
+6. CENTRALIZED MOTION, ANIMATION, TRANSITION & GESTURE ENGINE
 --------------------------------------------------------------------------------
-6.1 Shared Compose Motion Tokens (`ui/theme/Motion.kt` — `MSiMotion`)
-  Centralize ALL durations, press scales, springs, and content transforms in
-  one object so every screen feels physically cohesive:
+Create one centralized `ui/theme/Motion.kt` (e.g., `object AppMotion`) so every
+screen, dialog, button, and list shares identical physical weight and timing.
 
+6.1 Standard Motion Tokens
   - Durations:
-      DurationShort  = 150 ms
-      DurationMedium = 260 ms
-      DurationLong   = 380 ms
+      Short  = 150 ms   (exits, quick opacity shifts)
+      Medium = 260 ms   (enters, fade-throughs, state switches)
+      Long   = 380 ms   (hero transitions, large layout changes)
   - Tactile Press Scales:
-      PressScaleSubtle = 0.97f (cards, list tiles, bento surfaces)
-      PressScaleButton = 0.95f (primary action buttons, chips, pills)
-  - Spatial Springs (motion / position / size / weight):
-      spatialFast()    = spring(NoBouncy, StiffnessMedium)
-      spatialDefault() = spring(dampingRatio = 0.78f, StiffnessMediumLow)
-      spatialSlow()    = spring(NoBouncy, StiffnessLow)
-  - Effects Springs (alpha / color / progress):
-      effectsDefault() = spring(NoBouncy, StiffnessMediumLow)
-      effectsFast()    = spring(NoBouncy, StiffnessHigh)
+      Subtle = 0.97f    (cards, list rows, tiles)
+      Button = 0.95f    (primary buttons, pills, icon chips)
+  - Spatial Springs (position, size, weight, layout):
+      spatialFast()       = spring(NoBouncy, StiffnessMedium)
+      spatialDefault()    = spring(dampingRatio = 0.78f, StiffnessMediumLow)
+      spatialSlow()       = spring(NoBouncy, StiffnessLow)
+  - Effects Springs (alpha, progress, color blends):
+      effectsDefault()    = spring(NoBouncy, StiffnessMediumLow)
+      effectsFast()       = spring(NoBouncy, StiffnessHigh)
   - List Item Placement:
       itemPlacementSpec() = spring<IntOffset>(NoBouncy, StiffnessMediumLow)
-  - State Cross-Fade (`fadeThrough()` for Loading / Empty / Content):
+  - State Fade-Through (`fadeThrough()` for Loading / Empty / Content):
       enter = fadeIn(tween(260, delayMillis = 60)) +
               scaleIn(initialScale = 0.96f, animationSpec = tween(260, delayMillis = 60))
       exit  = fadeOut(tween(150))
       return enter togetherWith exit
-  - Draw-Phase-Only Press Modifier (`Modifier.pressScale`):
-      Uses `collectIsPressedAsState()` + `animateFloatAsState(spatialFast())`
-      applied exclusively inside `graphicsLayer { scaleX = scale; scaleY = scale }`.
-      ZERO recomposition occurs during press/release gestures.
 
-6.2 Compose Screen & Component Animations
-  - `AnimatedContent(targetState, transitionSpec = { MSiMotion.fadeThrough() })`
-    for Loading / Empty / Content state transitions.
-  - `AnimatedVisibility` with `expandVertically` / `shrinkVertically` for
-    contextual banners, filters, and inline controls.
-  - `LazyColumn` / `LazyRow` items use `Modifier.animateItem(placementSpec = MSiMotion.itemPlacementSpec())`.
-  - Material 3 Expressive `HorizontalCenteredHeroCarousel`, animated
-    `ButtonGroup` weights (`spatialFast()`), and corner-radius press morphing
-    on bento tiles/buttons.
-  - Draw-phase custom visualizers: `AnimatedEqBars`, `AnimatedBackground`,
-    `EqualizerWaveform` (using `FloatArray` to avoid per-frame allocations),
-    `NowPlayingSlider` spring thumb, and synced `LyricsView` / `KaraokeStyleText`.
-  - Material 3 `PullToRefreshBox` with properly clipped container bounds.
+6.2 Zero-Recomposition Draw-Phase Micro-Interactions
+  - Implement `Modifier.pressScale(interactionSource, pressedScale)` using
+    `collectIsPressedAsState()` + `animateFloatAsState(spatialFast())`, applied
+    ONLY inside `graphicsLayer { scaleX = scale; scaleY = scale }`.
+  - Keep custom waveforms, progress indicators, visualizers, and animated
+    backgrounds in the draw phase using pre-allocated buffers (e.g.,
+    `FloatArray`) to guarantee silky 60/120fps scrolling with zero GC jank.
 
-6.3 XML & Fragment Transitions (`FragmentExt.kt` + `res/anim/`)
-  - Secondary screens: `materialSharedAxis(view, direction = MaterialSharedAxis.X)`
-    paired with `postponeEnterTransition()` and `view.doOnPreDraw { startPostponedEnterTransition() }`.
-  - Top-level bottom navigation tabs: `topLevelTransition(view)` using `Fade()`.
-  - Shared-element detail transitions (Album / Artist): `MaterialContainerTransform`
-    with `asFragmentExtras()` (always guard software rendering against
-    hardware-backed bitmap crashes).
-  - XML animation resources (`res/anim/`):
-      msi_fragment_open_enter.xml          (scale 0.85 -> 1.0 over 300ms + alpha 50ms offset 35ms)
-      msi_fragment_open_exit.xml
-      msi_fragment_close_enter.xml
-      msi_fragment_close_exit.xml
-      msi_fragment_fast_out_extra_slow_in.xml
-      layout_animation_fall_down.xml       (15% stagger delay for RecyclerView)
-      item_animation_fall_down.xml
+6.3 Compose UI Transitions
+  - Use `AnimatedContent(..., transitionSpec = { AppMotion.fadeThrough() })`
+    whenever switching between Loading, Empty, Error, and Content states.
+  - Use `AnimatedVisibility` with `expandVertically` / `shrinkVertically` for
+    contextual banners, filters, inline editors, and toolbars.
+  - Add `Modifier.animateItem(placementSpec = AppMotion.itemPlacementSpec())`
+    to dynamic `LazyColumn` / `LazyRow` lists.
+  - Clip `PullToRefreshBox` bounds cleanly below pinned bars.
 
-6.4 Album Cover ViewPager Transformers (`PlayerTransition.kt`)
-  Support 9 selectable `ViewPager.PageTransformer` presets:
-    1. Simple (default, null transformer)
-    2. Cascading (`CascadingPageTransformer`)
-    3. Depth (`DepthTransformation`)
-    4. Hinge (`HingeTransformation`)
-    5. HorizontalFlip (`HorizontalFlipTransformation`)
-    6. VerticalFlip (`VerticalFlipTransformation`)
-    7. Stack (`VerticalStackTransformer`)
-    8. ZoomOut (`ZoomOutPageTransformer`)
-    9. Parallax (`ParallaxPagerTransformer`, speed = 0.3f)
+6.4 Fragment & XML Transitions
+  - Secondary drill-down screens: `MaterialSharedAxis(X)` with
+    `postponeEnterTransition()` + `view.doOnPreDraw { startPostponedEnterTransition() }`.
+  - Top-level navigation tabs: subtle `Fade()` transitions so switching tabs
+    feels instant and calm.
+  - Detail shared-element transitions: `MaterialContainerTransform` (guard
+    against hardware-backed bitmap crashes during software rendering passes).
+  - XML animation resources: short staggered list fall-down animations
+    (~15% delay) and smooth open/close scale+alpha curves using
+    fast-out-extra-slow-in interpolators.
 
-6.5 Gesture Architecture
-  - Global persistent panel: `BottomSheetBehavior` drag/fling up & down.
-  - Mini Player bar: single-tap expands Now Playing; horizontal swipe skips
-    track via `GestureDetector`; long-press skip buttons scrub via
-    `SkipButtonTouchHandler`; wavy progress animator cleaned up on detach.
-  - Full player cover pager: configurable tap, double-tap, and long-press actions.
-  - Pull-to-refresh: `PullToRefreshBox` (Compose) & `SwipeRefreshLayout` (XML).
-  - Drag-and-drop reorder: `sh.calvin.reorderable` (Compose queue) &
-    `advrecyclerview` (XML playlists/lists).
+6.5 Gesture Design Rules
+  - Every primary gesture must feel direct, reversible, and conflict-free:
+    * Drag/fling expandable bottom sheets across XML and Compose.
+    * Single-tap compact bars to expand; horizontal swipe for contextual
+      next/previous actions; long-press for secondary quick controls.
+    * Pull-to-refresh on all data-driven screens (even empty states).
+    * Smooth drag-and-drop reordering for user-curated lists/queues.
+    * Honor system predictive back & edge gesture insets everywhere.
+  - Provide clean listener/animator cleanup on view detach/dispose so no leaks
+    or ghost animations survive navigation.
 
 --------------------------------------------------------------------------------
-7. DEPENDENCY INJECTION, DATA, MEDIA & NETWORKING ARCHITECTURE
+7. STATE MANAGEMENT, DATA FLOW, LIFECYCLE & PERFORMANCE OPTIMIZATION
 --------------------------------------------------------------------------------
-7.1 Koin Dependency Injection (`MainModule.kt` — 5 Focused Modules)
-  1. `networkModule` : Ktor HttpClient (OkHttp + JSON + GZip/Deflate encoding),
-                       remote API services (GitHub, Deezer, ListenBrainz,
-                       MusicBrainz, LyricsDownload).
-  2. `mainModule`    : ContentResolver, AudioOutputObserver, Playback helpers,
-                       StorageAccessManager, BackupManager, EqualizerManager,
-                       SleepTimer, CustomImageManagers, Coil ImageLoader.
-  3. `roomModule`    : Room `music_database.db` (migrations 1->2 ... 7->8) + DAOs:
-                       playlistDao, playCountDao, historyDao, queueDao,
-                       inclExclDao, lyricsDao, autoEqDao.
-  4. `dataModule`    : Repositories separating local DB, MediaStore, preferences,
-                       and optional network data sources.
-  5. `viewModule`    : All `ViewModel` definitions injected into XML Fragments
-                       via `by viewModel()` and Compose via `koinViewModel()`.
-
-7.2 Media Playback Engine (Media3)
-  - `PlaybackService` extends `MediaLibraryService` (enables foreground media
-    notifications, lock-screen controls, and Android Auto media browser).
-  - Custom audio processors in ExoPlayer pipeline:
-      * `BalanceAudioProcessor` (L/R stereo balance)
-      * `ReplayGainAudioProcessor` (loudness normalization)
-      * Jellyfin FFmpeg software decoder for extended codecs
-  - `EqualizerManager` supporting system EQ + AutoEQ headphone curve presets.
-  - UI connects cleanly via `MediaControllerOwner` + coroutines/guava futures.
-
-7.3 State Management & Reactivity
-  - Expose UI state via immutable sealed classes / data classes in `StateFlow`.
-  - Collect in Compose using `collectAsStateWithLifecycle()`.
-  - Collect in XML Fragments using `viewLifecycleOwner.launchAndRepeatWithViewLifecycle(STARTED)`.
-  - Bridge legacy `LiveData` only when required (`compose-runtime-livedata`).
-
-7.4 Image Loading, Widgets & Backups
-  - Coil 3 with custom fetchers (`AudioCoverFetcher`, `ArtistImageFetcher`,
-    `AutoGeneratedImageFetcher`) and `Ktor3` network backend; reuse Coil via
-    `CoilBitmapLoader` inside Media3 notifications.
-  - Jetpack Glance widgets (`Card`, `Circle`, `Cookie`, `Grid`, `Library`)
-    sharing `MSiWidget` base and Material 3 Glance theming.
-  - Portable `.msibak` local archive backup/restore covering Room database,
-    SharedPreferences, and custom images via SAF `DocumentFile`.
+- Unidirectional Data Flow (UDF):
+  * ViewModels expose immutable sealed UI states (`Loading`, `Empty`, `Content`,
+    `Error`) via `StateFlow`.
+  * Collect in Compose with `collectAsStateWithLifecycle()`.
+  * Collect in XML Fragments with `repeatOnLifecycle(Lifecycle.State.STARTED)`.
+- Modular Dependency Separation:
+  Group DI bindings cleanly by layer so modules are easy to swap or test:
+    1. networkModule  (API clients, serializers, remote services)
+    2. coreModule     (system managers, caches, file/backup helpers, image loader)
+    3. storageModule  (local database, DAOs, migrations, preferences)
+    4. dataModule     (repositories unifying local + remote sources)
+    5. viewModule     (ViewModels scoped cleanly to screens/features)
+- Database & Storage Hygiene:
+  * Write explicit schema migrations; never silently wipe user data.
+  * Keep large file/media/image operations off the main thread (`Dispatchers.IO`).
+  * Offer portable local export/backup & restore via Android SAF (`DocumentFile`)
+    when users author meaningful local data.
+- Rendering & Frame-Rate Optimization:
+  * Use `remember` and `derivedStateOf` to avoid redundant recompositions.
+  * Provide stable `key`s and `contentType`s on all `LazyColumn` / `LazyGrid`
+    items and `DiffUtil` / stable IDs on `RecyclerView` adapters.
+  * Avoid heavy work inside `onDraw`, `onBindViewHolder`, or Composable bodies.
+  * Downsample images to target container size and cache aggressively.
+- Build & Release Optimization:
+  * Enable R8 code shrinking (`isMinifyEnabled = true`) and strict resource
+    shrinking (`isShrinkResources = true`) in release builds.
+  * Use ABI splits (or App Bundles) when bundling native `.so` binaries.
+  * Strip unnecessary debug metadata from release artifacts.
 
 --------------------------------------------------------------------------------
-8. IMPLEMENTATION CHECKLIST & GOLDEN RULES FOR NEW APPS
+8. ACCESSIBILITY, ADAPTIVE LAYOUTS & SECURITY BASELINE
 --------------------------------------------------------------------------------
-[ ] Use Gradle Version Catalog (`libs.versions.toml`) with Kotlin DSL dot-notation.
-[ ] Enable `viewBinding`, `compose`, `buildConfig`, and `generateLocaleConfig`.
-[ ] Use `CoordinatorLayout` + `NavHostFragment` + `BottomSheetBehavior` if
-    building a persistent mini-bar/player hybrid shell.
-[ ] Set `ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed` and
-    `isTransitionGroup = true` on every Fragment `ComposeView`.
-[ ] Wrap every Compose screen/activity in the reactive theme (`MSiMusicTheme`)
-    with nullable overrides and `isInEditMode` guard.
-[ ] Observe `SharedPreferences` synchronously with `observeKeyAsState` so Light,
-    Dark, Pure Black, and System Default never flash or desync.
-[ ] Wrap Material 3 `Scaffold` `contentPadding` with `rememberAdded(...)` —
-    never freeze `calculateTopPadding()` inside `remember(contentPadding)`.
-[ ] Keep all motion constants, springs, `fadeThrough()`, and draw-phase-only
-    `Modifier.pressScale` centralized in `Motion.kt`.
-[ ] Enforce edge-to-edge (`enableEdgeToEdge()`), `WindowInsets.safeDrawing`,
-    48dp minimum touch targets, meaningful `contentDescription`s, and proper
-    `testTag`s on interactive controls.
-[ ] Separate DI into clean Koin modules (`network`, `main`, `room`, `data`, `view`).
-[ ] Never hardcode API keys or secrets; use BuildConfig / environment injection.
-[ ] Keep app local-first and offline-functional; treat all network lookups as
-    strictly optional and user-initiated.
-[ ] Enable R8 minification, strict resource shrinking, and per-ABI splits for
-    production release builds.
+- Edge-to-Edge & WindowInsets:
+  * Call `enableEdgeToEdge()` and pad content using `WindowInsets.safeDrawing`
+    (respecting display cutouts, gesture navigation bars, and IME keyboards).
+- Adaptive Form Factors:
+  * Support Compact (phones), Medium (foldables), and Expanded (tablets/desktop)
+    window sizes: cap content reading widths, switch BottomNavigationView to
+    NavigationRail, and prefer List-Detail / Supporting Pane layouts on wide
+    screens instead of stretching single-column layouts.
+- Accessibility:
+  * Minimum 48dp x 48dp interactive touch targets on ALL buttons, icons, tabs,
+    chips, and secondary actions.
+  * Meaningful `contentDescription` on all non-decorative icons/images.
+  * Readable contrast in Light, Dark, and Pure Black themes; respect system font
+    scaling (`sp` for text, `dp` for layout).
+- Privacy & Security:
+  * Zero hardcoded API keys, tokens, or signing secrets in source code; inject
+    via environment/BuildConfig only when genuinely required.
+  * Request least-privilege permissions only when the feature is invoked; use
+    system zero-permission pickers (Photo Picker, SAF) wherever possible.
+  * Treat online features as optional where the app can work offline-first.
+  * Validate all external inputs, URLs, and database queries strictly.
+
+--------------------------------------------------------------------------------
+9. PRE-SHIP QUALITY CHECKLIST
+--------------------------------------------------------------------------------
+[ ] Single clean navigation graph with proper back-stack handling.
+[ ] Hybrid ComposeViews set DisposeOnViewTreeLifecycleDestroyed &
+    isTransitionGroup = true.
+[ ] Theme reacts immediately across XML & Compose for Light, Dark, Pure Black,
+    System Default, and Dynamic Color—zero cold-start flash.
+[ ] Scaffold contentPadding uses rememberAdded(...)—no clipped headers/tabs.
+[ ] Empty/Error states support pull-to-refresh and clear recovery actions.
+[ ] All animations & press feedback route through centralized AppMotion tokens.
+[ ] Nested scrolling between XML BottomSheets & Compose content is smooth.
+[ ] Heavy work runs off the main thread; lists use stable keys/DiffUtil.
+[ ] 48dp touch targets, edge-to-edge insets, and tablet/foldable layouts checked.
+[ ] Release build passes with R8 minification & resource shrinking enabled.
+[ ] No hardcoded secrets, unused dependencies, or dead UI buttons remain.
 
 ================================================================================
-End of Blueprint — MSi Music Hybrid Architecture System Instructions
+End of Universal Android Hybrid Architecture System Instructions Blueprint
 ================================================================================

@@ -116,6 +116,109 @@
             border-color: transparent;
         }
 
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .menu-toggle {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 48px;
+            height: 48px;
+            border-radius: 16px;
+            border: 1px solid rgba(208, 188, 255, 0.18);
+            background-color: var(--md-sys-color-surface-variant);
+            color: var(--md-sys-color-on-surface);
+            cursor: pointer;
+            transition: background-color 0.2s, border-color 0.2s, transform 0.2s;
+        }
+
+        .menu-toggle:hover,
+        .menu-toggle[aria-expanded="true"] {
+            background-color: var(--md-sys-color-primary-container);
+            color: var(--md-sys-color-on-primary-container);
+            border-color: rgba(208, 188, 255, 0.4);
+        }
+
+        .menu-toggle:active { transform: scale(0.95); }
+
+        .mobile-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.52);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.22s ease;
+            z-index: 998;
+        }
+
+        .mobile-backdrop.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .mobile-menu {
+            position: fixed;
+            top: 78px;
+            left: 4%;
+            right: 4%;
+            background: rgba(26, 26, 28, 0.96);
+            backdrop-filter: blur(18px);
+            border: 1px solid rgba(208, 188, 255, 0.18);
+            border-radius: 24px;
+            padding: 12px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            opacity: 0;
+            transform: translateY(-10px) scale(0.98);
+            pointer-events: none;
+            transition: opacity 0.22s ease, transform 0.22s ease;
+            z-index: 999;
+            max-height: calc(100vh - 96px);
+            overflow-y: auto;
+        }
+
+        .mobile-menu.open {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+        }
+
+        .mobile-menu a {
+            display: flex;
+            align-items: center;
+            min-height: 48px;
+            padding: 0 18px;
+            border-radius: 16px;
+            color: var(--md-sys-color-on-surface);
+            text-decoration: none;
+            font-size: 0.98rem;
+            font-weight: 500;
+            transition: background-color 0.2s, color 0.2s;
+        }
+
+        .mobile-menu a:hover {
+            background-color: rgba(208, 188, 255, 0.1);
+            color: var(--md-sys-color-primary);
+        }
+
+        .mobile-menu a.active {
+            background-color: var(--md-sys-color-primary-container);
+            color: var(--md-sys-color-on-primary-container);
+        }
+
+        .mobile-menu-divider {
+            height: 1px;
+            background: rgba(255, 255, 255, 0.08);
+            margin: 6px 8px;
+        }
+
         /* --- Hero --- */
         .page-hero {
             padding: 140px 5% 56px;
@@ -627,8 +730,14 @@
         }
 
         @media (max-width: 768px) {
+            header { padding: 14px 4%; gap: 10px; }
+            .logo { font-size: 1.25rem; }
+            .page-hero { padding: 112px 5% 44px; }
             .page-hero h1 { font-size: 2.15rem; }
             .nav-links { display: none; }
+            .menu-toggle { display: inline-flex; }
+            .btn-github { padding: 10px; min-width: 44px; min-height: 44px; justify-content: center; border-radius: 14px; }
+            .btn-github .github-label { display: none; }
             .blueprint-container { padding: 24px 20px; }
             .doc-header h2 { font-size: 1.3rem; }
             .toc-bar { justify-content: flex-start; }
@@ -648,11 +757,27 @@
             <a href="../terms/">Terms</a>
             <a href="../policy/">Privacy Policy</a>
         </nav>
-        <a href="https://github.com/MSI-Sirajul/MsiMusic" target="_blank" class="btn-github">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
-            GitHub Repo
-        </a>
+        <div class="header-actions">
+            <a href="https://github.com/MSI-Sirajul/MsiMusic" target="_blank" class="btn-github" aria-label="GitHub Repository">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+                <span class="github-label">GitHub Repo</span>
+            </a>
+            <button type="button" class="menu-toggle" id="mobileMenuBtn" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobileMenu">
+                <svg class="icon-open" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M3 6h18v2H3V6zm0 5h18v2H3v-2zm0 5h18v2H3v-2z"/></svg>
+                <svg class="icon-close" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" style="display:none;"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+            </button>
+        </div>
     </header>
+    <div class="mobile-backdrop" id="mobileBackdrop"></div>
+    <nav class="mobile-menu" id="mobileMenu" aria-label="Mobile Navigation">
+        <a href="../">Home</a>
+        <a href="./" class="active">Docs</a>
+        <a href="../changelog/">Changelog</a>
+        <a href="../terms/">Terms of Service</a>
+        <a href="../policy/">Privacy Policy</a>
+        <div class="mobile-menu-divider"></div>
+        <a href="https://github.com/MSI-Sirajul/MsiMusic" target="_blank">GitHub Repository</a>
+    </nav>
 
     <section class="page-hero">
         <div class="page-hero-content">
@@ -662,11 +787,11 @@
             <div class="hero-actions">
                 <a href="./msi-music-hybrid-architecture-system-instructions.txt" download class="btn-primary">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
-                    Download System Instructions (.txt)
+                    Download Universal Blueprint (.txt)
                 </a>
                 <button type="button" class="btn-tonal" id="copyHeroBtn">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
-                    Copy Blueprint for AI / Docs
+                    Copy Universal System Instructions
                 </button>
             </div>
             <div class="badge-row">
@@ -1176,17 +1301,17 @@ val resolvedDarkTheme = darkTheme ?: when (effectiveGeneralTheme) {
                 </div>
             </article>
 
-            <!-- 8. Reusable System Instructions TXT -->
+            <!-- 8. Reusable Universal System Instructions TXT -->
             <article id="instructions" class="blueprint-container reveal">
                 <div class="doc-header">
-                    <h2>8. Reusable System Instructions File (.txt)</h2>
-                    <span class="doc-tag">Copy-Paste Ready</span>
+                    <h2>8. Universal System Instructions (.txt)</h2>
+                    <span class="doc-tag">Any App Type &bull; Copy-Paste Ready</span>
                 </div>
-                <p>Use this standalone plain-text blueprint as system instructions (or <code>AGENTS.md</code>) when building another Android app with the exact same hybrid XML + Jetpack Compose architecture, theme engine, motion tokens, and interop guardrails.</p>
+                <p>App-agnostic plain-text blueprint distilled from this architecture—ready to drop into any new project (<strong>music/video player, chat or communication app, productivity suite, browser, or utility tool</strong>) without forcing unnecessary library versions.</p>
 
                 <div class="toolbar" style="margin-top: 18px;">
                     <div style="display: flex; flex-wrap: wrap; gap: 10px;">
-                        <a href="./msi-music-hybrid-architecture-system-instructions.txt" download class="btn-primary">Download .txt File</a>
+                        <a href="./msi-music-hybrid-architecture-system-instructions.txt" download class="btn-primary">Download Universal .txt</a>
                         <button type="button" class="btn-tonal" id="copyTxtBtn">Copy Full Text</button>
                     </div>
                     <span class="copy-status" id="copyStatus" aria-live="polite"></span>
@@ -1217,14 +1342,14 @@ val resolvedDarkTheme = darkTheme ?: when (effectiveGeneralTheme) {
             var cachedText = '';
 
             var fallbackSummary =
-                'MSi Music Hybrid Architecture System Instructions Blueprint\n' +
+                'Universal Android Hybrid Architecture System Instructions Blueprint\n' +
                 'Download full file: ./msi-music-hybrid-architecture-system-instructions.txt\n\n' +
-                '- Toolchain: Kotlin 2.5.0, AGP 9.5.3, KSP 2.3.6, minSdk 26, targetSdk 36, compileSdk 37.2\n' +
-                '- Hybrid UI: CoordinatorLayout + NavHostFragment + BottomSheetBehavior + 20 ComposeViews + 84 XML layouts\n' +
+                '- App-Agnostic: Works for media/video players, chat/communication apps, tools, and utilities\n' +
+                '- Hybrid UI: CoordinatorLayout + NavHostFragment + optional BottomSheetBehavior + ComposeView hosts + ViewBinding\n' +
                 '- Interop: DisposeOnViewTreeLifecycleDestroyed, isTransitionGroup = true, PaddingValues.rememberAdded, observeKeyAsState\n' +
-                '- Theme: MSiMusicTheme (nullable overrides, isInEditMode guard, Light/Dark/Black/Auto/Material You), PlayerTheme, m3color\n' +
-                '- Motion: MSiMotion springs (spatialFast/Default/Slow, effectsDefault/Fast), fadeThrough, graphicsLayer pressScale\n' +
-                '- Stack: Koin 4.2.2 (5 modules), Room 2.8.5 (7 DAOs), Media3 1.11.1 + FFmpeg, Coil 3.7.0, Ktor 3.6.3, Glance 1.2.0';
+                '- Theme: Reactive AppTheme (nullable overrides, isInEditMode guard, Light/Dark/Black/System/Dynamic Color)\n' +
+                '- Motion: Centralized AppMotion tokens (spatial/effects springs, fadeThrough, draw-phase graphicsLayer pressScale)\n' +
+                '- Core Only: No rigid version lock-in; add only domain-needed libraries, keep R8 & resource shrinking enabled';
 
             function loadTxt() {
                 return fetch(txtUrl)
@@ -1296,6 +1421,33 @@ val resolvedDarkTheme = darkTheme ?: when (effectiveGeneralTheme) {
             }
             window.addEventListener('scroll', reveal);
             reveal();
+
+            var menuBtn = document.getElementById('mobileMenuBtn');
+            var mobileMenu = document.getElementById('mobileMenu');
+            var mobileBackdrop = document.getElementById('mobileBackdrop');
+            function setMenuOpen(open) {
+                if (!menuBtn || !mobileMenu || !mobileBackdrop) return;
+                menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                mobileMenu.classList.toggle('open', open);
+                mobileBackdrop.classList.toggle('open', open);
+                var openIcon = menuBtn.querySelector('.icon-open');
+                var closeIcon = menuBtn.querySelector('.icon-close');
+                if (openIcon) openIcon.style.display = open ? 'none' : 'block';
+                if (closeIcon) closeIcon.style.display = open ? 'block' : 'none';
+            }
+            if (menuBtn) {
+                menuBtn.addEventListener('click', function () {
+                    setMenuOpen(menuBtn.getAttribute('aria-expanded') !== 'true');
+                });
+            }
+            if (mobileBackdrop) mobileBackdrop.addEventListener('click', function () { setMenuOpen(false); });
+            if (mobileMenu) {
+                mobileMenu.querySelectorAll('a').forEach(function (link) {
+                    link.addEventListener('click', function () { setMenuOpen(false); });
+                });
+            }
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenuOpen(false); });
+            window.addEventListener('resize', function () { if (window.innerWidth > 768) setMenuOpen(false); });
         })();
     </script>
 </body>
