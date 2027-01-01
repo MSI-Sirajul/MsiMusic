@@ -3,27 +3,33 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MSi Music - Material 3 Audio Experience</title>
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <title>MSi Music - Material 3 Expressive Audio Experience</title>
+    <meta name="description" content="MSi Music is a free, open-source, ad-free Android music player built with Kotlin, Jetpack Compose Material 3 Expressive, Media3 ExoPlayer + FFmpeg, AutoEQ, Synced Lyrics, Tag Editor, and Glance Widgets.">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
     <style>
         :root {
-            /* Material 3 Dark Colors */
+            /* Material 3 Dark Expressive Palette */
             --md-sys-color-background: #121212;
             --md-sys-color-surface: #1E1E1E;
+            --md-sys-color-surface-high: #262629;
             --md-sys-color-surface-variant: #2D2D2D;
             --md-sys-color-primary: #D0BCFF;
             --md-sys-color-on-primary: #381E72;
             --md-sys-color-primary-container: #4F378B;
             --md-sys-color-on-primary-container: #EADDFF;
             --md-sys-color-secondary: #CCC2DC;
+            --md-sys-color-tertiary: #EFB8C8;
             --md-sys-color-on-surface: #E6E1E5;
             --md-sys-color-on-surface-variant: #CAC4D0;
             --md-sys-color-outline: #938F99;
             --md-sys-color-green: #4CAF50;
-            
+            --code-bg: #0a0a0a;
+            --code-fg: #A5D6FF;
+
+            --border-radius-md: 18px;
             --border-radius-lg: 24px;
             --border-radius-xl: 32px;
-            --transition-speed: 0.3s;
+            --transition-speed: 0.28s;
         }
 
         * {
@@ -33,73 +39,97 @@
             font-family: 'Roboto', sans-serif;
         }
 
+        html {
+            scroll-behavior: smooth;
+        }
+
         body {
             background-color: var(--md-sys-color-background);
             color: var(--md-sys-color-on-surface);
             overflow-x: hidden;
-            scroll-behavior: smooth;
+            line-height: 1.5;
+        }
+
+        code {
+            font-family: 'Roboto Mono', 'Courier New', monospace;
+            font-size: 0.88em;
+            background: rgba(208, 188, 255, 0.12);
+            color: var(--md-sys-color-primary);
+            padding: 2px 7px;
+            border-radius: 6px;
         }
 
         /* --- Scrollbar --- */
-        ::-webkit-scrollbar { width: 10px; }
+        ::-webkit-scrollbar { width: 10px; height: 8px; }
         ::-webkit-scrollbar-track { background: var(--md-sys-color-background); }
         ::-webkit-scrollbar-thumb { background: var(--md-sys-color-surface-variant); border-radius: 5px; }
         ::-webkit-scrollbar-thumb:hover { background: var(--md-sys-color-primary); }
 
-        /* --- Header --- */
+        /* --- Header / Top Navigation --- */
         header {
             position: fixed;
             top: 0;
+            left: 0;
+            right: 0;
             width: 100%;
-            padding: 20px 5%;
+            min-height: 76px;
+            padding: 14px 4.5%;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            background: rgba(18, 18, 18, 0.85);
-            backdrop-filter: blur(12px);
+            gap: 16px;
+            background: rgba(18, 18, 18, 0.86);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
             z-index: 1000;
-            border-bottom: 1px solid rgba(255,255,255,0.05);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
         }
 
         .logo {
-            font-size: 1.5rem;
+            font-size: 1.42rem;
             font-weight: 700;
             color: var(--md-sys-color-primary);
-            display: flex;
+            display: inline-flex;
             align-items: center;
             gap: 10px;
             text-decoration: none;
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
+
+        .logo-badge {
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--md-sys-color-on-primary-container);
+            background: var(--md-sys-color-primary-container);
+            padding: 3px 8px;
+            border-radius: 999px;
+            letter-spacing: 0.02em;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: clamp(12px, 1.4vw, 22px);
+            flex-wrap: nowrap;
+            min-width: 0;
         }
 
         .nav-links a {
-            color: var(--md-sys-color-on-surface);
+            color: var(--md-sys-color-on-surface-variant);
             text-decoration: none;
-            margin-left: 20px;
             font-weight: 500;
+            font-size: 0.94rem;
+            white-space: nowrap;
+            padding: 6px 4px;
+            border-radius: 8px;
             transition: color var(--transition-speed);
         }
 
-        .nav-links a:hover { color: var(--md-sys-color-primary); }
-
-        .btn-github {
-            background-color: var(--md-sys-color-surface-variant);
-            padding: 10px 20px;
-            border-radius: 20px;
-            text-decoration: none;
-            color: var(--md-sys-color-on-surface);
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 0.9rem;
-            transition: all var(--transition-speed);
-            border: 1px solid rgba(255,255,255,0.05);
-        }
-
-        .btn-github:hover {
-            background-color: var(--md-sys-color-primary);
-            color: var(--md-sys-color-on-primary);
-            transform: translateY(-2px);
-            border-color: transparent;
+        .nav-links a:hover,
+        .nav-links a.active {
+            color: var(--md-sys-color-primary);
         }
 
         .header-actions {
@@ -109,6 +139,30 @@
             flex-shrink: 0;
         }
 
+        .btn-github {
+            background-color: var(--md-sys-color-surface-variant);
+            padding: 10px 18px;
+            border-radius: 20px;
+            text-decoration: none;
+            color: var(--md-sys-color-on-surface);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            white-space: nowrap;
+            flex-shrink: 0;
+            transition: all var(--transition-speed);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .btn-github:hover {
+            background-color: var(--md-sys-color-primary);
+            color: var(--md-sys-color-on-primary);
+            transform: translateY(-2px);
+            border-color: transparent;
+        }
+
         .menu-toggle {
             display: none;
             align-items: center;
@@ -116,10 +170,11 @@
             width: 48px;
             height: 48px;
             border-radius: 16px;
-            border: 1px solid rgba(208, 188, 255, 0.18);
+            border: 1px solid rgba(208, 188, 255, 0.2);
             background-color: var(--md-sys-color-surface-variant);
             color: var(--md-sys-color-on-surface);
             cursor: pointer;
+            flex-shrink: 0;
             transition: background-color 0.2s, border-color 0.2s, transform 0.2s;
         }
 
@@ -127,7 +182,7 @@
         .menu-toggle[aria-expanded="true"] {
             background-color: var(--md-sys-color-primary-container);
             color: var(--md-sys-color-on-primary-container);
-            border-color: rgba(208, 188, 255, 0.4);
+            border-color: rgba(208, 188, 255, 0.45);
         }
 
         .menu-toggle:active { transform: scale(0.95); }
@@ -135,7 +190,7 @@
         .mobile-backdrop {
             position: fixed;
             inset: 0;
-            background: rgba(0, 0, 0, 0.52);
+            background: rgba(0, 0, 0, 0.56);
             opacity: 0;
             pointer-events: none;
             transition: opacity 0.22s ease;
@@ -149,15 +204,17 @@
 
         .mobile-menu {
             position: fixed;
-            top: 78px;
-            left: 4%;
+            top: 84px;
             right: 4%;
-            background: rgba(26, 26, 28, 0.96);
-            backdrop-filter: blur(18px);
-            border: 1px solid rgba(208, 188, 255, 0.18);
+            left: auto;
+            width: min(380px, calc(100% - 8%));
+            background: rgba(26, 26, 29, 0.97);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(208, 188, 255, 0.2);
             border-radius: 24px;
             padding: 12px;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+            box-shadow: 0 24px 54px rgba(0, 0, 0, 0.6);
             display: flex;
             flex-direction: column;
             gap: 4px;
@@ -166,7 +223,7 @@
             pointer-events: none;
             transition: opacity 0.22s ease, transform 0.22s ease;
             z-index: 999;
-            max-height: calc(100vh - 96px);
+            max-height: calc(100vh - 102px);
             overflow-y: auto;
         }
 
@@ -207,144 +264,364 @@
 
         /* --- Hero Section --- */
         .hero {
-            min-height: 100vh;
+            min-height: 92vh;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 120px 5% 80px;
+            padding: 132px 5% 84px;
             text-align: center;
-            background: radial-gradient(circle at 50% 40%, rgba(79, 55, 139, 0.15) 0%, rgba(18, 18, 18, 1) 60%);
+            background:
+                radial-gradient(circle at 20% 25%, rgba(208, 188, 255, 0.12) 0%, transparent 45%),
+                radial-gradient(circle at 80% 30%, rgba(239, 184, 200, 0.08) 0%, transparent 42%),
+                radial-gradient(circle at 50% 42%, rgba(79, 55, 139, 0.24) 0%, rgba(18, 18, 18, 1) 66%);
         }
 
         .hero-content {
-            max-width: 800px;
-            animation: fadeInUp 1s ease-out;
+            max-width: 940px;
+            margin: 0 auto;
+            animation: fadeInUp 0.85s ease-out;
+        }
+
+        .hero-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(208, 188, 255, 0.12);
+            color: var(--md-sys-color-primary);
+            border: 1px solid rgba(208, 188, 255, 0.28);
+            padding: 7px 16px;
+            border-radius: 999px;
+            font-size: 0.84rem;
+            font-weight: 500;
+            margin-bottom: 22px;
+        }
+
+        .hero-pill-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--md-sys-color-green);
+            box-shadow: 0 0 8px rgba(76, 175, 80, 0.75);
         }
 
         .hero h1 {
-            font-size: 3.5rem;
-            line-height: 1.2;
+            font-size: clamp(2.4rem, 5vw, 4rem);
+            line-height: 1.12;
+            font-weight: 700;
+            letter-spacing: -0.02em;
             margin-bottom: 20px;
-            background: linear-gradient(135deg, var(--md-sys-color-primary), var(--md-sys-color-secondary));
+            background: linear-gradient(135deg, #F3EDFF 0%, var(--md-sys-color-primary) 52%, var(--md-sys-color-tertiary) 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
 
         .hero p {
-            font-size: 1.2rem;
+            font-size: 1.15rem;
             color: var(--md-sys-color-on-surface-variant);
-            margin-bottom: 40px;
-            max-width: 600px;
-            margin-left: auto;
-            margin-right: auto;
+            margin: 0 auto 34px;
+            max-width: 720px;
+            line-height: 1.65;
+        }
+
+        .cta-group {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-bottom: 42px;
         }
 
         .btn-primary {
             background-color: var(--md-sys-color-primary);
             color: var(--md-sys-color-on-primary);
-            padding: 16px 32px;
+            padding: 15px 30px;
             border-radius: var(--border-radius-lg);
             text-decoration: none;
             font-weight: 600;
-            font-size: 1.1rem;
-            box-shadow: 0 4px 20px rgba(208, 188, 255, 0.25);
+            font-size: 1.02rem;
+            box-shadow: 0 6px 24px rgba(208, 188, 255, 0.24);
             transition: all var(--transition-speed);
             display: inline-flex;
             align-items: center;
+            justify-content: center;
             gap: 10px;
+            min-height: 48px;
         }
 
         .btn-primary:hover {
             background-color: var(--md-sys-color-primary-container);
             color: var(--md-sys-color-on-primary-container);
-            transform: translateY(-3px) scale(1.02);
-            box-shadow: 0 8px 25px rgba(208, 188, 255, 0.4);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 28px rgba(208, 188, 255, 0.36);
         }
 
-        /* --- Features --- */
+        .btn-tonal {
+            background-color: var(--md-sys-color-surface-variant);
+            color: var(--md-sys-color-on-surface);
+            padding: 15px 26px;
+            border-radius: var(--border-radius-lg);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 1rem;
+            border: 1px solid rgba(208, 188, 255, 0.22);
+            transition: all var(--transition-speed);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            min-height: 48px;
+        }
+
+        .btn-tonal:hover {
+            background-color: rgba(208, 188, 255, 0.14);
+            color: var(--md-sys-color-primary);
+            transform: translateY(-2px);
+        }
+
+        .hero-metrics {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(140px, 1fr));
+            gap: 14px;
+            max-width: 860px;
+            margin: 0 auto;
+        }
+
+        .metric-card {
+            background: rgba(30, 30, 33, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 20px;
+            padding: 16px 14px;
+            text-align: center;
+        }
+
+        .metric-value {
+            font-size: 1.45rem;
+            font-weight: 700;
+            color: var(--md-sys-color-primary);
+            line-height: 1.2;
+        }
+
+        .metric-label {
+            font-size: 0.82rem;
+            color: var(--md-sys-color-on-surface-variant);
+            margin-top: 4px;
+        }
+
+        /* --- Shared Section Layout --- */
         .section {
-            padding: 100px 5%;
+            padding: 88px 5%;
+        }
+
+        .section-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .section-header {
+            text-align: center;
+            max-width: 720px;
+            margin: 0 auto 48px;
+        }
+
+        .section-eyebrow {
+            display: inline-block;
+            color: var(--md-sys-color-primary);
+            font-size: 0.82rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-bottom: 10px;
         }
 
         .section-title {
-            text-align: center;
-            font-size: 2.5rem;
-            margin-bottom: 60px;
+            font-size: clamp(1.9rem, 3.4vw, 2.6rem);
             color: var(--md-sys-color-on-surface);
-            position: relative;
-            display: inline-block;
-            width: 100%;
+            margin-bottom: 12px;
+            font-weight: 700;
+        }
+
+        .section-subtitle {
+            color: var(--md-sys-color-on-surface-variant);
+            font-size: 1.02rem;
+            line-height: 1.6;
+        }
+
+        /* --- Feature Category Tabs --- */
+        .feature-filter-bar {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 34px;
+        }
+
+        .filter-chip {
+            appearance: none;
+            background: var(--md-sys-color-surface);
+            color: var(--md-sys-color-on-surface-variant);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 10px 18px;
+            min-height: 44px;
+            border-radius: 999px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .filter-chip:hover {
+            border-color: rgba(208, 188, 255, 0.35);
+            color: var(--md-sys-color-primary);
+        }
+
+        .filter-chip.active {
+            background: var(--md-sys-color-primary-container);
+            color: var(--md-sys-color-on-primary-container);
+            border-color: rgba(208, 188, 255, 0.45);
         }
 
         .feature-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 30px;
+            grid-template-columns: repeat(auto-fit, minmax(295px, 1fr));
+            gap: 22px;
         }
 
         .card {
-            background-color: var(--md-sys-color-surface-variant);
-            padding: 30px;
+            background: linear-gradient(180deg, rgba(45, 45, 49, 0.85) 0%, rgba(30, 30, 33, 0.96) 100%);
+            padding: 26px;
             border-radius: var(--border-radius-lg);
-            transition: all 0.3s ease;
-            border: 1px solid rgba(255,255,255,0.03);
+            transition: transform 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .card.hidden-card {
+            display: none;
         }
 
         .card:hover {
-            transform: translateY(-10px);
-            background-color: #363636;
-            border-color: rgba(208, 188, 255, 0.3);
-            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            transform: translateY(-6px);
+            border-color: rgba(208, 188, 255, 0.35);
+            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.36);
+        }
+
+        .card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
         }
 
         .card-icon {
-            font-size: 2rem;
-            margin-bottom: 20px;
-            display: inline-block;
-            background: rgba(208, 188, 255, 0.1);
-            padding: 15px;
-            border-radius: 50%;
+            width: 48px;
+            height: 48px;
+            border-radius: 16px;
+            background: rgba(208, 188, 255, 0.14);
             color: var(--md-sys-color-primary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .card-tag {
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--md-sys-color-secondary);
+            background: rgba(255, 255, 255, 0.06);
+            padding: 4px 10px;
+            border-radius: 999px;
+            white-space: nowrap;
         }
 
         .card h3 {
-            margin-bottom: 10px;
-            font-size: 1.3rem;
-            font-weight: 500;
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--md-sys-color-on-surface);
         }
 
         .card p {
             color: var(--md-sys-color-on-surface-variant);
             line-height: 1.6;
-            font-size: 0.95rem;
+            font-size: 0.94rem;
         }
 
-        /* --- UI Gallery --- */
-        .gallery-container {
+        .card-pills {
             display: flex;
-            gap: 30px;
-            overflow-x: auto;
-            padding: 40px 10px;
-            justify-content: center;
             flex-wrap: wrap;
+            gap: 6px;
+            margin-top: auto;
+            padding-top: 6px;
+        }
+
+        .mini-pill {
+            font-size: 0.76rem;
+            color: var(--md-sys-color-on-primary-container);
+            background: rgba(79, 55, 139, 0.42);
+            border: 1px solid rgba(208, 188, 255, 0.18);
+            padding: 3px 9px;
+            border-radius: 999px;
+        }
+
+        /* --- Capabilities Band --- */
+        .highlights-band {
+            margin-top: 34px;
+            background: var(--md-sys-color-surface);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: var(--border-radius-xl);
+            padding: 28px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .highlight-item h4 {
+            color: var(--md-sys-color-primary);
+            font-size: 0.98rem;
+            margin-bottom: 6px;
+        }
+
+        .highlight-item p {
+            color: var(--md-sys-color-on-surface-variant);
+            font-size: 0.88rem;
+            line-height: 1.55;
+        }
+
+        /* --- UI Gallery & 7 Player Styles --- */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 26px;
+            justify-items: center;
+        }
+
+        .mockup-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            max-width: 260px;
         }
 
         .app-mockup {
-            width: 280px;
-            height: 600px;
-            background-color: #000;
-            border-radius: 40px;
-            border: 8px solid #2d2d2d;
+            width: 100%;
+            aspect-ratio: 9 / 19.5;
+            background-color: #080808;
+            border-radius: 34px;
+            border: 7px solid #2d2d30;
             position: relative;
             overflow: hidden;
-            box-shadow: 0 20px 50px rgba(0,0,0,0.6);
-            transition: transform 0.4s ease;
+            box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+            transition: transform 0.35s ease, border-color 0.35s ease;
         }
 
-        .app-mockup:hover {
-            transform: scale(1.05) translateY(-10px);
-            z-index: 10;
-            border-color: #444;
+        .mockup-item:hover .app-mockup {
+            transform: translateY(-6px) scale(1.02);
+            border-color: rgba(208, 188, 255, 0.45);
         }
 
         .app-mockup img {
@@ -354,51 +631,157 @@
             display: block;
         }
 
-        /* --- Blueprint / Technical --- */
+        .mockup-caption {
+            text-align: center;
+        }
+
+        .mockup-caption strong {
+            display: block;
+            color: var(--md-sys-color-on-surface);
+            font-size: 0.96rem;
+            font-weight: 600;
+        }
+
+        .mockup-caption span {
+            color: var(--md-sys-color-on-surface-variant);
+            font-size: 0.82rem;
+        }
+
+        .style-cloud {
+            margin-top: 38px;
+            background: var(--md-sys-color-surface);
+            border-radius: var(--border-radius-lg);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            padding: 24px 28px;
+        }
+
+        .style-cloud-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .style-cloud-head h3 {
+            color: var(--md-sys-color-secondary);
+            font-size: 1.08rem;
+        }
+
+        .chip-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .style-chip {
+            background: rgba(208, 188, 255, 0.09);
+            color: var(--md-sys-color-primary);
+            border: 1px solid rgba(208, 188, 255, 0.2);
+            padding: 6px 13px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 500;
+        }
+
+        /* --- Blueprint / Technical Section --- */
         .blueprint-container {
             background-color: var(--md-sys-color-surface);
             border-radius: var(--border-radius-xl);
-            padding: 50px;
-            max-width: 900px;
+            padding: 44px;
+            max-width: 1020px;
             margin: 0 auto;
-            border: 1px solid rgba(255,255,255,0.05);
+            border: 1px solid rgba(255, 255, 255, 0.06);
         }
 
-        .code-block {
-            background-color: #0a0a0a;
-            padding: 25px;
-            border-radius: 16px;
-            font-family: 'Courier New', monospace;
-            color: #A5D6FF;
-            overflow-x: auto;
-            margin-top: 25px;
-            border: 1px solid #333;
-            font-size: 0.9rem;
+        .blueprint-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 16px;
+            margin: 22px 0 30px;
+        }
+
+        .spec-card {
+            background: var(--md-sys-color-surface-high);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: var(--border-radius-md);
+            padding: 18px;
+        }
+
+        .spec-label {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--md-sys-color-primary);
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .spec-value {
+            font-size: 1.02rem;
+            font-weight: 600;
+            color: var(--md-sys-color-on-surface);
+            margin-bottom: 4px;
+        }
+
+        .spec-detail {
+            font-size: 0.85rem;
+            color: var(--md-sys-color-on-surface-variant);
             line-height: 1.5;
+        }
+
+        .permission-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 14px 0 28px;
         }
 
         .permission-badge {
             display: inline-block;
             background-color: rgba(208, 188, 255, 0.08);
             color: var(--md-sys-color-primary);
-            padding: 8px 16px;
+            padding: 7px 14px;
             border-radius: 20px;
-            margin: 5px;
-            font-size: 0.85rem;
+            font-size: 0.82rem;
+            font-family: 'Roboto Mono', 'Courier New', monospace;
             border: 1px solid rgba(208, 188, 255, 0.2);
-            transition: background 0.3s;
-        }
-        
-        .permission-badge:hover {
-            background-color: rgba(208, 188, 255, 0.15);
+            transition: background 0.25s;
         }
 
-        /* --- Developer --- */
+        .permission-badge:hover {
+            background-color: rgba(208, 188, 255, 0.16);
+        }
+
+        .code-block {
+            background-color: var(--code-bg);
+            padding: 22px;
+            border-radius: 16px;
+            font-family: 'Roboto Mono', 'Courier New', monospace;
+            color: var(--code-fg);
+            overflow-x: auto;
+            margin-top: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 0.86rem;
+            line-height: 1.55;
+            white-space: pre;
+        }
+
+        .blueprint-cta {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 30px;
+        }
+
+        /* --- Footer --- */
         .developer {
             text-align: center;
-            padding: 60px 0;
+            padding: 54px 5%;
             background: linear-gradient(to top, var(--md-sys-color-surface-variant), var(--md-sys-color-background));
-            border-top: 1px solid rgba(255,255,255,0.02);
+            border-top: 1px solid rgba(255, 255, 255, 0.04);
         }
 
         .footer-links {
@@ -416,32 +799,31 @@
             transition: color var(--transition-speed);
         }
 
-        .footer-links a:hover {
+        .footer-links a:hover,
+        .footer-links a.active {
             color: var(--md-sys-color-primary);
         }
 
         .dev-name {
-            font-size: 1.1rem;
+            font-size: 1.08rem;
             color: var(--md-sys-color-green);
-            font-weight: bold;
+            font-weight: 700;
             text-decoration: none;
             transition: opacity 0.2s;
         }
-        
-        .dev-name:hover {
-            opacity: 0.8;
-        }
+
+        .dev-name:hover { opacity: 0.82; }
 
         /* --- Animations --- */
         @keyframes fadeInUp {
-            from { opacity: 0; transform: translateY(40px); }
+            from { opacity: 0; transform: translateY(32px); }
             to { opacity: 1; transform: translateY(0); }
         }
 
         .reveal {
             opacity: 0;
-            transform: translateY(50px);
-            transition: all 0.8s ease-out;
+            transform: translateY(36px);
+            transition: all 0.7s ease-out;
         }
 
         .reveal.active {
@@ -449,18 +831,70 @@
             transform: translateY(0);
         }
 
-        /* --- Responsive --- */
-        @media (max-width: 768px) {
-            header { padding: 14px 4%; gap: 10px; }
-            .logo { font-size: 1.25rem; }
-            .hero h1 { font-size: 2.5rem; }
-            .nav-links { display: none; }
-            .menu-toggle { display: inline-flex; }
-            .btn-github { padding: 10px; min-width: 44px; min-height: 44px; justify-content: center; border-radius: 14px; }
-            .btn-github .github-label { display: none; }
-            .blueprint-container { padding: 25px; }
-            .gallery-container { padding: 20px 0; }
-            .app-mockup { height: 500px; width: 230px; }
+        /* --- Tablet & Narrow Desktop Breakpoint (Fixes Tablet Navbar Crowding/Wrapping) --- */
+        @media (max-width: 1080px) {
+            header {
+                padding: 14px 4%;
+                gap: 12px;
+            }
+            .nav-links {
+                display: none;
+            }
+            .menu-toggle {
+                display: inline-flex;
+            }
+            .hero {
+                padding: 118px 5% 68px;
+                min-height: auto;
+            }
+            .hero-metrics {
+                grid-template-columns: repeat(2, minmax(140px, 1fr));
+            }
+            .section {
+                padding: 72px 5%;
+            }
+            .blueprint-container {
+                padding: 32px 26px;
+            }
+        }
+
+        /* --- Mobile Breakpoint --- */
+        @media (max-width: 640px) {
+            .logo {
+                font-size: 1.24rem;
+            }
+            .logo-badge {
+                display: none;
+            }
+            .btn-github {
+                padding: 10px;
+                min-width: 48px;
+                min-height: 48px;
+                justify-content: center;
+                border-radius: 16px;
+            }
+            .btn-github .github-label {
+                display: none;
+            }
+            .mobile-menu {
+                top: 78px;
+                left: 4%;
+                right: 4%;
+                width: auto;
+            }
+            .hero h1 {
+                font-size: 2.2rem;
+            }
+            .hero p {
+                font-size: 1.02rem;
+            }
+            .gallery-grid {
+                grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+                gap: 18px;
+            }
+            .blueprint-container {
+                padding: 24px 18px;
+            }
         }
     </style>
 </head>
@@ -468,124 +902,448 @@
 
     <!-- Header -->
     <header>
-        <a href="#" class="logo">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
-            MSi Music
+        <a href="./" class="logo">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+            <span>MSi Music</span>
+            <span class="logo-badge">v2.4.5</span>
         </a>
-        <nav class="nav-links">
+        <nav class="nav-links" aria-label="Primary Navigation">
             <a href="#features">Features</a>
-            <a href="#ui">Interface</a>
-            <a href="#blueprint">Blueprint</a>
+            <a href="#ui">Player Styles</a>
+            <a href="#blueprint">Tech Stack</a>
             <a href="./docs/">Docs</a>
             <a href="./changelog/">Changelog</a>
             <a href="./terms/">Terms</a>
             <a href="./policy/">Privacy Policy</a>
         </nav>
         <div class="header-actions">
-            <a href="https://github.com/MSI-Sirajul/MsiMusic" target="_blank" class="btn-github" aria-label="GitHub Repository">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+            <a href="https://github.com/MSI-Sirajul/MsiMusic" target="_blank" rel="noopener" class="btn-github" aria-label="GitHub Repository">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
                 <span class="github-label">GitHub Repo</span>
             </a>
             <button type="button" class="menu-toggle" id="mobileMenuBtn" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobileMenu">
-                <svg class="icon-open" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M3 6h18v2H3V6zm0 5h18v2H3v-2zm0 5h18v2H3v-2z"/></svg>
-                <svg class="icon-close" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" style="display:none;"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+                <svg class="icon-open" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 6h18v2H3V6zm0 5h18v2H3v-2zm0 5h18v2H3v-2z"/></svg>
+                <svg class="icon-close" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" style="display:none;" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
             </button>
         </div>
     </header>
     <div class="mobile-backdrop" id="mobileBackdrop"></div>
-    <nav class="mobile-menu" id="mobileMenu" aria-label="Mobile Navigation">
+    <nav class="mobile-menu" id="mobileMenu" aria-label="Drawer Navigation">
         <a href="./" class="active">Home</a>
+        <a href="#features">All Features</a>
+        <a href="#ui">Now Playing Styles</a>
+        <a href="#blueprint">Tech Stack &amp; Blueprint</a>
+        <div class="mobile-menu-divider"></div>
         <a href="./docs/">Architecture Docs</a>
         <a href="./changelog/">Changelog</a>
         <a href="./terms/">Terms of Service</a>
         <a href="./policy/">Privacy Policy</a>
         <div class="mobile-menu-divider"></div>
-        <a href="#features">Features</a>
-        <a href="#ui">Interface</a>
-        <a href="#blueprint">Blueprint</a>
-        <div class="mobile-menu-divider"></div>
-        <a href="https://github.com/MSI-Sirajul/MsiMusic" target="_blank">GitHub Repository</a>
+        <a href="https://github.com/MSI-Sirajul/MsiMusic" target="_blank" rel="noopener">GitHub Repository</a>
     </nav>
 
     <!-- Hero Section -->
     <section class="hero">
         <div class="hero-content">
-            <h1>The Purest Audio Experience</h1>
-            <p>Native Android Music Player built with Material Design 3 aesthetics. No External Libraries. No Ads. Just pure performance.</p>
+            <div class="hero-pill">
+                <span class="hero-pill-dot" aria-hidden="true"></span>
+                v2.4.5 Stable &bull; Kotlin + Jetpack Compose Material 3 Expressive &bull; Zero Ads
+            </div>
+            <h1>Modern Design. Pure Sound. Fully Yours.</h1>
+            <p>MSi Music is a local-first, open-source Android music player powered by <strong>Media3 ExoPlayer + FFmpeg</strong>, built-in <strong>AutoEQ</strong>, <strong>7 Now Playing themes</strong>, synced <code>.lrc</code>/<code>.ttml</code> lyrics, <strong>TagLib</strong> tag editing, Listening Insights, and <strong>5 Glance widgets</strong>.</p>
             <div class="cta-group">
-                <a href="https://github.com/MSI-Sirajul/MsiMusic/releases/latest" class="btn-primary">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/></svg>
+                <a href="https://github.com/MSI-Sirajul/MsiMusic/releases/latest" target="_blank" rel="noopener" class="btn-primary">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/></svg>
                     Download Latest APK
                 </a>
+                <a href="./docs/" class="btn-tonal">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+                    Hybrid Architecture Docs
+                </a>
+            </div>
+            <div class="hero-metrics">
+                <div class="metric-card">
+                    <div class="metric-value">7 Styles</div>
+                    <div class="metric-label">Now Playing Layouts + 9 Cover FX</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">Media3 + FFmpeg</div>
+                    <div class="metric-label">Gapless, ReplayGain &amp; Hi-Res</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">5 Widgets</div>
+                    <div class="metric-label">Glance M3 + Android Auto</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">100% Local</div>
+                    <div class="metric-label">Zero Tracking &bull; .msibak Backups</div>
+                </div>
             </div>
         </div>
     </section>
 
     <!-- Features Section -->
     <section id="features" class="section">
-        <h2 class="section-title reveal">Key Features</h2>
-        <div class="feature-grid">
-            <div class="card reveal">
-                <div class="card-icon">⚡</div>
-                <h3>Native Performance</h3>
-                <p>Built without AndroidX or external libraries. Pure Java and XML for ultra-fast, lightweight performance and minimal RAM usage.</p>
+        <div class="section-inner">
+            <div class="section-header reveal active">
+                <span class="section-eyebrow">Complete Feature Suite</span>
+                <h2 class="section-title">Everything Built Into MSi Music</h2>
+                <p class="section-subtitle">Designed for fast daily listening and deep library control—combining high-precision audio DSP, Material You theming, metadata editors, and offline privacy.</p>
             </div>
-            <div class="card reveal">
-                <div class="card-icon">🎨</div>
-                <h3>Material Design 3</h3>
-                <p>Fully custom XML drawables replicating the modern Material You aesthetic. Supports dynamic themes (Light/Dark mode).</p>
+
+            <div class="feature-filter-bar" role="tablist" aria-label="Filter feature categories">
+                <button type="button" class="filter-chip active" data-filter="all" role="tab" aria-selected="true">All Features (12)</button>
+                <button type="button" class="filter-chip" data-filter="audio" role="tab" aria-selected="false">Audio &amp; DSP</button>
+                <button type="button" class="filter-chip" data-filter="library" role="tab" aria-selected="false">Library &amp; Tags</button>
+                <button type="button" class="filter-chip" data-filter="design" role="tab" aria-selected="false">Design &amp; Gestures</button>
+                <button type="button" class="filter-chip" data-filter="ecosystem" role="tab" aria-selected="false">Widgets, Auto &amp; Backup</button>
             </div>
-            <div class="card reveal">
-                <div class="card-icon">📂</div>
-                <h3>Smart Folder Browsing</h3>
-                <p>Advanced file management logic allows you to browse, search, and play music directly from your device folders seamlessly.</p>
+
+            <div class="feature-grid" id="featureGrid">
+                <!-- 1 -->
+                <article class="card reveal active" data-category="audio">
+                    <div class="card-top">
+                        <div class="card-icon" aria-hidden="true">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v9.28c-.47-.17-.97-.28-1.5-.28C8.01 12 6 14.01 6 16.5S8.01 21 10.5 21c2.31 0 4.2-1.75 4.45-4H15V6h4V3h-7z"/></svg>
+                        </div>
+                        <span class="card-tag">Playback Engine</span>
+                    </div>
+                    <h3>Media3 ExoPlayer + FFmpeg</h3>
+                    <p>Powered by AndroidX Media3 1.11.1 with Jellyfin FFmpeg software decoding for ALAC, FLAC, OPUS, WAV, AAC, MP3, and MIDI. Includes gapless playback, crossfade, speed/pitch control, skip silence, and float audio output.</p>
+                    <div class="card-pills">
+                        <span class="mini-pill">Gapless &amp; Crossfade</span>
+                        <span class="mini-pill">ReplayGain</span>
+                        <span class="mini-pill">FFmpeg Hi-Res</span>
+                    </div>
+                </article>
+
+                <!-- 2 -->
+                <article class="card reveal active" data-category="audio">
+                    <div class="card-top">
+                        <div class="card-icon" aria-hidden="true">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20h4V4h-4v16zm-6 0h4v-8H4v8zM16 9v11h4V9h-4z"/></svg>
+                        </div>
+                        <span class="card-tag">Sound &amp; DSP</span>
+                    </div>
+                    <h3>Equalizer &amp; AutoEQ Profiles</h3>
+                    <p>Fine-tune audio with a multi-band Equalizer, live Compose waveform curve, Bass Boost, Virtualizer, Loudness Enhancer, Left/Right Balance processor, and a searchable built-in AutoEQ headphone database.</p>
+                    <div class="card-pills">
+                        <span class="mini-pill">AutoEQ Import</span>
+                        <span class="mini-pill">Bass &amp; Virtualizer</span>
+                        <span class="mini-pill">L/R Balance</span>
+                    </div>
+                </article>
+
+                <!-- 3 -->
+                <article class="card reveal active" data-category="design">
+                    <div class="card-top">
+                        <div class="card-icon" aria-hidden="true">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8z"/></svg>
+                        </div>
+                        <span class="card-tag">Player UI</span>
+                    </div>
+                    <h3>7 Now Playing Styles &amp; 9 Transitions</h3>
+                    <p>Switch effortlessly between Expressive, Material 3, Full Cover, Gradient, Classic, Peek, and Plain player interfaces paired with 9 ViewPager cover transformers, custom corner radii, and adaptive blur or album-art color schemes.</p>
+                    <div class="card-pills">
+                        <span class="mini-pill">Expressive M3</span>
+                        <span class="mini-pill">9 Cover FX</span>
+                        <span class="mini-pill">Blur &amp; Vibrant</span>
+                    </div>
+                </article>
+
+                <!-- 4 -->
+                <article class="card reveal active" data-category="design">
+                    <div class="card-top">
+                        <div class="card-icon" aria-hidden="true">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8 12.5v-9l6 4.5-6 4.5z"/></svg>
+                        </div>
+                        <span class="card-tag">Persistent Controls</span>
+                    </div>
+                    <h3>Global Mini Player &amp; Fluid Gestures</h3>
+                    <p>Always docked across Home, Library tabs, Top Tracks, and Listening Insights. Tap directly to open Now Playing, drag smoothly, swipe to change tracks, hold skip buttons to seek, or double-tap artwork for quick actions.</p>
+                    <div class="card-pills">
+                        <span class="mini-pill">Tap-to-Open</span>
+                        <span class="mini-pill">Swipe Track Skip</span>
+                        <span class="mini-pill">Hold-to-Seek</span>
+                    </div>
+                </article>
+
+                <!-- 5 -->
+                <article class="card reveal active" data-category="library">
+                    <div class="card-top">
+                        <div class="card-icon" aria-hidden="true">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zM8 16h8v2H8v-2zm0-4h8v2H8v-2zm5-3V3.5L18.5 9H13z"/></svg>
+                        </div>
+                        <span class="card-tag">Lyrics Engine</span>
+                    </div>
+                    <h3>Synced LRC / TTML &amp; Lyrics Editor</h3>
+                    <p>Follow along with time-synced karaoke <code>.lrc</code> and <code>.ttml</code> lyrics either fullscreen or right on top of the album cover. Adjust timestamp offsets, edit lines directly inside the app, or fetch missing lyrics online.</p>
+                    <div class="card-pills">
+                        <span class="mini-pill">.LRC &amp; .TTML</span>
+                        <span class="mini-pill">On-Cover Lyrics</span>
+                        <span class="mini-pill">Built-in Editor</span>
+                    </div>
+                </article>
+
+                <!-- 6 -->
+                <article class="card reveal active" data-category="library">
+                    <div class="card-top">
+                        <div class="card-icon" aria-hidden="true">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05.59 1.42l9 9c.36.36.86.58 1.41.58.55 0 1.05-.22 1.41-.59l7-7c.37-.36.59-.86.59-1.41 0-.55-.23-1.06-.59-1.42zM5.5 7C4.67 7 4 6.33 4 5.5S4.67 4 5.5 4 7 4.67 7 5.5 6.33 7 5.5 7z"/></svg>
+                        </div>
+                        <span class="card-tag">Tagging &amp; Info</span>
+                    </div>
+                    <h3>TagLib Editor &amp; Audio Inspector</h3>
+                    <p>Edit metadata for Songs, Albums, and Artists—title, album artist, year, genre, track/disc numbers, and embedded cover art—via TagLib &amp; JAudioTagger, plus inspect full bitrate, sample rate, and codec technical info.</p>
+                    <div class="card-pills">
+                        <span class="mini-pill">Song/Album/Artist</span>
+                        <span class="mini-pill">Art Replacement</span>
+                        <span class="mini-pill">Codec Inspector</span>
+                    </div>
+                </article>
+
+                <!-- 7 -->
+                <article class="card reveal active" data-category="library">
+                    <div class="card-top">
+                        <div class="card-icon" aria-hidden="true">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>
+                        </div>
+                        <span class="card-tag">Organization</span>
+                    </div>
+                    <h3>Smart Library, Folders &amp; Duplicates</h3>
+                    <p>Browse Home Hub, Songs, Albums, Artists, Album Artists, Genres, Release Years, and a hierarchical Folder Tree. Whitelist or blacklist directories, run instant filtered searches, and detect duplicate tracks automatically.</p>
+                    <div class="card-pills">
+                        <span class="mini-pill">Folder Whitelist</span>
+                        <span class="mini-pill">Duplicate Finder</span>
+                        <span class="mini-pill">Instant Search</span>
+                    </div>
+                </article>
+
+                <!-- 8 -->
+                <article class="card reveal active" data-category="library">
+                    <div class="card-top">
+                        <div class="card-icon" aria-hidden="true">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z"/></svg>
+                        </div>
+                        <span class="card-tag">Curation &amp; Sleep</span>
+                    </div>
+                    <h3>Playlists, Smart Lists &amp; Sleep Timer</h3>
+                    <p>Build custom playlists with drag-to-reorder and M3U import/export, track Favorites, explore auto-generated Last Added / Top Tracks / History / Not Played lists, and schedule Sleep Timers that finish the current track cleanly.</p>
+                    <div class="card-pills">
+                        <span class="mini-pill">M3U Import/Export</span>
+                        <span class="mini-pill">Live Queue</span>
+                        <span class="mini-pill">Sleep Timer</span>
+                    </div>
+                </article>
+
+                <!-- 9 -->
+                <article class="card reveal active" data-category="ecosystem">
+                    <div class="card-top">
+                        <div class="card-icon" aria-hidden="true">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>
+                        </div>
+                        <span class="card-tag">Local Analytics</span>
+                    </div>
+                    <h3>Listening Insights &amp; Play Stats</h3>
+                    <p>Discover your most-played tracks, favorite artists, top albums, and play/skip habits across timeframes—tracked purely on-device inside Room with one-tap playback right into the global Mini Player.</p>
+                    <div class="card-pills">
+                        <span class="mini-pill">On-Device Room</span>
+                        <span class="mini-pill">Play &amp; Skip Stats</span>
+                        <span class="mini-pill">Top Lists</span>
+                    </div>
+                </article>
+
+                <!-- 10 -->
+                <article class="card reveal active" data-category="ecosystem">
+                    <div class="card-top">
+                        <div class="card-icon" aria-hidden="true">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M13 13v8h8v-8h-8zM3 21h8v-8H3v8zM3 3v8h8V3H3zm13.66-1.31L11 7.34 16.66 13l5.66-5.66-5.66-5.65z"/></svg>
+                        </div>
+                        <span class="card-tag">Home &amp; Car</span>
+                    </div>
+                    <h3>5 Glance Widgets &amp; Android Auto</h3>
+                    <p>Pin 5 Material 3 Jetpack Glance widgets (Card, Circle, Cookie, Grid, Library) with per-widget customization. Connect seamlessly in the car via <code>MediaLibraryService</code>, MediaRouter audio output switching, and Bluetooth triggers.</p>
+                    <div class="card-pills">
+                        <span class="mini-pill">5 Glance Widgets</span>
+                        <span class="mini-pill">Android Auto</span>
+                        <span class="mini-pill">Bluetooth Auto</span>
+                    </div>
+                </article>
+
+                <!-- 11 -->
+                <article class="card reveal active" data-category="design">
+                    <div class="card-top">
+                        <div class="card-icon" aria-hidden="true">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12.87 15.07l-2.54-2.51.03-.03c1.74-1.94 2.98-4.17 3.71-6.53H17V4h-7V2H8v2H1v1.99h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04z"/></svg>
+                        </div>
+                        <span class="card-tag">Personalization</span>
+                    </div>
+                    <h3>Material You HCT &amp; 40+ Languages</h3>
+                    <p>Customize Light, Dark, Pure Black OLED, and System themes with 9 HCT dynamic color schemes (TonalSpot, Expressive, Vibrant, Rainbow, Fidelity), Google Sans Flex typography, custom bottom tabs, and per-app language selection.</p>
+                    <div class="card-pills">
+                        <span class="mini-pill">Pure Black OLED</span>
+                        <span class="mini-pill">9 HCT Schemes</span>
+                        <span class="mini-pill">40+ Locales</span>
+                    </div>
+                </article>
+
+                <!-- 12 -->
+                <article class="card reveal active" data-category="ecosystem">
+                    <div class="card-top">
+                        <div class="card-icon" aria-hidden="true">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM12 18l-4-4h2.5v-3h3v3H16l-4 4z"/></svg>
+                        </div>
+                        <span class="card-tag">Backup &amp; Optional Sync</span>
+                    </div>
+                    <h3>Portable <code>.msibak</code> &amp; ListenBrainz</h3>
+                    <p>Export or restore settings, playlists, play history, lyrics, and custom artist images into portable <code>.msibak</code> archives via SAF. Optionally enable ListenBrainz scrobbling, Deezer/MusicBrainz covers &amp; bios, and in-app GitHub updates.</p>
+                    <div class="card-pills">
+                        <span class="mini-pill">.msibak Archive</span>
+                        <span class="mini-pill">ListenBrainz</span>
+                        <span class="mini-pill">In-App Updater</span>
+                    </div>
+                </article>
             </div>
-            <div class="card reveal">
-                <div class="card-icon">🔒</div>
-                <h3>Secure & Stable</h3>
-                <p>Targeting Android 14. Implements Foreground Services, Audio Focus handling, and Wake Locks for uninterrupted playback.</p>
-            </div>
-            <div class="card reveal">
-                <div class="card-icon">🎧</div>
-                <h3>Pro Controls</h3>
-                <p>Lock screen controls, Headphone unplug auto-pause, Gapless playback logic, and a global Mini Player that persists everywhere.</p>
-            </div>
-            <div class="card reveal">
-                <div class="card-icon">❤️</div>
-                <h3>Favorites & Queue</h3>
-                <p>SQLite database integration to save your favorite tracks and a dynamic playing queue management system.</p>
+
+            <!-- Extra Power-User Capabilities -->
+            <div class="highlights-band reveal">
+                <div class="highlight-item">
+                    <h4>External Audio Preview</h4>
+                    <p>Open audio files directly from any file manager or chat app using the lightweight Compose <code>AudioPreviewActivity</code> sheet without disrupting your main queue.</p>
+                </div>
+                <div class="highlight-item">
+                    <h4>Custom Artist Artwork &amp; Auto Covers</h4>
+                    <p>Set custom local artist photos or generate sharp multi-tile collage covers automatically via custom Coil 3 fetchers and <code>CoverProvider</code>.</p>
+                </div>
+                <div class="highlight-item">
+                    <h4>Headset &amp; Notification Controls</h4>
+                    <p>Multi-click wired/Bluetooth headset media buttons, lock-screen seekable progress, and crisp notification shuffle/repeat toggles.</p>
+                </div>
+                <div class="highlight-item">
+                    <h4>Release-Optimized ABI APKs</h4>
+                    <p>Built with R8 full shrinking, strict resource stripping, and dedicated <code>arm64-v8a</code>, <code>armeabi-v7a</code>, and <code>universal</code> release packages.</p>
+                </div>
             </div>
         </div>
     </section>
 
-    <!-- UI Gallery -->
+    <!-- UI Gallery & All 7 Player Styles -->
     <section id="ui" class="section">
-        <h2 class="section-title reveal">Beautiful User Interface</h2>
-        <div class="gallery-container reveal">
-            
-            <!-- 1. Main View -->
-            <div class="app-mockup">
-                <img src="https://raw.githubusercontent.com/MSI-Sirajul/MsiMusic/refs/heads/main/public/assets/aistudio/Screenshot_2027-01-01-09-22-56-739_com.msi.music.jpg" alt="Home">
+        <div class="section-inner">
+            <div class="section-header reveal">
+                <span class="section-eyebrow">Visual Showcase</span>
+                <h2 class="section-title">Interface &amp; 7 Now Playing Styles</h2>
+                <p class="section-subtitle">From the adaptive Compose Home hub to 7 distinct Now Playing screens crafted for every mood and screen size.</p>
             </div>
 
-            <!-- 2. Player Screen -->
-            <div class="app-mockup">
-                <img src="https://raw.githubusercontent.com/MSI-Sirajul/MsiMusic/refs/heads/main/public/assets/aistudio/Screenshot_2027-01-01-09-23-21-303_com.msi.music.jpg" alt="Album">
+            <div class="gallery-grid reveal">
+                <div class="mockup-item">
+                    <div class="app-mockup">
+                        <img src="https://raw.githubusercontent.com/MSI-Sirajul/MsiMusic/refs/heads/main/public/assets/aistudio/Screenshot_2027-01-01-09-22-56-739_com.msi.music.jpg" alt="MSi Music Home Hub screenshot" loading="lazy">
+                    </div>
+                    <div class="mockup-caption">
+                        <strong>Home Hub</strong>
+                        <span>Compose M3 Expressive</span>
+                    </div>
+                </div>
+
+                <div class="mockup-item">
+                    <div class="app-mockup">
+                        <img src="https://raw.githubusercontent.com/MSI-Sirajul/MsiMusic/refs/heads/main/public/assets/aistudio/Screenshot_2027-01-01-09-23-21-303_com.msi.music.jpg" alt="MSi Music Album Detail screenshot" loading="lazy">
+                    </div>
+                    <div class="mockup-caption">
+                        <strong>Album Detail</strong>
+                        <span>Dynamic Color &amp; Tracklist</span>
+                    </div>
+                </div>
+
+                <div class="mockup-item">
+                    <div class="app-mockup">
+                        <img src="https://raw.githubusercontent.com/MSI-Sirajul/MsiMusic/refs/heads/main/app/src/main/res/drawable-xxxhdpi/np_expressive.webp" alt="Expressive Now Playing player style" loading="lazy">
+                    </div>
+                    <div class="mockup-caption">
+                        <strong>Expressive Style</strong>
+                        <span>Playful M3 Shape &amp; Blur</span>
+                    </div>
+                </div>
+
+                <div class="mockup-item">
+                    <div class="app-mockup">
+                        <img src="https://raw.githubusercontent.com/MSI-Sirajul/MsiMusic/refs/heads/main/app/src/main/res/drawable-xxxhdpi/np_m3.webp" alt="Material 3 Now Playing player style" loading="lazy">
+                    </div>
+                    <div class="mockup-caption">
+                        <strong>Material 3 Style</strong>
+                        <span>Tonal You Palette</span>
+                    </div>
+                </div>
+
+                <div class="mockup-item">
+                    <div class="app-mockup">
+                        <img src="https://raw.githubusercontent.com/MSI-Sirajul/MsiMusic/refs/heads/main/app/src/main/res/drawable-xxxhdpi/np_full.webp" alt="Full Cover Now Playing player style" loading="lazy">
+                    </div>
+                    <div class="mockup-caption">
+                        <strong>Full Cover Style</strong>
+                        <span>Edge-to-Edge Artwork</span>
+                    </div>
+                </div>
+
+                <div class="mockup-item">
+                    <div class="app-mockup">
+                        <img src="https://raw.githubusercontent.com/MSI-Sirajul/MsiMusic/refs/heads/main/app/src/main/res/drawable-xxxhdpi/np_gradient.webp" alt="Gradient Now Playing player style" loading="lazy">
+                    </div>
+                    <div class="mockup-caption">
+                        <strong>Gradient Style</strong>
+                        <span>Vibrant Art Fade</span>
+                    </div>
+                </div>
+
+                <div class="mockup-item">
+                    <div class="app-mockup">
+                        <img src="https://raw.githubusercontent.com/MSI-Sirajul/MsiMusic/refs/heads/main/app/src/main/res/drawable-xxxhdpi/np_normal.webp" alt="Classic Default Now Playing player style" loading="lazy">
+                    </div>
+                    <div class="mockup-caption">
+                        <strong>Classic Style</strong>
+                        <span>Balanced Controls</span>
+                    </div>
+                </div>
+
+                <div class="mockup-item">
+                    <div class="app-mockup">
+                        <img src="https://raw.githubusercontent.com/MSI-Sirajul/MsiMusic/refs/heads/main/app/src/main/res/drawable-xxxhdpi/np_peek.webp" alt="Peek Now Playing player style" loading="lazy">
+                    </div>
+                    <div class="mockup-caption">
+                        <strong>Peek Style</strong>
+                        <span>Queue-First Header</span>
+                    </div>
+                </div>
+
+                <div class="mockup-item">
+                    <div class="app-mockup">
+                        <img src="https://raw.githubusercontent.com/MSI-Sirajul/MsiMusic/refs/heads/main/app/src/main/res/drawable-xxxhdpi/np_plain.webp" alt="Plain Now Playing player style" loading="lazy">
+                    </div>
+                    <div class="mockup-caption">
+                        <strong>Plain Style</strong>
+                        <span>Clean Minimalist View</span>
+                    </div>
+                </div>
             </div>
 
-            <div class="app-mockup">
-                <img src="https://raw.githubusercontent.com/MSI-Sirajul/MsiMusic/refs/heads/main/app/src/main/res/drawable-xxxhdpi/np_expressive.webp" alt="PLayer">
-            </div>
-
-            <div class="app-mockup">
-                <img src="https://raw.githubusercontent.com/MSI-Sirajul/MsiMusic/refs/heads/main/app/src/main/res/drawable-xxxhdpi/np_full.webp" alt="PLayer">
-            </div>
-
-            <div class="app-mockup">
-                <img src="https://raw.githubusercontent.com/MSI-Sirajul/MsiMusic/refs/heads/main/app/src/main/res/drawable-xxxhdpi/np_m3.webp" alt="PLayer">
-            </div>
-            <div class="app-mockup">
-                <img src="https://raw.githubusercontent.com/MSI-Sirajul/MsiMusic/refs/heads/main/app/src/main/res/drawable-xxxhdpi/np_normal.webp" alt="PLayer">
+            <div class="style-cloud reveal">
+                <div class="style-cloud-head">
+                    <h3>9 Album Cover ViewPager Transformers</h3>
+                    <span style="color: var(--md-sys-color-on-surface-variant); font-size: 0.88rem;">Applies smoothly across swipe gestures in Now Playing</span>
+                </div>
+                <div class="chip-row">
+                    <span class="style-chip">Simple</span>
+                    <span class="style-chip">Cascading</span>
+                    <span class="style-chip">Depth</span>
+                    <span class="style-chip">Hinge</span>
+                    <span class="style-chip">Horizontal Flip</span>
+                    <span class="style-chip">Vertical Flip</span>
+                    <span class="style-chip">Stack</span>
+                    <span class="style-chip">Zoom Out</span>
+                    <span class="style-chip">Parallax</span>
+                </div>
             </div>
         </div>
     </section>
@@ -593,40 +1351,93 @@
     <!-- Blueprint Section -->
     <section id="blueprint" class="section">
         <div class="blueprint-container reveal">
-            <h2 style="text-align: center; margin-bottom: 30px; font-weight: 500;">Project Blueprint</h2>
-            
-            <h3 style="color: var(--md-sys-color-secondary);">Required Permissions</h3>
-            <div style="margin: 20px 0;">
+            <div style="text-align: center; margin-bottom: 26px;">
+                <span class="section-eyebrow">Verified Live Codebase</span>
+                <h2 class="section-title" style="margin-bottom: 8px;">Technical Stack &amp; Blueprint</h2>
+                <p class="section-subtitle">Aligned directly with <code>app/build.gradle.kts</code>, <code>gradle/libs.versions.toml</code>, and <code>AndroidManifest.xml</code>.</p>
+            </div>
+
+            <div class="blueprint-grid">
+                <div class="spec-card">
+                    <div class="spec-label">Language &amp; Toolchain</div>
+                    <div class="spec-value">Kotlin 2.5.0 &bull; JVM 21</div>
+                    <div class="spec-detail">AGP 9.5.3, KSP 2.3.6, Kotlin Coroutines 1.11.0, and Kotlinx Serialization.</div>
+                </div>
+                <div class="spec-card">
+                    <div class="spec-label">Android SDK Target</div>
+                    <div class="spec-value">minSdk 26 &rarr; targetSdk 36</div>
+                    <div class="spec-detail">Supports Android 8.0 Oreo through Android 16 (compiled against SDK 37.2) with predictive back &amp; edge-to-edge.</div>
+                </div>
+                <div class="spec-card">
+                    <div class="spec-label">Hybrid UI Layer</div>
+                    <div class="spec-value">Compose M3 1.5.0 + XML</div>
+                    <div class="spec-detail">Compose BOM 2026.12.00 across 20 <code>ComposeView</code> hosts &amp; 4 Compose activities inside 84 XML ViewBinding layouts.</div>
+                </div>
+                <div class="spec-card">
+                    <div class="spec-label">Audio &amp; Metadata</div>
+                    <div class="spec-value">Media3 1.11.1 + FFmpeg</div>
+                    <div class="spec-detail">ExoPlayer, <code>MediaLibraryService</code>, Jellyfin FFmpeg 1.9.0+1, TagLib 1.0.6, and JAudioTagger 2.3.16.</div>
+                </div>
+                <div class="spec-card">
+                    <div class="spec-label">Data, DI &amp; Network</div>
+                    <div class="spec-value">Room 2.8.5 &bull; Koin 4.2.2</div>
+                    <div class="spec-detail">7 Room DAOs (DB v8), 5 Koin DI modules, Coil 3.7.0 + <code>m3color</code>, Glance 1.2.0, and optional Ktor 3.6.3.</div>
+                </div>
+                <div class="spec-card">
+                    <div class="spec-label">Release Optimization</div>
+                    <div class="spec-value">R8 + Split ABI APKs</div>
+                    <div class="spec-detail">Full R8 minification, strict resource shrinking, and separate <code>arm64-v8a</code>, <code>armeabi-v7a</code>, and <code>universal</code> builds.</div>
+                </div>
+            </div>
+
+            <h3 style="color: var(--md-sys-color-secondary); font-size: 1.08rem;">Declared AndroidManifest Permissions (Least-Privilege)</h3>
+            <div class="permission-wrap">
                 <span class="permission-badge">READ_MEDIA_AUDIO</span>
+                <span class="permission-badge">READ_EXTERNAL_STORAGE (&le;32)</span>
+                <span class="permission-badge">WRITE_EXTERNAL_STORAGE (&le;29)</span>
                 <span class="permission-badge">FOREGROUND_SERVICE</span>
-                <span class="permission-badge">WAKE_LOCK</span>
+                <span class="permission-badge">FOREGROUND_SERVICE_MEDIA_PLAYBACK</span>
                 <span class="permission-badge">POST_NOTIFICATIONS</span>
-                <span class="permission-badge">READ_PHONE_STATE</span>
-                <span class="permission-badge">WRITE_SETTINGS</span>
+                <span class="permission-badge">BLUETOOTH_CONNECT</span>
+                <span class="permission-badge">MODIFY_AUDIO_SETTINGS</span>
+                <span class="permission-badge">WAKE_LOCK</span>
+                <span class="permission-badge">ACCESS_NETWORK_STATE</span>
+                <span class="permission-badge">INTERNET (Optional APIs)</span>
             </div>
 
-            <h3 style="color: var(--md-sys-color-secondary); margin-top: 30px;">Technical Stack</h3>
-            <p><strong>Language:</strong> Java</p>
-            <p><strong>Minimum SDK:</strong> Android 4.0 (Ice Cream Sandwich)</p>
-            <p><strong>Target SDK:</strong> Android 14 (Upside Down Cake)</p>
-            <p><strong>Libraries:</strong> None (Pure Native Android SDK & Support v4)</p>
+            <h3 style="color: var(--md-sys-color-secondary); font-size: 1.08rem;">Core Playback Service (<code>PlaybackService.kt</code>)</h3>
+            <pre class="code-block"><code>class PlaybackService : MediaLibraryService(), MediaLibrarySession.Callback, Player.Listener {
 
-            <div class="code-block">
-// Core Playback Logic: MusicService.java
-public void playSong() {
-    player.reset();
-    // Native MediaPlayer implementation for minimal latency
-    try {
-        player.setDataSource(playSong.getPath());
-        player.prepareAsync();
-    } catch (Exception e) { 
-        e.printStackTrace(); 
+    private val balanceProcessor: BalanceAudioProcessor by inject()
+    private val replayGainProcessor: ReplayGainAudioProcessor by inject()
+    private val equalizerManager: EqualizerManager by inject()
+
+    override fun onCreate() {
+        super.onCreate()
+        player = AdvancedForwardingPlayer(
+            ExoPlayer.Builder(this)
+                .setWakeMode(C.WAKE_MODE_LOCAL)
+                .setAudioAttributes(musicAudioAttributes, handleAudioFocus)
+                .setRenderersFactory(
+                    MSiMusicRenderersFactory(this, balanceProcessor, replayGainProcessor)
+                        .setEnableAudioFloatOutput(audioFloatOutput)
+                        .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+                        .setMediaCodecSelector(AlacWorkaroundCodecSelector())
+                        .setEnableDecoderFallback(true)
+                )
+                .setSkipSilenceEnabled(equalizerManager.soundSettings.value.skipSilence)
+                .setHandleAudioBecomingNoisy(true)
+                .build()
+        )
     }
-}
-            </div>
-            <div style="text-align: center; margin-top: 28px;">
-                <a href="./docs/" class="btn-primary" style="font-size: 0.98rem; padding: 13px 26px;">
+}</code></pre>
+
+            <div class="blueprint-cta">
+                <a href="./docs/" class="btn-primary">
                     View Full Hybrid Architecture Docs
+                </a>
+                <a href="./changelog/" class="btn-tonal">
+                    Read v2.4.5 Changelog
                 </a>
             </div>
         </div>
@@ -635,13 +1446,14 @@ public void playSong() {
     <!-- Footer / Developer -->
     <footer class="developer">
         <div class="footer-links">
+            <a href="./" class="active">Home</a>
             <a href="./docs/">Docs</a>
             <a href="./changelog/">Changelog</a>
             <a href="./terms/">Terms of Service</a>
             <a href="./policy/">Privacy Policy</a>
         </div>
-        <p>Developed by <a href="https://github.com/MSI-Sirajul" class="dev-name" target="_blank">@MSI-Sirajul</a></p>
-        <p style="margin-top: 10px; opacity: 0.6; font-size: 0.9rem;">&copy; 2027 MSi Music. Open Source Project.</p>
+        <p>Developed by <a href="https://github.com/MSI-Sirajul" class="dev-name" target="_blank" rel="noopener">@MSI-Sirajul</a> &bull; <a href="mailto:ksa.sirajul.2026@gmail.com" style="color: var(--md-sys-color-primary); text-decoration: none;">ksa.sirajul.2026@gmail.com</a></p>
+        <p style="margin-top: 10px; opacity: 0.6; font-size: 0.9rem;">&copy; 2027 MSi Music. Open Source Project (GPL-3.0).</p>
     </footer>
 
     <script>
@@ -668,28 +1480,42 @@ public void playSong() {
             }
         })();
 
-        // Scroll Reveal Animation Script
-        window.addEventListener('scroll', reveal);
+        // Feature category filter tabs
+        (function initFeatureFilters() {
+            var chips = document.querySelectorAll('.filter-chip');
+            var cards = document.querySelectorAll('#featureGrid .card');
+            chips.forEach(function (chip) {
+                chip.addEventListener('click', function () {
+                    var filter = chip.getAttribute('data-filter');
+                    chips.forEach(function (c) {
+                        var isActive = c === chip;
+                        c.classList.toggle('active', isActive);
+                        c.setAttribute('aria-selected', isActive ? 'true' : 'false');
+                    });
+                    cards.forEach(function (card) {
+                        var matches = filter === 'all' || card.getAttribute('data-category') === filter;
+                        card.classList.toggle('hidden-card', !matches);
+                        if (matches) card.classList.add('active');
+                    });
+                });
+            });
+        })();
 
+        // Scroll Reveal Animation Script
         function reveal() {
             var reveals = document.querySelectorAll('.reveal');
-
             for (var i = 0; i < reveals.length; i++) {
-                var windowheight = window.innerHeight;
-                var revealtop = reveals[i].getBoundingClientRect().top;
-                var revealpoint = 150;
-
-                if (revealtop < windowheight - revealpoint) {
+                var windowHeight = window.innerHeight;
+                var revealTop = reveals[i].getBoundingClientRect().top;
+                if (revealTop < windowHeight - 80) {
                     reveals[i].classList.add('active');
-                } else {
-                    reveals[i].classList.remove('active');
                 }
             }
         }
-        
-        // Trigger once on load
+        window.addEventListener('scroll', reveal);
         reveal();
 
+        // Responsive Desktop / Tablet / Mobile Drawer Menu
         (function initMobileMenu() {
             var menuBtn = document.getElementById('mobileMenuBtn');
             var mobileMenu = document.getElementById('mobileMenu');
@@ -716,7 +1542,7 @@ public void playSong() {
                 });
             }
             document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenuOpen(false); });
-            window.addEventListener('resize', function () { if (window.innerWidth > 768) setMenuOpen(false); });
+            window.addEventListener('resize', function () { if (window.innerWidth > 1080) setMenuOpen(false); });
         })();
     </script>
 </body>

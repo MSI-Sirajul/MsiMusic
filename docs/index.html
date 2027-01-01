@@ -78,14 +78,15 @@
         .nav-links {
             display: flex;
             align-items: center;
-            flex-wrap: wrap;
-            gap: 20px;
+            flex-wrap: nowrap;
+            gap: clamp(12px, 1.5vw, 22px);
         }
 
         .nav-links a {
             color: var(--md-sys-color-on-surface);
             text-decoration: none;
             font-weight: 500;
+            white-space: nowrap;
             transition: color var(--transition-speed);
         }
 
@@ -163,9 +164,10 @@
 
         .mobile-menu {
             position: fixed;
-            top: 78px;
-            left: 4%;
+            top: 84px;
+            left: auto;
             right: 4%;
+            width: min(380px, calc(100% - 8%));
             background: rgba(26, 26, 28, 0.96);
             backdrop-filter: blur(18px);
             border: 1px solid rgba(208, 188, 255, 0.18);
@@ -729,18 +731,24 @@
             transform: translateY(0);
         }
 
-        @media (max-width: 768px) {
-            header { padding: 14px 4%; gap: 10px; }
+        @media (max-width: 1080px) {
+            header { padding: 14px 4%; gap: 12px; }
+            .nav-links { display: none; }
+            .menu-toggle { display: inline-flex; }
+            .page-hero { padding: 118px 5% 48px; }
+            .blueprint-container { padding: 28px 22px; }
+            .toc-bar { justify-content: flex-start; }
+        }
+
+        @media (max-width: 640px) {
             .logo { font-size: 1.25rem; }
             .page-hero { padding: 112px 5% 44px; }
             .page-hero h1 { font-size: 2.15rem; }
-            .nav-links { display: none; }
-            .menu-toggle { display: inline-flex; }
-            .btn-github { padding: 10px; min-width: 44px; min-height: 44px; justify-content: center; border-radius: 14px; }
+            .btn-github { padding: 10px; min-width: 48px; min-height: 48px; justify-content: center; border-radius: 16px; }
             .btn-github .github-label { display: none; }
-            .blueprint-container { padding: 24px 20px; }
+            .mobile-menu { top: 78px; left: 4%; right: 4%; width: auto; }
+            .blueprint-container { padding: 24px 18px; }
             .doc-header h2 { font-size: 1.3rem; }
-            .toc-bar { justify-content: flex-start; }
         }
     </style>
 </head>
@@ -922,8 +930,8 @@
                 </div>
 
                 <div class="callout">
-                    <strong>Note on Legacy Home Page Copy</strong>
-                    <p>While the main marketing landing page highlights MSi Music's lightweight native philosophy, this documentation reflects the exact live codebase in <code>app/build.gradle.kts</code> and <code>gradle/libs.versions.toml</code> (Kotlin 2.5.0, AGP 9.5.3, Media3 1.11.1, Compose BOM 2026.12.00, Material 3 1.5.0).</p>
+                    <strong>Verified Against Live Build Configuration</strong>
+                    <p>Every dependency version, Compose host count, Room migration, and Media3 module documented on this page reflects the exact live codebase in <code>app/build.gradle.kts</code> and <code>gradle/libs.versions.toml</code> (Kotlin 2.5.0, AGP 9.5.3, Media3 1.11.1, Compose BOM 2026.12.00, Material 3 1.5.0).</p>
                 </div>
             </article>
 
@@ -1447,7 +1455,7 @@ val resolvedDarkTheme = darkTheme ?: when (effectiveGeneralTheme) {
                 });
             }
             document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenuOpen(false); });
-            window.addEventListener('resize', function () { if (window.innerWidth > 768) setMenuOpen(false); });
+            window.addEventListener('resize', function () { if (window.innerWidth > 1080) setMenuOpen(false); });
         })();
     </script>
 </body>
