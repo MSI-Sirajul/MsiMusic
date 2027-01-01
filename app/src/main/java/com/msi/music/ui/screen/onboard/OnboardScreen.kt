@@ -340,7 +340,7 @@ private fun WelcomeAppContent(
                 modifier = Modifier.fillMaxSize()
             ) {
                 Icon(
-                    painter = painterResource(R.mipmap.ic_launcher_monochrome),
+                    painter = painterResource(R.mipmap.ic_launcher_foreground),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier
