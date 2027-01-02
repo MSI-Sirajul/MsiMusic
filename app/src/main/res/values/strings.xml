@@ -601,29 +601,42 @@
     <string name="terms_of_service">Terms of Service</string>
     <string name="privacy_policy">Privacy Policy</string>
     <string name="author">Author</string>
-    <string name="sirajul_summary">Lead Developer</string>
+    <string name="sirajul_summary">Project owner and framework designer.</string>
     <string name="contributors">Contributors</string>
     <string name="more_contributors_title">More contributors</string>
-    <string name="more_contributors_summary">You can see the full list of contributors on GitHub.</string>
-    <string name="translators_title">Translators</string>
-    <string name="translators_summary">Thanks to those who make MSi Music available in many languages.</string>
+    <string name="more_contributors_summary">See the full list of contributors and tools on our website.</string>
     <string name="telegram_community">Telegram community</string>
     <string name="telegram_community_summary">Join our Telegram community to stay updated on new releases and news.</string>
     <string name="support_my_work">Support my work</string>
     <string name="support_development">Support development</string>
-    <string name="help_with_translations">Help with translations</string>
-    <string name="help_with_translations_summary">You can contribute to the project by helping translate MSi Music into other languages.</string>
     <string name="report_bugs">Report bugs</string>
-    <string name="report_bugs_summary">Report bugs or request new features.</string>
+    <string name="report_bugs_summary">Open a new issue on GitHub to report bugs or request features.</string>
     <string name="share_app">Share this app</string>
     <string name="share_app_summary">You can help this app grow if you share it with friends.</string>
     <string name="send_invitation_message">Send invitation message</string>
     <string name="invitation_message_content">Hi. Check out MSi Music! The best app to listen local music on Android. You can download it from here: %s</string>
-    <string name="contributor_dawid_description">Core contributor and designer of several key app features.</string>
-    <string name="contributor_ray_description">Contributed several exciting and key features.</string>
-    <string name="contributor_ttop_description">The project\'s very first contributor and tester.</string>
-    <string name="contributor_lenard_description">Developer of the app website and contributor.</string>
-    <string name="contributor_alex_description">Longtime friend of the project who provided access to essential APIs.</string>
+    <string name="contributor_dawid_description">Project owner and framework designer.</string>
+    <string name="contributor_ray_description">Used for debugging errors and designing the app UI.</string>
+    <string name="contributor_ttop_description">Used for new feature ideas and implementation roadmaps.</string>
+    <string name="contributor_lenard_description">App tester, feature contributor, and bug fixer.</string>
+    <string name="contributor_alex_description">Used to build core functions, write main app logic, and stabilize the app.</string>
+
+    <!-- Support Developer Screen -->
+    <string name="support_developer_title">Support Developer</string>
+    <string name="support_developer_hero_title">Support MSi Music</string>
+    <string name="support_developer_hero_subtitle">Your support helps keep MSi Music free, ad-free, and actively improved. Tap any number below to copy it directly.</string>
+    <string name="support_bd_mobile_banking_title">Bangladesh Mobile Banking</string>
+    <string name="support_personal_badge">Personal</string>
+    <string name="support_bkash_name">bKash</string>
+    <string name="support_nagad_name">Nagad</string>
+    <string name="support_rocket_name">Rocket</string>
+    <string name="support_send_money_hint">Send Money • Personal Account</string>
+    <string name="support_copy_number">Copy number</string>
+    <string name="support_copied_label">Copied</string>
+    <string name="support_number_copied">%1$s number copied to clipboard</string>
+    <string name="support_more_options">More Support Options</string>
+    <string name="support_more_options_summary">Crypto (Binance / Bybit / USDT / BTC) &amp; KSA bank transfer details on our website.</string>
+    <string name="support_note_placeholder">Note: Placeholder wallet numbers are shown until updated by the developer.</string>
 
     <!-- SAF -->
     <string name="saf_access_required_title">Storage Access Required</string>

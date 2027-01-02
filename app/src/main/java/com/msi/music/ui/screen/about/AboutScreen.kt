@@ -62,7 +62,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -75,27 +74,20 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
-import androidx.preference.PreferenceManager
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.msi.music.BuildConfig
 import com.msi.music.R
 import com.msi.music.core.model.about.AboutItemData
-import com.msi.music.core.model.about.loadTranslators
 import com.msi.music.extensions.MIME_TYPE_PLAIN_TEXT
-import com.msi.music.extensions.languageFlagEmoji
-import com.msi.music.extensions.languageNameInEnglish
-import com.msi.music.extensions.observeKeyAsState
 import com.msi.music.extensions.openUrl
 import com.msi.music.extensions.toChooser
 import com.msi.music.extensions.tryStartActivity
@@ -103,25 +95,26 @@ import com.msi.music.ui.component.compose.CollapsibleAppBarScaffold
 import com.msi.music.ui.component.compose.ShapedText
 import com.msi.music.ui.component.compose.rememberAdded
 import com.msi.music.ui.component.compose.rememberAppBarMode
+import com.msi.music.util.Constants.AI_STUDIO_DOCS_LINK
+import com.msi.music.util.Constants.ANDROID_STUDIO_DOCS_LINK
 import com.msi.music.util.Constants.APP_GITHUB_URL
 import com.msi.music.util.Constants.AUTHOR_GITHUB_URL
 import com.msi.music.util.Constants.CHANGELOG_LINK
-import com.msi.music.util.Constants.COMMUNITY_LINK
-import com.msi.music.util.Constants.DONATION_LINK
+import com.msi.music.util.Constants.CHATGPT_DOCS_LINK
+import com.msi.music.util.Constants.CONTRIBUTORS_LINK
+import com.msi.music.util.Constants.CONTRIBUTOR_MSI_DEV_LINK
+import com.msi.music.util.Constants.CONTRIBUTOR_SIRAJUL_LINK
 import com.msi.music.util.Constants.DOWNLOAD_URL
 import com.msi.music.util.Constants.FAQ_LINK
-import com.msi.music.util.Constants.ISSUE_TRACKER_LINK
+import com.msi.music.util.Constants.NEW_ISSUE_LINK
 import com.msi.music.util.Constants.PRIVACY_POLICY_LINK
 import com.msi.music.util.Constants.SUPPORT_EMAIL
 import com.msi.music.util.Constants.TELEGRAM_LINK
 import com.msi.music.util.Constants.TERMS_OF_SERVICE_LINK
-import com.msi.music.util.Constants.TRANSLATIONS_LINK
 import com.msi.music.util.Constants.WEBSITE_LINK
 import com.mikepenz.aboutlibraries.ui.compose.android.produceLibraries
 import com.mikepenz.aboutlibraries.ui.compose.m3.LibrariesContainer
 import dev.jeziellago.compose.markdowntext.MarkdownText
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 @Immutable
 private data class AboutSection(
@@ -133,7 +126,8 @@ private data class AboutSection(
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AboutScreen(
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    onSupportClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
 
@@ -149,13 +143,6 @@ fun AboutScreen(
 
     val headerMode = rememberAppBarMode()
 
-    var showTranslatorsDialog by remember { mutableStateOf(false) }
-    if (showTranslatorsDialog) {
-        TranslatorsBottomSheet(
-            onDismiss = { showTranslatorsDialog = false }
-        )
-    }
-
     var showLicensesDialog by remember { mutableStateOf(false) }
     if (showLicensesDialog) {
         LicensesBottomSheet(
@@ -163,7 +150,6 @@ fun AboutScreen(
         )
     }
 
-    val onTranslatorsClick = remember { { showTranslatorsDialog = true } }
     val onLicensesClick = remember { { showLicensesDialog = true } }
     val onAuthorGitHubClick = remember(context) { { context.openUrl(AUTHOR_GITHUB_URL) } }
     val onAuthorEmailClick = remember(context) {
@@ -179,10 +165,8 @@ fun AboutScreen(
             )
         }
     }
-    val onAuthorDonateClick = remember(context) { { context.openUrl(DONATION_LINK) } }
 
     val sections = rememberAboutSections(
-        onTranslatorsClick = onTranslatorsClick,
         onLicensesClick = onLicensesClick
     )
 
@@ -219,7 +203,7 @@ fun AboutScreen(
                 AuthorSection(
                     onGitHubClick = onAuthorGitHubClick,
                     onEmailClick = onAuthorEmailClick,
-                    onDonateClick = onAuthorDonateClick
+                    onDonateClick = onSupportClick
                 )
             }
 
@@ -236,63 +220,6 @@ fun AboutScreen(
                         index = index,
                         itemCount = section.items.size,
                         data = item
-                    )
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun TranslatorsBottomSheet(
-    onDismiss: () -> Unit
-) {
-    val context = LocalContext.current
-    val listState = rememberLazyListState()
-    val translators by produceState<List<AboutItemData>?>(initialValue = null, key1 = context) {
-        value = withContext(Dispatchers.IO) {
-            loadTranslators(context).map { (tag, names) ->
-                val flag = tag.languageFlagEmoji(context)
-                val title = tag.languageNameInEnglish()
-                AboutItemData(
-                    key = "translator_$tag",
-                    icon = { AboutItemIcon(flag) },
-                    title = title,
-                    markdown = names,
-                    onClick = {}
-                )
-            }
-        }
-    }
-
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        val loadedTranslators = translators
-        if (loadedTranslators == null) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(240.dp)
-            ) {
-                CircularProgressIndicator()
-            }
-        } else {
-            LazyColumn(
-                state = listState,
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
-            ) {
-                itemsIndexed(
-                    items = loadedTranslators,
-                    key = { _, item -> item.key },
-                    contentType = { _, _ -> "translator_item" }
-                ) { index, item ->
-                    AboutListItem(
-                        index = index,
-                        itemCount = loadedTranslators.size,
-                        data = item,
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = .8f)
                     )
                 }
             }
@@ -546,20 +473,6 @@ private fun AboutItemIcon(
 }
 
 @Composable
-private fun AboutItemIcon(
-    emoji: String,
-    modifier: Modifier = Modifier
-) {
-    AboutItemIconSurface(modifier) {
-        Text(
-            text = emoji,
-            fontSize = 24.sp,
-            modifier = Modifier.clearAndSetSemantics {}
-        )
-    }
-}
-
-@Composable
 private fun AboutItemIconSurface(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
@@ -637,30 +550,25 @@ private enum class Contributor(
     @StringRes val title: Int,
     @StringRes val description: Int,
     val avatar: String,
-    val githubUser: String
+    val profileUrl: String
 ) {
-    Dawid(R.string.contributor_dawid, R.string.contributor_dawid_description, "dawid", "hackzy01"),
-    Lenard(R.string.contributor_lenard, R.string.contributor_lenard_description, "lenard", "lenardflx"),
-    TTop(R.string.contributor_ttop, R.string.contributor_ttop_description, "ttop", "TheTerminatorOfProgramming"),
-    Ray(R.string.contributor_ray, R.string.contributor_ray_description, "ray", "raycadle"),
-    Alex(R.string.contributor_alex, R.string.contributor_alex_description, "alex", "Paxsenix0")
+    Dawid(R.string.contributor_dawid, R.string.contributor_dawid_description, "dawid", CONTRIBUTOR_SIRAJUL_LINK),
+    Lenard(R.string.contributor_lenard, R.string.contributor_lenard_description, "lenard", CONTRIBUTOR_MSI_DEV_LINK),
+    TTop(R.string.contributor_ttop, R.string.contributor_ttop_description, "ttop", CHATGPT_DOCS_LINK),
+    Ray(R.string.contributor_ray, R.string.contributor_ray_description, "ray", ANDROID_STUDIO_DOCS_LINK),
+    Alex(R.string.contributor_alex, R.string.contributor_alex_description, "alex", AI_STUDIO_DOCS_LINK)
 }
 
 @Composable
 private fun rememberAboutSections(
-    onTranslatorsClick: () -> Unit,
     onLicensesClick: () -> Unit
 ): List<AboutSection> {
     val context = LocalContext.current
     val resources = context.resources
 
-    return remember(context, resources, onTranslatorsClick, onLicensesClick) {
+    return remember(context, resources, onLicensesClick) {
         val sendInvitationTitle = resources.getString(R.string.send_invitation_message)
         val invitationMessage = resources.getString(R.string.invitation_message_content, DOWNLOAD_URL)
-
-        fun openGithubProfile(username: String) {
-            context.openUrl("https://github.com/$username")
-        }
 
         listOf(
             AboutSection(
@@ -678,22 +586,15 @@ private fun rememberAboutSections(
                         },
                         title = resources.getString(contributor.title),
                         summary = resources.getString(contributor.description),
-                        onClick = { openGithubProfile(contributor.githubUser) }
+                        onClick = { context.openUrl(contributor.profileUrl) }
                     )
                 } + listOf(
-                    AboutItemData(
-                        key = "translators",
-                        icon = { AboutItemIcon(painterResource(R.drawable.ic_translate_24dp)) },
-                        title = resources.getString(R.string.translators_title),
-                        summary = resources.getString(R.string.translators_summary),
-                        onClick = onTranslatorsClick
-                    ),
                     AboutItemData(
                         key = "more_contributors",
                         icon = { AboutItemIcon(painterResource(R.drawable.ic_groups_24dp)) },
                         title = resources.getString(R.string.more_contributors_title),
                         summary = resources.getString(R.string.more_contributors_summary),
-                        onClick = { context.openUrl(COMMUNITY_LINK) }
+                        onClick = { context.openUrl(CONTRIBUTORS_LINK) }
                     )
                 )
             ),
@@ -706,14 +607,7 @@ private fun rememberAboutSections(
                         icon = { AboutItemIcon(painterResource(R.drawable.ic_bug_report_24dp)) },
                         title = resources.getString(R.string.report_bugs),
                         summary = resources.getString(R.string.report_bugs_summary),
-                        onClick = { context.openUrl(ISSUE_TRACKER_LINK) }
-                    ),
-                    AboutItemData(
-                        key = "help_translations",
-                        icon = { AboutItemIcon(painterResource(R.drawable.ic_language_24dp)) },
-                        title = resources.getString(R.string.help_with_translations),
-                        summary = resources.getString(R.string.help_with_translations_summary),
-                        onClick = { context.openUrl(TRANSLATIONS_LINK) }
+                        onClick = { context.openUrl(NEW_ISSUE_LINK) }
                     ),
                     AboutItemData(
                         key = "telegram",

@@ -24,6 +24,8 @@ import android.view.ViewGroup
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
+import androidx.navigation.fragment.findNavController
+import com.msi.music.R
 import com.msi.music.extensions.getOnBackPressedDispatcher
 import com.msi.music.extensions.materialSharedAxis
 import com.msi.music.ui.theme.MSiMusicTheme
@@ -47,6 +49,9 @@ class AboutFragment : Fragment() {
                     AboutScreen(
                         onBackClick = {
                             getOnBackPressedDispatcher().onBackPressed()
+                        },
+                        onSupportClick = {
+                            findNavController().navigate(R.id.nav_support_developer)
                         }
                     )
                 }

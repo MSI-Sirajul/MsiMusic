@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MSI-Sirajul - Project Owner | MSi Music</title>
+    <meta name="description" content="Profile of MSI-Sirajul, project owner and framework designer of MSi Music.">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --md-sys-color-background: #121212;
+            --md-sys-color-surface: #1E1E1E;
+            --md-sys-color-surface-variant: #2D2D2D;
+            --md-sys-color-primary: #D0BCFF;
+            --md-sys-color-on-primary: #381E72;
+            --md-sys-color-primary-container: #4F378B;
+            --md-sys-color-on-primary-container: #EADDFF;
+            --md-sys-color-secondary: #CCC2DC;
+            --md-sys-color-on-surface: #E6E1E5;
+            --md-sys-color-on-surface-variant: #CAC4D0;
+            --md-sys-color-green: #4CAF50;
+            --border-radius-lg: 24px;
+            --border-radius-xl: 32px;
+            --transition-speed: 0.3s;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Roboto', sans-serif; }
+        body { background-color: var(--md-sys-color-background); color: var(--md-sys-color-on-surface); overflow-x: hidden; scroll-behavior: smooth; }
+        header {
+            position: fixed; top: 0; width: 100%; padding: 20px 5%;
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(18,18,18,0.85); backdrop-filter: blur(12px);
+            z-index: 1000; border-bottom: 1px solid rgba(255,255,255,0.05); gap: 16px;
+        }
+        .logo { font-size: 1.5rem; font-weight: 700; color: var(--md-sys-color-primary); display: flex; align-items: center; gap: 10px; text-decoration: none; flex-shrink: 0; }
+        .nav-links { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; }
+        .nav-links a { color: var(--md-sys-color-on-surface); text-decoration: none; font-weight: 500; transition: color var(--transition-speed); }
+        .nav-links a:hover, .nav-links a.active { color: var(--md-sys-color-primary); }
+        .header-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+        .btn-github {
+            background-color: var(--md-sys-color-surface-variant); padding: 10px 20px; border-radius: 20px;
+            text-decoration: none; color: var(--md-sys-color-on-surface); display: flex; align-items: center;
+            gap: 8px; font-size: 0.9rem; transition: all var(--transition-speed); border: 1px solid rgba(255,255,255,0.05);
+        }
+        .btn-github:hover { background-color: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); transform: translateY(-2px); border-color: transparent; }
+        .menu-toggle {
+            display: none; align-items: center; justify-content: center; width: 48px; height: 48px;
+            border-radius: 16px; border: 1px solid rgba(208,188,255,0.18); background-color: var(--md-sys-color-surface-variant);
+            color: var(--md-sys-color-on-surface); cursor: pointer;
+        }
+        .mobile-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.52); opacity: 0; pointer-events: none; transition: opacity 0.22s ease; z-index: 998; }
+        .mobile-backdrop.open { opacity: 1; pointer-events: auto; }
+        .mobile-menu {
+            position: fixed; top: 78px; left: 4%; right: 4%; background: rgba(26,26,28,0.96); backdrop-filter: blur(18px);
+            border: 1px solid rgba(208,188,255,0.18); border-radius: 24px; padding: 12px; box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+            display: flex; flex-direction: column; gap: 4px; opacity: 0; transform: translateY(-10px) scale(0.98);
+            pointer-events: none; transition: opacity 0.22s ease, transform 0.22s ease; z-index: 999;
+        }
+        .mobile-menu.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+        .mobile-menu a { display: flex; align-items: center; min-height: 48px; padding: 0 18px; border-radius: 16px; color: var(--md-sys-color-on-surface); text-decoration: none; font-weight: 500; }
+        .mobile-menu a.active { background-color: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
+        .mobile-menu-divider { height: 1px; background: rgba(255,255,255,0.08); margin: 6px 8px; }
+
+        .profile-hero {
+            padding: 136px 5% 50px; text-align: center;
+            background: radial-gradient(circle at 50% 30%, rgba(79,55,139,0.28) 0%, rgba(18,18,18,1) 66%);
+        }
+        .profile-avatar {
+            width: 124px; height: 124px; border-radius: 50%; margin: 0 auto 20px;
+            background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container);
+            display: flex; align-items: center; justify-content: center; font-size: 2.5rem; font-weight: 700;
+            border: 3px solid var(--md-sys-color-primary); overflow: hidden; box-shadow: 0 12px 40px rgba(208,188,255,0.25);
+        }
+        .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .profile-hero h1 {
+            font-size: 2.8rem; margin-bottom: 8px;
+            background: linear-gradient(135deg, var(--md-sys-color-primary), var(--md-sys-color-secondary));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .username-tag { color: var(--md-sys-color-primary); font-size: 1.05rem; font-weight: 500; margin-bottom: 14px; display: block; }
+        .role-badges { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
+        .pill {
+            padding: 7px 15px; border-radius: 999px; font-size: 0.85rem;
+            background: rgba(208,188,255,0.1); color: var(--md-sys-color-primary); border: 1px solid rgba(208,188,255,0.25);
+        }
+        .hero-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; }
+        .btn-primary {
+            background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary);
+            padding: 13px 26px; border-radius: 24px; text-decoration: none; font-weight: 600;
+            display: inline-flex; align-items: center; gap: 8px; transition: all 0.25s;
+        }
+        .btn-primary:hover { background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); transform: translateY(-2px); }
+        .btn-tonal {
+            background: var(--md-sys-color-surface-variant); color: var(--md-sys-color-on-surface);
+            padding: 13px 24px; border-radius: 24px; text-decoration: none; font-weight: 500;
+            border: 1px solid rgba(255,255,255,0.08); display: inline-flex; align-items: center; gap: 8px; transition: all 0.25s;
+        }
+        .btn-tonal:hover { border-color: rgba(208,188,255,0.35); color: var(--md-sys-color-primary); }
+
+        .section { padding: 20px 5% 90px; }
+        .stack { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+        .card { background: var(--md-sys-color-surface); border-radius: var(--border-radius-xl); padding: 36px; border: 1px solid rgba(255,255,255,0.06); }
+        .card h2 { color: var(--md-sys-color-primary); font-size: 1.35rem; margin-bottom: 14px; }
+        .card p { color: var(--md-sys-color-on-surface-variant); line-height: 1.72; font-size: 0.98rem; }
+        .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 12px; }
+        .info-item { background: var(--md-sys-color-surface-variant); padding: 18px; border-radius: 18px; }
+        .info-label { font-size: 0.8rem; color: var(--md-sys-color-on-surface-variant); margin-bottom: 4px; display: block; }
+        .info-val { font-size: 1rem; color: var(--md-sys-color-on-surface); font-weight: 500; word-break: break-word; }
+        .bullet-list { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+        .bullet-list li { position: relative; padding-left: 20px; color: var(--md-sys-color-on-surface-variant); line-height: 1.62; }
+        .bullet-list li::before { content: ""; position: absolute; left: 0; top: 9px; width: 8px; height: 8px; border-radius: 50%; background: var(--md-sys-color-primary); }
+
+        .developer {
+            text-align: center; padding: 50px 5%;
+            background: linear-gradient(to top, var(--md-sys-color-surface-variant), var(--md-sys-color-background));
+            border-top: 1px solid rgba(255,255,255,0.02);
+        }
+        .footer-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 20px; margin-bottom: 18px; }
+        .footer-links a { color: var(--md-sys-color-on-surface-variant); text-decoration: none; font-size: 0.95rem; }
+        .footer-links a:hover { color: var(--md-sys-color-primary); }
+        .dev-name { font-size: 1.1rem; color: var(--md-sys-color-green); font-weight: bold; text-decoration: none; }
+
+        @media (max-width: 768px) {
+            header { padding: 14px 4%; gap: 10px; }
+            .logo { font-size: 1.25rem; }
+            .profile-hero { padding: 112px 5% 40px; }
+            .profile-hero h1 { font-size: 2.15rem; }
+            .nav-links { display: none; }
+            .menu-toggle { display: inline-flex; }
+            .btn-github { padding: 10px; min-width: 44px; min-height: 44px; justify-content: center; border-radius: 14px; }
+            .btn-github .github-label { display: none; }
+            .card { padding: 24px 20px; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <a href="../../" class="logo">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+            MSi Music
+        </a>
+        <nav class="nav-links">
+            <a href="../../">Home</a>
+            <a href="../../docs/">Docs</a>
+            <a href="../" class="active">Contributors</a>
+            <a href="../../support/">Support</a>
+            <a href="../../changelog/">Changelog</a>
+            <a href="../../terms/">Terms</a>
+            <a href="../../policy/">Privacy Policy</a>
+        </nav>
+        <div class="header-actions">
+            <a href="https://github.com/MSI-Sirajul" target="_blank" class="btn-github" aria-label="GitHub Profile">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+                <span class="github-label">GitHub</span>
+            </a>
+            <button type="button" class="menu-toggle" id="mobileMenuBtn" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobileMenu">
+                <svg class="icon-open" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M3 6h18v2H3V6zm0 5h18v2H3v-2zm0 5h18v2H3v-2z"/></svg>
+                <svg class="icon-close" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" style="display:none;"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+            </button>
+        </div>
+    </header>
+    <div class="mobile-backdrop" id="mobileBackdrop"></div>
+    <nav class="mobile-menu" id="mobileMenu" aria-label="Mobile Navigation">
+        <a href="../../">Home</a>
+        <a href="../../docs/">Docs</a>
+        <a href="../" class="active">Contributors</a>
+        <a href="../../support/">Support Developer</a>
+        <a href="../../changelog/">Changelog</a>
+        <a href="../../terms/">Terms of Service</a>
+        <a href="../../policy/">Privacy Policy</a>
+        <div class="mobile-menu-divider"></div>
+        <a href="https://github.com/MSI-Sirajul" target="_blank">GitHub @MSI-Sirajul</a>
+    </nav>
+
+    <section class="profile-hero">
+        <div class="profile-avatar">
+            <img src="https://raw.githubusercontent.com/MSI-Sirajul/MsiMusic/refs/heads/main/app/src/main/assets/images/dawid.png" alt="MSi Sirajul Islam" onerror="this.style.display='none'; this.parentElement.textContent='MS';">
+        </div>
+        <h1>MSi Sirajul Islam</h1>
+        <span class="username-tag">GitHub: @MSI-Sirajul</span>
+        <div class="role-badges">
+            <span class="pill">Project Owner</span>
+            <span class="pill">Framework Designer</span>
+            <span class="pill">Material 3 Architect</span>
+        </div>
+        <div class="hero-actions">
+            <a href="https://github.com/MSI-Sirajul" target="_blank" class="btn-primary">Open GitHub Profile</a>
+            <a href="../../support/" class="btn-tonal">Support Developer</a>
+            <a href="../" class="btn-tonal">All Contributors</a>
+        </div>
+    </section>
+
+    <section class="section">
+        <div class="stack">
+            <article class="card">
+                <h2>About</h2>
+                <p>MSI-Sirajul is the project owner and framework designer behind MSi Music. Driven by a passion for clean, local-first Android experiences, Sirajul shapes the app's hybrid XML + Jetpack Compose framework, Material 3 Expressive visual direction, feature roadmap, and release quality.</p>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <span class="info-label">Full Name</span>
+                        <span class="info-val">MSi Sirajul Islam</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">GitHub Username</span>
+                        <span class="info-val">MSI-Sirajul</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Primary Role</span>
+                        <span class="info-val">Project Owner &amp; Framework Designer</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Contact Email</span>
+                        <span class="info-val"><a href="mailto:ksa.sirajul.2026@gmail.com" style="color:var(--md-sys-color-primary); text-decoration:none;">ksa.sirajul.2026@gmail.com</a></span>
+                    </div>
+                </div>
+            </article>
+
+            <article class="card">
+                <h2>Contributions &amp; Focus Areas</h2>
+                <ul class="bullet-list">
+                    <li>Owns the overall product vision, branding, and open-source direction of MSi Music.</li>
+                    <li>Designs the hybrid XML Views + Jetpack Compose architecture and screen flow structure.</li>
+                    <li>Curates Material 3 Expressive themes, motion choreography, dynamic color behavior, and responsive tablet/phone layouts.</li>
+                    <li>Coordinates releases, changelogs, technical documentation, and community issue tracking on GitHub.</li>
+                </ul>
+            </article>
+
+            <article class="card">
+                <h2>Connect</h2>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <span class="info-label">GitHub Profile</span>
+                        <span class="info-val"><a href="https://github.com/MSI-Sirajul" target="_blank" style="color:var(--md-sys-color-primary); text-decoration:none;">github.com/MSI-Sirajul</a></span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">MSi Music Repository</span>
+                        <span class="info-val"><a href="https://github.com/MSI-Sirajul/MsiMusic" target="_blank" style="color:var(--md-sys-color-primary); text-decoration:none;">github.com/MSI-Sirajul/MsiMusic</a></span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Telegram Updates</span>
+                        <span class="info-val"><a href="https://t.me/msi_tech_updates" target="_blank" style="color:var(--md-sys-color-primary); text-decoration:none;">@msi_tech_updates</a></span>
+                    </div>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <footer class="developer">
+        <div class="footer-links">
+            <a href="../../">Home</a>
+            <a href="../../docs/">Docs</a>
+            <a href="../">Contributors</a>
+            <a href="../../support/">Support Developer</a>
+            <a href="../../changelog/">Changelog</a>
+            <a href="../../terms/">Terms of Service</a>
+            <a href="../../policy/">Privacy Policy</a>
+        </div>
+        <p>Developed by <a href="https://github.com/MSI-Sirajul" class="dev-name" target="_blank">@MSI-Sirajul</a></p>
+        <p style="margin-top: 10px; opacity: 0.6; font-size: 0.9rem;">&copy; 2027 MSi Music. Open Source Project (GPL-3.0).</p>
+    </footer>
+
+    <script>
+        (function initMobileMenu() {
+            var menuBtn = document.getElementById('mobileMenuBtn');
+            var mobileMenu = document.getElementById('mobileMenu');
+            var mobileBackdrop = document.getElementById('mobileBackdrop');
+            function setMenuOpen(open) {
+                if (!menuBtn || !mobileMenu || !mobileBackdrop) return;
+                menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                mobileMenu.classList.toggle('open', open);
+                mobileBackdrop.classList.toggle('open', open);
+                var openIcon = menuBtn.querySelector('.icon-open');
+                var closeIcon = menuBtn.querySelector('.icon-close');
+                if (openIcon) openIcon.style.display = open ? 'none' : 'block';
+                if (closeIcon) closeIcon.style.display = open ? 'block' : 'none';
+            }
+            if (menuBtn) menuBtn.addEventListener('click', function () { setMenuOpen(menuBtn.getAttribute('aria-expanded') !== 'true'); });
+            if (mobileBackdrop) mobileBackdrop.addEventListener('click', function () { setMenuOpen(false); });
+            if (mobileMenu) mobileMenu.querySelectorAll('a').forEach(function (a) { a.addEventListener('click', function () { setMenuOpen(false); }); });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenuOpen(false); });
+            window.addEventListener('resize', function () { if (window.innerWidth > 768) setMenuOpen(false); });
+        })();
+    </script>
+</body>
+</html>

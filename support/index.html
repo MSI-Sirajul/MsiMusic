@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Support Developer - MSi Music</title>
+    <meta name="description" content="Support the development of MSi Music via Bangladesh mobile banking, Cryptocurrency (Binance, Bybit, USDT, Bitcoin), or Saudi Arabia local bank transfer.">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --md-sys-color-background: #121212;
+            --md-sys-color-surface: #1E1E1E;
+            --md-sys-color-surface-variant: #2D2D2D;
+            --md-sys-color-primary: #D0BCFF;
+            --md-sys-color-on-primary: #381E72;
+            --md-sys-color-primary-container: #4F378B;
+            --md-sys-color-on-primary-container: #EADDFF;
+            --md-sys-color-secondary: #CCC2DC;
+            --md-sys-color-on-surface: #E6E1E5;
+            --md-sys-color-on-surface-variant: #CAC4D0;
+            --md-sys-color-green: #4CAF50;
+            --border-radius-lg: 24px;
+            --border-radius-xl: 32px;
+            --transition-speed: 0.3s;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Roboto', sans-serif; }
+        body { background-color: var(--md-sys-color-background); color: var(--md-sys-color-on-surface); overflow-x: hidden; scroll-behavior: smooth; }
+        ::-webkit-scrollbar { width: 10px; }
+        ::-webkit-scrollbar-track { background: var(--md-sys-color-background); }
+        ::-webkit-scrollbar-thumb { background: var(--md-sys-color-surface-variant); border-radius: 5px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--md-sys-color-primary); }
+
+        header {
+            position: fixed; top: 0; width: 100%; padding: 20px 5%;
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(18,18,18,0.85); backdrop-filter: blur(12px);
+            z-index: 1000; border-bottom: 1px solid rgba(255,255,255,0.05); gap: 16px;
+        }
+        .logo { font-size: 1.5rem; font-weight: 700; color: var(--md-sys-color-primary); display: flex; align-items: center; gap: 10px; text-decoration: none; flex-shrink: 0; }
+        .nav-links { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; }
+        .nav-links a { color: var(--md-sys-color-on-surface); text-decoration: none; font-weight: 500; transition: color var(--transition-speed); }
+        .nav-links a:hover, .nav-links a.active { color: var(--md-sys-color-primary); }
+        .header-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+        .btn-github {
+            background-color: var(--md-sys-color-surface-variant); padding: 10px 20px; border-radius: 20px;
+            text-decoration: none; color: var(--md-sys-color-on-surface); display: flex; align-items: center;
+            gap: 8px; font-size: 0.9rem; transition: all var(--transition-speed); border: 1px solid rgba(255,255,255,0.05);
+        }
+        .btn-github:hover { background-color: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); transform: translateY(-2px); border-color: transparent; }
+        .menu-toggle {
+            display: none; align-items: center; justify-content: center; width: 48px; height: 48px;
+            border-radius: 16px; border: 1px solid rgba(208,188,255,0.18); background-color: var(--md-sys-color-surface-variant);
+            color: var(--md-sys-color-on-surface); cursor: pointer;
+        }
+        .mobile-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.52); opacity: 0; pointer-events: none; transition: opacity 0.22s ease; z-index: 998; }
+        .mobile-backdrop.open { opacity: 1; pointer-events: auto; }
+        .mobile-menu {
+            position: fixed; top: 78px; left: 4%; right: 4%; background: rgba(26,26,28,0.96); backdrop-filter: blur(18px);
+            border: 1px solid rgba(208,188,255,0.18); border-radius: 24px; padding: 12px; box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+            display: flex; flex-direction: column; gap: 4px; opacity: 0; transform: translateY(-10px) scale(0.98);
+            pointer-events: none; transition: opacity 0.22s ease, transform 0.22s ease; z-index: 999;
+        }
+        .mobile-menu.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+        .mobile-menu a { display: flex; align-items: center; min-height: 48px; padding: 0 18px; border-radius: 16px; color: var(--md-sys-color-on-surface); text-decoration: none; font-weight: 500; }
+        .mobile-menu a.active { background-color: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
+        .mobile-menu-divider { height: 1px; background: rgba(255,255,255,0.08); margin: 6px 8px; }
+
+        .page-hero {
+            padding: 140px 5% 52px; text-align: center;
+            background: radial-gradient(circle at 50% 30%, rgba(79,55,139,0.24) 0%, rgba(18,18,18,1) 68%);
+        }
+        .page-hero-content { max-width: 780px; margin: 0 auto; animation: fadeInUp 0.8s ease-out; }
+        .page-hero h1 {
+            font-size: 3rem; margin-bottom: 16px;
+            background: linear-gradient(135deg, var(--md-sys-color-primary), var(--md-sys-color-secondary));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .page-hero p { font-size: 1.08rem; color: var(--md-sys-color-on-surface-variant); max-width: 640px; margin: 0 auto 24px; line-height: 1.65; }
+        .badge-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+        .jump-pill {
+            display: inline-block; padding: 8px 16px; border-radius: 999px; font-size: 0.85rem;
+            background: rgba(208,188,255,0.08); color: var(--md-sys-color-primary);
+            border: 1px solid rgba(208,188,255,0.2); text-decoration: none; transition: background 0.25s;
+        }
+        .jump-pill:hover { background: rgba(208,188,255,0.18); }
+
+        .section { padding: 24px 5% 96px; }
+        .container { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+        .group-card {
+            background: var(--md-sys-color-surface); border-radius: var(--border-radius-xl); padding: 36px;
+            border: 1px solid rgba(255,255,255,0.06); scroll-margin-top: 96px;
+        }
+        .group-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.07); }
+        .group-head h2 { color: var(--md-sys-color-primary); font-size: 1.45rem; font-weight: 600; }
+        .tag {
+            padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 500;
+            background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container);
+        }
+        .payment-list { display: flex; flex-direction: column; gap: 14px; }
+        .payment-row {
+            background: var(--md-sys-color-surface-variant); border-radius: 20px; padding: 18px 20px;
+            border: 1px solid rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: space-between; gap: 16px;
+            flex-wrap: wrap; transition: border-color 0.25s;
+        }
+        .payment-row:hover { border-color: rgba(208,188,255,0.28); }
+        .payment-meta { display: flex; align-items: center; gap: 14px; flex: 1; min-width: 240px; }
+        .brand-badge {
+            width: 50px; height: 50px; border-radius: 15px; display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 0.95rem; flex-shrink: 0;
+        }
+        .bkash { background: rgba(226,19,110,0.18); color: #FF6CA8; }
+        .nagad { background: rgba(243,112,33,0.18); color: #FFA266; }
+        .rocket { background: rgba(140,52,148,0.22); color: #D79BE0; }
+        .crypto { background: rgba(240,185,11,0.16); color: #FFD566; }
+        .btc { background: rgba(247,147,26,0.18); color: #FFB357; }
+        .usdt { background: rgba(38,161,123,0.18); color: #5DD9B2; }
+        .bank { background: rgba(76,175,80,0.16); color: #81C784; }
+
+        .pay-title-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+        .pay-name { font-size: 1.06rem; font-weight: 600; color: var(--md-sys-color-on-surface); }
+        .mini-badge {
+            padding: 2px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 500;
+            background: rgba(208,188,255,0.1); color: var(--md-sys-color-primary); border: 1px solid rgba(208,188,255,0.22);
+        }
+        .pay-value {
+            font-family: 'Roboto Mono', monospace; font-size: 0.94rem; color: var(--md-sys-color-primary);
+            word-break: break-all; display: block;
+        }
+        .pay-hint { font-size: 0.82rem; color: var(--md-sys-color-on-surface-variant); margin-top: 2px; display: block; }
+        .copy-btn {
+            min-height: 44px; padding: 0 18px; border-radius: 14px; border: 1px solid rgba(208,188,255,0.25);
+            background: rgba(208,188,255,0.1); color: var(--md-sys-color-primary);
+            font-size: 0.88rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
+            transition: all 0.2s; flex-shrink: 0;
+        }
+        .copy-btn:hover { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+        .copy-btn.copied { background: var(--md-sys-color-green); color: #0B250C; border-color: transparent; }
+
+        .notice {
+            padding: 16px 20px; border-radius: 18px; background: rgba(79,55,139,0.18);
+            border: 1px solid rgba(208,188,255,0.24); color: var(--md-sys-color-on-surface-variant);
+            font-size: 0.92rem; line-height: 1.6;
+        }
+        .toast {
+            position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%) translateY(80px);
+            background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary);
+            padding: 12px 22px; border-radius: 999px; font-weight: 600; font-size: 0.92rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.45); opacity: 0; pointer-events: none;
+            transition: transform 0.28s ease, opacity 0.28s ease; z-index: 1200;
+        }
+        .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+        .developer {
+            text-align: center; padding: 50px 5%;
+            background: linear-gradient(to top, var(--md-sys-color-surface-variant), var(--md-sys-color-background));
+            border-top: 1px solid rgba(255,255,255,0.02);
+        }
+        .footer-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 20px; margin-bottom: 18px; }
+        .footer-links a { color: var(--md-sys-color-on-surface-variant); text-decoration: none; font-size: 0.95rem; }
+        .footer-links a:hover, .footer-links a.active { color: var(--md-sys-color-primary); }
+        .dev-name { font-size: 1.1rem; color: var(--md-sys-color-green); font-weight: bold; text-decoration: none; }
+
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        @media (max-width: 768px) {
+            header { padding: 14px 4%; gap: 10px; }
+            .logo { font-size: 1.25rem; }
+            .page-hero { padding: 112px 5% 40px; }
+            .page-hero h1 { font-size: 2.2rem; }
+            .nav-links { display: none; }
+            .menu-toggle { display: inline-flex; }
+            .btn-github { padding: 10px; min-width: 44px; min-height: 44px; justify-content: center; border-radius: 14px; }
+            .btn-github .github-label { display: none; }
+            .group-card { padding: 24px 18px; }
+            .copy-btn { width: 100%; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <a href="../" class="logo">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+            MSi Music
+        </a>
+        <nav class="nav-links">
+            <a href="../">Home</a>
+            <a href="../docs/">Docs</a>
+            <a href="../contributors/">Contributors</a>
+            <a href="./" class="active">Support</a>
+            <a href="../changelog/">Changelog</a>
+            <a href="../terms/">Terms</a>
+            <a href="../policy/">Privacy Policy</a>
+        </nav>
+        <div class="header-actions">
+            <a href="https://github.com/MSI-Sirajul/MsiMusic" target="_blank" class="btn-github" aria-label="GitHub Repository">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+                <span class="github-label">GitHub Repo</span>
+            </a>
+            <button type="button" class="menu-toggle" id="mobileMenuBtn" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobileMenu">
+                <svg class="icon-open" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M3 6h18v2H3V6zm0 5h18v2H3v-2zm0 5h18v2H3v-2z"/></svg>
+                <svg class="icon-close" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" style="display:none;"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+            </button>
+        </div>
+    </header>
+    <div class="mobile-backdrop" id="mobileBackdrop"></div>
+    <nav class="mobile-menu" id="mobileMenu" aria-label="Mobile Navigation">
+        <a href="../">Home</a>
+        <a href="../docs/">Docs</a>
+        <a href="../contributors/">Contributors</a>
+        <a href="./" class="active">Support Developer</a>
+        <a href="../changelog/">Changelog</a>
+        <a href="../terms/">Terms of Service</a>
+        <a href="../policy/">Privacy Policy</a>
+        <div class="mobile-menu-divider"></div>
+        <a href="https://github.com/MSI-Sirajul/MsiMusic" target="_blank">GitHub Repository</a>
+    </nav>
+
+    <section class="page-hero">
+        <div class="page-hero-content">
+            <h1>Support Developer</h1>
+            <p>Thank you for supporting MSi Music! Choose any convenient method below—Bangladesh mobile banking, Cryptocurrency, or Saudi Arabia (KSA) local bank transfer. Tap Copy to copy any account number, wallet ID, or IBAN instantly.</p>
+            <div class="badge-row">
+                <a class="jump-pill" href="#bd-banking">Bangladesh Mobile Banking</a>
+                <a class="jump-pill" href="#crypto">Cryptocurrency</a>
+                <a class="jump-pill" href="#ksa-bank">KSA Local Bank</a>
+            </div>
+        </div>
+    </section>
+
+    <section class="section">
+        <div class="container">
+            <div class="notice">
+                <strong>Note:</strong> Placeholder wallet IDs, mobile numbers, and IBANs are currently listed below. The developer will update them directly in <code>support/index.html</code> with verified personal details. Please double-check the recipient name and network before sending.
+            </div>
+
+            <!-- 1. Bangladesh Mobile Banking -->
+            <section id="bd-banking" class="group-card">
+                <div class="group-head">
+                    <h2>Bangladesh Mobile Banking</h2>
+                    <span class="tag">Personal Accounts</span>
+                </div>
+                <div class="payment-list">
+                    <!-- REPLACE data-copy & text with your real bKash Personal number -->
+                    <div class="payment-row">
+                        <div class="payment-meta">
+                            <div class="brand-badge bkash">bK</div>
+                            <div>
+                                <div class="pay-title-line">
+                                    <span class="pay-name">bKash</span>
+                                    <span class="mini-badge">Personal</span>
+                                </div>
+                                <span class="pay-value">01XXXXXXXXX</span>
+                                <span class="pay-hint">Send Money • Personal Number</span>
+                            </div>
+                        </div>
+                        <button type="button" class="copy-btn" data-label="bKash Personal" data-copy="01XXXXXXXXX">Copy Number</button>
+                    </div>
+
+                    <!-- REPLACE data-copy & text with your real Nagad Personal number -->
+                    <div class="payment-row">
+                        <div class="payment-meta">
+                            <div class="brand-badge nagad">Ng</div>
+                            <div>
+                                <div class="pay-title-line">
+                                    <span class="pay-name">Nagad</span>
+                                    <span class="mini-badge">Personal</span>
+                                </div>
+                                <span class="pay-value">01XXXXXXXXX</span>
+                                <span class="pay-hint">Send Money • Personal Number</span>
+                            </div>
+                        </div>
+                        <button type="button" class="copy-btn" data-label="Nagad Personal" data-copy="01XXXXXXXXX">Copy Number</button>
+                    </div>
+
+                    <!-- REPLACE data-copy & text with your real Rocket Personal number -->
+                    <div class="payment-row">
+                        <div class="payment-meta">
+                            <div class="brand-badge rocket">Rk</div>
+                            <div>
+                                <div class="pay-title-line">
+                                    <span class="pay-name">Rocket</span>
+                                    <span class="mini-badge">Personal</span>
+                                </div>
+                                <span class="pay-value">01XXXXXXXXX</span>
+                                <span class="pay-hint">Send Money • Personal Number</span>
+                            </div>
+                        </div>
+                        <button type="button" class="copy-btn" data-label="Rocket Personal" data-copy="01XXXXXXXXX">Copy Number</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. Cryptocurrency -->
+            <section id="crypto" class="group-card">
+                <div class="group-head">
+                    <h2>Cryptocurrency</h2>
+                    <span class="tag">Global &bull; Fast</span>
+                </div>
+                <div class="payment-list">
+                    <!-- REPLACE with your real Binance Pay ID -->
+                    <div class="payment-row">
+                        <div class="payment-meta">
+                            <div class="brand-badge crypto">BN</div>
+                            <div>
+                                <div class="pay-title-line">
+                                    <span class="pay-name">Binance Pay ID</span>
+                                    <span class="mini-badge">USDT / BTC / Any</span>
+                                </div>
+                                <span class="pay-value">YOUR_BINANCE_PAY_ID</span>
+                                <span class="pay-hint">Zero-fee transfer inside Binance</span>
+                            </div>
+                        </div>
+                        <button type="button" class="copy-btn" data-label="Binance Pay ID" data-copy="YOUR_BINANCE_PAY_ID">Copy Pay ID</button>
+                    </div>
+
+                    <!-- REPLACE with your real Bybit UID -->
+                    <div class="payment-row">
+                        <div class="payment-meta">
+                            <div class="brand-badge crypto">BY</div>
+                            <div>
+                                <div class="pay-title-line">
+                                    <span class="pay-name">Bybit UID</span>
+                                    <span class="mini-badge">USDT / BTC / Internal</span>
+                                </div>
+                                <span class="pay-value">YOUR_BYBIT_UID</span>
+                                <span class="pay-hint">Internal transfer via Bybit UID</span>
+                            </div>
+                        </div>
+                        <button type="button" class="copy-btn" data-label="Bybit UID" data-copy="YOUR_BYBIT_UID">Copy UID</button>
+                    </div>
+
+                    <!-- REPLACE with your real USDT Wallet Address -->
+                    <div class="payment-row">
+                        <div class="payment-meta">
+                            <div class="brand-badge usdt">USDT</div>
+                            <div>
+                                <div class="pay-title-line">
+                                    <span class="pay-name">USDT Wallet Address</span>
+                                    <span class="mini-badge">TRC20 / BEP20</span>
+                                </div>
+                                <span class="pay-value">YOUR_USDT_WALLET_ADDRESS</span>
+                                <span class="pay-hint">Verify network (TRC20 or BEP20) before sending</span>
+                            </div>
+                        </div>
+                        <button type="button" class="copy-btn" data-label="USDT Wallet" data-copy="YOUR_USDT_WALLET_ADDRESS">Copy Address</button>
+                    </div>
+
+                    <!-- REPLACE with your real Bitcoin Wallet Address -->
+                    <div class="payment-row">
+                        <div class="payment-meta">
+                            <div class="brand-badge btc">BTC</div>
+                            <div>
+                                <div class="pay-title-line">
+                                    <span class="pay-name">Bitcoin (BTC)</span>
+                                    <span class="mini-badge">Bitcoin Network</span>
+                                </div>
+                                <span class="pay-value">YOUR_BTC_WALLET_ADDRESS</span>
+                                <span class="pay-hint">Send BTC via Bitcoin mainnet only</span>
+                            </div>
+                        </div>
+                        <button type="button" class="copy-btn" data-label="Bitcoin Wallet" data-copy="YOUR_BTC_WALLET_ADDRESS">Copy Address</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. Saudi Arabia (KSA) Local Bank Accounts -->
+            <section id="ksa-bank" class="group-card">
+                <div class="group-head">
+                    <h2>Saudi Arabia (KSA) Local Bank Transfer</h2>
+                    <span class="tag">SAR &bull; IBAN</span>
+                </div>
+                <div class="payment-list">
+                    <!-- REPLACE with your real Al Rajhi Bank Account & IBAN -->
+                    <div class="payment-row">
+                        <div class="payment-meta">
+                            <div class="brand-badge bank">AR</div>
+                            <div>
+                                <div class="pay-title-line">
+                                    <span class="pay-name">Al Rajhi Bank</span>
+                                    <span class="mini-badge">IBAN</span>
+                                </div>
+                                <span class="pay-value">SA00 8000 0000 0000 0000 0000</span>
+                                <span class="pay-hint">Account Holder: MSi Sirajul Islam • Account No: XXXXXXXXXXXXXXX</span>
+                            </div>
+                        </div>
+                        <button type="button" class="copy-btn" data-label="Al Rajhi IBAN" data-copy="SA0080000000000000000000">Copy IBAN</button>
+                    </div>
+
+                    <!-- REPLACE with your second KSA local bank (e.g. SNB / STC Bank) -->
+                    <div class="payment-row">
+                        <div class="payment-meta">
+                            <div class="brand-badge bank">KSA</div>
+                            <div>
+                                <div class="pay-title-line">
+                                    <span class="pay-name">Local KSA Bank (SNB / STC Bank)</span>
+                                    <span class="mini-badge">IBAN</span>
+                                </div>
+                                <span class="pay-value">SA00 0000 0000 0000 0000 0000</span>
+                                <span class="pay-hint">Account Holder: MSi Sirajul Islam • Add bank &amp; account number here</span>
+                            </div>
+                        </div>
+                        <button type="button" class="copy-btn" data-label="KSA Bank IBAN" data-copy="SA0000000000000000000000">Copy IBAN</button>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </section>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <footer class="developer">
+        <div class="footer-links">
+            <a href="../">Home</a>
+            <a href="../docs/">Docs</a>
+            <a href="../contributors/">Contributors</a>
+            <a href="./" class="active">Support Developer</a>
+            <a href="../changelog/">Changelog</a>
+            <a href="../terms/">Terms of Service</a>
+            <a href="../policy/">Privacy Policy</a>
+        </div>
+        <p>Developed by <a href="https://github.com/MSI-Sirajul" class="dev-name" target="_blank">@MSI-Sirajul</a></p>
+        <p style="margin-top: 10px; opacity: 0.6; font-size: 0.9rem;">&copy; 2027 MSi Music. Open Source Project (GPL-3.0).</p>
+    </footer>
+
+    <script>
+        (function () {
+            var toast = document.getElementById('toast');
+            var toastTimer;
+            function showToast(msg) {
+                if (!toast) return;
+                toast.textContent = msg;
+                toast.classList.add('show');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(function () { toast.classList.remove('show'); }, 2400);
+            }
+            function copyText(text) {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    return navigator.clipboard.writeText(text);
+                }
+                var ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                try { document.execCommand('copy'); } catch (e) {}
+                document.body.removeChild(ta);
+                return Promise.resolve();
+            }
+            document.querySelectorAll('.copy-btn').forEach(function (btn) {
+                var originalText = btn.textContent;
+                btn.addEventListener('click', function () {
+                    var value = btn.getAttribute('data-copy') || '';
+                    var label = btn.getAttribute('data-label') || 'Details';
+                    copyText(value).then(function () {
+                        btn.classList.add('copied');
+                        btn.textContent = 'Copied!';
+                        showToast(label + ' copied to clipboard');
+                        setTimeout(function () {
+                            btn.classList.remove('copied');
+                            btn.textContent = originalText;
+                        }, 2000);
+                    });
+                });
+            });
+
+            var menuBtn = document.getElementById('mobileMenuBtn');
+            var mobileMenu = document.getElementById('mobileMenu');
+            var mobileBackdrop = document.getElementById('mobileBackdrop');
+            function setMenuOpen(open) {
+                if (!menuBtn || !mobileMenu || !mobileBackdrop) return;
+                menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                mobileMenu.classList.toggle('open', open);
+                mobileBackdrop.classList.toggle('open', open);
+                var openIcon = menuBtn.querySelector('.icon-open');
+                var closeIcon = menuBtn.querySelector('.icon-close');
+                if (openIcon) openIcon.style.display = open ? 'none' : 'block';
+                if (closeIcon) closeIcon.style.display = open ? 'block' : 'none';
+            }
+            if (menuBtn) menuBtn.addEventListener('click', function () { setMenuOpen(menuBtn.getAttribute('aria-expanded') !== 'true'); });
+            if (mobileBackdrop) mobileBackdrop.addEventListener('click', function () { setMenuOpen(false); });
+            if (mobileMenu) mobileMenu.querySelectorAll('a').forEach(function (a) { a.addEventListener('click', function () { setMenuOpen(false); }); });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenuOpen(false); });
+            window.addEventListener('resize', function () { if (window.innerWidth > 768) setMenuOpen(false); });
+        })();
+    </script>
+</body>
+</html>

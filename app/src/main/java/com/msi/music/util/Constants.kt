@@ -28,14 +28,24 @@ object Constants {
     const val CHANGELOG_LINK = "https://msi-sirajul.github.io/MsiMusic/changelog/"
     const val TERMS_OF_SERVICE_LINK = "https://msi-sirajul.github.io/MsiMusic/terms/"
     const val PRIVACY_POLICY_LINK = "https://msi-sirajul.github.io/MsiMusic/policy/"
+    const val DOCS_LINK = "https://msi-sirajul.github.io/MsiMusic/docs/"
+    const val CONTRIBUTORS_LINK = "https://msi-sirajul.github.io/MsiMusic/contributors/"
+    const val CONTRIBUTOR_SIRAJUL_LINK = "https://msi-sirajul.github.io/MsiMusic/contributors/msi-sirajul/"
+    const val CONTRIBUTOR_MSI_DEV_LINK = "https://msi-sirajul.github.io/MsiMusic/contributors/msi-dev/"
+    const val SUPPORT_DEVELOPER_LINK = "https://msi-sirajul.github.io/MsiMusic/support/"
 
-    const val AUTHOR_GITHUB_URL = "https://github.com/msi-dev"
-    const val APP_GITHUB_URL = "https://github.com/msi-dev/MsiMusic"
-    const val ISSUE_TRACKER_LINK = "https://github.com/msi-dev/MsiMusic"
-    const val COMMUNITY_LINK = "https://github.com/msi-dev/MsiMusic"
-    const val FAQ_LINK = "https://github.com/msi-dev/MsiMusic"
+    // Official Documentation Links
+    const val ANDROID_STUDIO_DOCS_LINK = "https://developer.android.com/studio/intro"
+    const val CHATGPT_DOCS_LINK = "https://platform.openai.com/docs"
+    const val AI_STUDIO_DOCS_LINK = "https://ai.google.dev/gemini-api/docs"
 
-    const val TRANSLATIONS_LINK = "https://msi-sirajul.github.io/MsiMusic/"
+    const val AUTHOR_GITHUB_URL = "https://github.com/MSI-Sirajul"
+    const val APP_GITHUB_URL = "https://github.com/MSI-Sirajul/MsiMusic"
+    const val ISSUE_TRACKER_LINK = "https://github.com/MSI-Sirajul/MsiMusic/issues"
+    const val NEW_ISSUE_LINK = "https://github.com/MSI-Sirajul/MsiMusic/issues/new"
+    const val COMMUNITY_LINK = CONTRIBUTORS_LINK
+    const val FAQ_LINK = DOCS_LINK
+
     const val TELEGRAM_LINK = "https://t.me/msi_tech_updates"
 
     // External Links

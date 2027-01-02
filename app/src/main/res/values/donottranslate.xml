@@ -24,6 +24,11 @@
     <string name="contributor_lenard" translatable="false">msi-dev</string>
     <string name="contributor_alex" translatable="false">Ai-Studio</string>
 
+    <!-- Replace these placeholders with your real Personal mobile banking numbers -->
+    <string name="support_bkash_number" translatable="false">01XXXXXXXXX</string>
+    <string name="support_nagad_number" translatable="false">01XXXXXXXXX</string>
+    <string name="support_rocket_number" translatable="false">01XXXXXXXXX</string>
+
     <string name="regionless_flag" translatable="false">&#x1F30E;</string>
     <string name="system_language_flag" translatable="false">&#x1F310;</string>
 </resources>
