@@ -68,8 +68,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -108,9 +106,15 @@ import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.booleanResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -716,9 +720,6 @@ private fun ConfigurationStepContent(
         onContinueClick = onFinish,
         title = stringResource(R.string.initial_configuration_title),
         description = stringResource(R.string.initial_configuration_subtitle),
-        secondaryAction = {
-            RestoreBackupButton(onClick = { backupSelectorLauncher.launch(MIME_TYPE_APPLICATION) })
-        },
         modifier = modifier
     ) {
         sectionHeader(R.string.appearance_title)
@@ -742,10 +743,10 @@ private fun ConfigurationStepContent(
                                 else -> stringResource(R.string.auto_theme_name)
                             }
                         },
-                        buttonContentPadding = PaddingValues(horizontal = 4.dp, vertical = 12.dp),
+                        buttonContentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(bottom = 8.dp)
+                            .padding(top = 4.dp, bottom = 2.dp)
                     )
                 },
                 shapes = ListItemDefaults.segmentedShapes(0, 2)
@@ -757,11 +758,12 @@ private fun ConfigurationStepContent(
                 title = stringResource(R.string.material_you_title),
                 checked = materialYou,
                 onCheckedChange = { preferences.edit { putBoolean(MATERIAL_YOU, it) } },
-                shapes = ListItemDefaults.segmentedShapes(1, 2)
+                shapes = ListItemDefaults.segmentedShapes(1, 2),
+                modifier = Modifier.testTag("onboard_material_you_switch")
             )
         }
 
-        item { Spacer(modifier = Modifier.height(24.dp)) }
+        item { Spacer(modifier = Modifier.height(10.dp)) }
 
         sectionHeader(R.string.advanced_title)
 
@@ -778,7 +780,8 @@ private fun ConfigurationStepContent(
                         modifier = Modifier.size(16.dp)
                     )
                 },
-                shapes = ListItemDefaults.segmentedShapes(0, 3)
+                shapes = ListItemDefaults.segmentedShapes(0, 3),
+                modifier = Modifier.testTag("onboard_language_button")
             )
         }
 
@@ -800,11 +803,32 @@ private fun ConfigurationStepContent(
                 leadingIcon = painterResource(R.drawable.ic_language_24dp),
                 title = stringResource(R.string.network_features_title),
                 summary = stringResource(R.string.network_features_summary),
-                shapes = ListItemDefaults.segmentedShapes(2, 3)
+                shapes = ListItemDefaults.segmentedShapes(2, 3),
+                modifier = Modifier.testTag("onboard_network_features_switch")
             )
         }
 
-        item { Spacer(modifier = Modifier.height(24.dp)) }
+        item { Spacer(modifier = Modifier.height(10.dp)) }
+
+        item {
+            OnboardPreference(
+                onClick = { backupSelectorLauncher.launch(MIME_TYPE_APPLICATION) },
+                leadingIcon = painterResource(R.drawable.ic_settings_backup_restore_24dp),
+                title = stringResource(R.string.restore_from_backup),
+                summary = stringResource(R.string.restore_from_backup_summary),
+                trailingContent = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_arrow_forward_24dp),
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                },
+                shapes = ListItemDefaults.segmentedShapes(0, 1),
+                modifier = Modifier.testTag("onboard_restore_backup_card")
+            )
+        }
+
+        item { Spacer(modifier = Modifier.height(8.dp)) }
 
         item {
             Text(
@@ -823,28 +847,8 @@ private fun LazyListScope.sectionHeader(@StringRes text: Int) = item {
         text = stringResource(text),
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
     )
-}
-
-@Composable
-private fun RestoreBackupButton(onClick: () -> Unit) {
-    if (LocalConfiguration.current.isLandscape) {
-        FilledTonalIconButton(
-            onClick = onClick,
-            modifier = Modifier.size(IconButtonDefaults.mediumContainerSize())
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_settings_backup_restore_24dp),
-                contentDescription = stringResource(R.string.restore_from_backup),
-                modifier = Modifier.size(IconButtonDefaults.mediumIconSize)
-            )
-        }
-    } else {
-        FilledTonalButton(onClick = onClick) {
-            Text(stringResource(R.string.restore_from_backup))
-        }
-    }
 }
 
 @Composable
@@ -954,10 +958,10 @@ private fun OnboardSurface(
             if (canGoBack) {
                 item { BackButton(onBackClick) }
             }
-            item { Spacer(modifier = Modifier.height(12.dp)) }
+            item { Spacer(modifier = Modifier.height(2.dp)) }
         }
         item { OnboardHeader(title, description) }
-        item { Spacer(modifier = Modifier.height(24.dp)) }
+        item { Spacer(modifier = Modifier.height(12.dp)) }
         content()
     }
     val actions: @Composable () -> Unit = {
@@ -965,7 +969,8 @@ private fun OnboardSurface(
         ContinueButton(
             onClick = onContinueClick,
             text = stringResource(R.string.continue_action),
-            enabled = canGoForward
+            enabled = canGoForward,
+            modifier = Modifier.testTag("onboard_continue_button")
         )
     }
 
@@ -976,13 +981,13 @@ private fun OnboardSurface(
             modifier = modifier
                 .fillMaxSize()
                 .safeDrawingPadding()
-                .padding(horizontal = 24.dp, vertical = 16.dp)
+                .padding(horizontal = 24.dp, vertical = 12.dp)
         ) {
             if (canGoBack) {
                 BackButton(onBackClick)
             }
             LazyColumn(
-                contentPadding = PaddingValues(vertical = 16.dp),
+                contentPadding = PaddingValues(vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -996,34 +1001,36 @@ private fun OnboardSurface(
         val safeDrawingPadding = WindowInsets.safeDrawing.asPaddingValues(density)
 
         var buttonHeightInPx by remember { mutableIntStateOf(0) }
-        val listPaddingBottom = with(density) { buttonHeightInPx.toDp() } + 32.dp
+        val listPaddingBottom = with(density) { buttonHeightInPx.toDp() } + 20.dp
         // PaddingValues.plus has no equals, so an unremembered result re-measures the list.
         val listPadding = remember(safeDrawingPadding, listPaddingBottom) {
-            safeDrawingPadding + PaddingValues(top = 16.dp, bottom = listPaddingBottom)
+            safeDrawingPadding + PaddingValues(top = 8.dp, bottom = listPaddingBottom)
         }
 
         Box(
             modifier = modifier
                 .fillMaxSize()
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 16.dp)
         ) {
             LazyColumn(
                 contentPadding = listPadding,
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .widthIn(max = 600.dp)
+                    .fillMaxWidth()
+                    .align(Alignment.TopCenter),
                 content = body
             )
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier
+                    .widthIn(max = 600.dp)
                     .fillMaxWidth()
                     .safeDrawingPadding()
-                    .padding(bottom = 16.dp)
+                    .padding(bottom = 12.dp)
                     .onGloballyPositioned {
-                        if (buttonHeightInPx == 0) {
-                            buttonHeightInPx = it.size.height
-                        }
+                        buttonHeightInPx = it.size.height
                     }
                     .align(Alignment.BottomCenter)
             ) {
@@ -1164,21 +1171,21 @@ private fun ContinueButton(
             onClick = onClick,
             enabled = enabled,
             shape = RoundedCornerShape(50),
-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
             modifier = modifier
                 .fillMaxWidth()
-                .heightIn(min = 56.dp)
+                .heightIn(min = 48.dp)
         ) {
             Text(
                 text = text,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold
             )
             Spacer(modifier = Modifier.width(8.dp))
             Icon(
                 painter = painterResource(R.drawable.ic_arrow_forward_24dp),
                 contentDescription = null,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(18.dp)
             )
         }
     }
@@ -1214,22 +1221,27 @@ private fun OnboardPreference(
     val colors = ListItemDefaults.segmentedColors(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
     )
-    val leading: @Composable () -> Unit = {
-        if (leadingIcon != null) {
-            Icon(painter = leadingIcon, contentDescription = null, tint = leadingIconTint)
+    val leading: (@Composable () -> Unit)? = leadingIcon?.let { icon ->
+        {
+            Icon(
+                painter = icon,
+                contentDescription = null,
+                tint = leadingIconTint,
+                modifier = Modifier.size(22.dp)
+            )
         }
     }
     val content: @Composable () -> Unit = {
-        Column(modifier = Modifier.padding(vertical = 8.dp)) {
+        Column(modifier = Modifier.padding(vertical = 2.dp)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold
             )
             if (!summary.isNullOrEmpty()) {
                 Text(
                     text = summary,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -1238,15 +1250,17 @@ private fun OnboardPreference(
 
     when {
         checked != null && onCheckedChange != null -> SegmentedListItem(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
+            onClick = { onCheckedChange(!checked) },
             shapes = shapes,
             colors = colors,
             leadingContent = leading,
             trailingContent = trailingContent,
             supportingContent = supportingContent,
             verticalAlignment = Alignment.CenterVertically,
-            modifier = modifier,
+            modifier = modifier.semantics {
+                role = Role.Switch
+                toggleableState = ToggleableState(checked)
+            },
             content = content
         )
 
@@ -1283,13 +1297,13 @@ private fun OnboardHeader(
 ) {
     Column(
         verticalArrangement = if (!LocalConfiguration.current.isLandscape)
-            Arrangement.spacedBy(8.dp)
+            Arrangement.spacedBy(4.dp)
         else Arrangement.Top,
         modifier = modifier
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(horizontal = 8.dp)

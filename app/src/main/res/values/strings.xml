@@ -155,6 +155,7 @@
     <string name="initial_configuration_subtitle">Customize MSi Music to your liking before you start.</string>
     <string name="initial_configuration_note">You can always change these settings later.</string>
     <string name="restore_from_backup">Restore from backup</string>
+    <string name="restore_from_backup_summary">Import saved settings, playlists, and library data</string>
     <string name="get_started">Get Started</string>
     <string name="select_storage_title">Select storage</string>
     <string name="playing_queue_label">Playing queue</string>
