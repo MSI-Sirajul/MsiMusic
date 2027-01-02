@@ -24,10 +24,25 @@
     <string name="contributor_lenard" translatable="false">msi-dev</string>
     <string name="contributor_alex" translatable="false">Ai-Studio</string>
 
-    <!-- Replace these placeholders with your real Personal mobile banking numbers -->
-    <string name="support_bkash_number" translatable="false">01XXXXXXXXX</string>
-    <string name="support_nagad_number" translatable="false">01XXXXXXXXX</string>
-    <string name="support_rocket_number" translatable="false">01XXXXXXXXX</string>
+    <!-- Support Developer Verified Account Details -->
+    <string name="support_holder_name" translatable="false">MD Sirajul Islam</string>
+    <string name="support_bkash_number" translatable="false">+880 1629-744516</string>
+    <string name="support_nagad_number" translatable="false">+880 1629-744516</string>
+    <string name="support_rocket_number" translatable="false">+880 1629-744516</string>
+    <string name="support_dual_card_number" translatable="false">4938755433742770</string>
+    <string name="support_binance_uid" translatable="false">900261253</string>
+    <string name="support_bybit_uid" translatable="false">591747363</string>
+    <string name="support_bep20_address" translatable="false">0x81b0320b4bd9a7f7a7a1b8f8fd2577e442cf80d4</string>
+    <string name="support_trc20_address" translatable="false">TChvSmbGg5L5dNbgCsMJemU3JfhGKod3Lw</string>
+    <string name="support_erc20_address" translatable="false">0x81b0320b4bd9a7f7a7a1b8f8fd2577e442cf80d4</string>
+    <string name="support_btc_address" translatable="false">1H3HdexmQreQpY2LPRTn75Tz4NoFWsaT7b</string>
+    <string name="support_bnb_address" translatable="false">0x81b0320b4bd9a7f7a7a1b8f8fd2577e442cf80d4</string>
+    <string name="support_alrajhi_iban_display" translatable="false">SA57 8000 0867 6080 1335 5722</string>
+    <string name="support_alrajhi_iban_copy" translatable="false">SA5780000867608013355722</string>
+    <string name="support_alrajhi_account" translatable="false">077080010006083355722</string>
+    <string name="support_bd_flag" translatable="false">&#x1F1E7;&#x1F1E9;</string>
+    <string name="support_ksa_flag" translatable="false">&#x1F1F8;&#x1F1E6;</string>
+    <string name="support_global_flag" translatable="false">&#x1F310;</string>
 
     <string name="regionless_flag" translatable="false">&#x1F30E;</string>
     <string name="system_language_flag" translatable="false">&#x1F310;</string>

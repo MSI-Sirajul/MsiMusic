@@ -29,8 +29,8 @@ import com.msi.music.extensions.materialSharedAxis
 import com.msi.music.ui.theme.MSiMusicTheme
 
 /**
- * Displays local Bangladesh mobile banking support options (bKash, Nagad, Rocket)
- * with one-tap copyable Personal account numbers and a link to extended web options.
+ * Displays collapsible and expandable support options across Bangladesh,
+ * Saudi Arabia (KSA), and Global / Crypto platforms with one-tap copy support.
  */
 class SupportDeveloperFragment : Fragment() {
     override fun onCreateView(

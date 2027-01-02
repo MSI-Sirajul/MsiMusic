@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Support Developer - MSi Music</title>
-    <meta name="description" content="Support the development of MSi Music via Bangladesh mobile banking, Cryptocurrency (Binance, Bybit, USDT, Bitcoin), or Saudi Arabia local bank transfer.">
+    <meta name="description" content="Support MSi Music development via Bangladesh (bKash, Nagad, Rocket, Dual Currency Card), Saudi Arabia (Al Rajhi Bank), and Global Crypto (Binance UID, Bybit UID, BEP20, TRC20, ERC20, BTC, BNB).">
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -78,24 +78,42 @@
         .page-hero p { font-size: 1.08rem; color: var(--md-sys-color-on-surface-variant); max-width: 640px; margin: 0 auto 24px; line-height: 1.65; }
         .badge-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
         .jump-pill {
-            display: inline-block; padding: 8px 16px; border-radius: 999px; font-size: 0.85rem;
+            display: inline-block; padding: 10px 18px; border-radius: 999px; font-size: 0.88rem;
             background: rgba(208,188,255,0.08); color: var(--md-sys-color-primary);
             border: 1px solid rgba(208,188,255,0.2); text-decoration: none; transition: background 0.25s;
         }
         .jump-pill:hover { background: rgba(208,188,255,0.18); }
 
         .section { padding: 24px 5% 96px; }
-        .container { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+        .container { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
         .group-card {
-            background: var(--md-sys-color-surface); border-radius: var(--border-radius-xl); padding: 36px;
+            background: var(--md-sys-color-surface); border-radius: var(--border-radius-xl); padding: 24px 30px;
             border: 1px solid rgba(255,255,255,0.06); scroll-margin-top: 96px;
         }
-        .group-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.07); }
-        .group-head h2 { color: var(--md-sys-color-primary); font-size: 1.45rem; font-weight: 600; }
+        .group-toggle {
+            width: 100%; background: transparent; border: none; color: inherit; cursor: pointer;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+            text-align: left; padding: 6px 0;
+        }
+        .group-title-wrap { display: flex; flex-direction: column; gap: 4px; }
+        .group-toggle h2 { color: var(--md-sys-color-primary); font-size: 1.4rem; font-weight: 600; }
+        .group-subtitle { color: var(--md-sys-color-on-surface-variant); font-size: 0.9rem; }
+        .group-right { display: flex; align-items: center; gap: 10px; }
         .tag {
             padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 500;
             background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container);
         }
+        .chevron {
+            width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+            background: rgba(255,255,255,0.06); color: var(--md-sys-color-on-surface-variant);
+            transition: transform 0.25s ease, background-color 0.25s ease;
+        }
+        .group-card.collapsed .chevron { transform: rotate(-90deg); }
+        .group-body {
+            margin-top: 18px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,0.07);
+        }
+        .group-card.collapsed .group-body { display: none; }
+
         .payment-list { display: flex; flex-direction: column; gap: 14px; }
         .payment-row {
             background: var(--md-sys-color-surface-variant); border-radius: 20px; padding: 18px 20px;
@@ -106,12 +124,14 @@
         .payment-meta { display: flex; align-items: center; gap: 14px; flex: 1; min-width: 240px; }
         .brand-badge {
             width: 50px; height: 50px; border-radius: 15px; display: flex; align-items: center; justify-content: center;
-            font-weight: 700; font-size: 0.95rem; flex-shrink: 0;
+            font-weight: 700; font-size: 0.92rem; flex-shrink: 0;
         }
         .bkash { background: rgba(226,19,110,0.18); color: #FF6CA8; }
         .nagad { background: rgba(243,112,33,0.18); color: #FFA266; }
         .rocket { background: rgba(140,52,148,0.22); color: #D79BE0; }
+        .card-bd { background: rgba(25,118,210,0.20); color: #64B5F6; }
         .crypto { background: rgba(240,185,11,0.16); color: #FFD566; }
+        .eth { background: rgba(98,126,234,0.20); color: #9BB0FF; }
         .btc { background: rgba(247,147,26,0.18); color: #FFB357; }
         .usdt { background: rgba(38,161,123,0.18); color: #5DD9B2; }
         .bank { background: rgba(76,175,80,0.16); color: #81C784; }
@@ -126,7 +146,7 @@
             font-family: 'Roboto Mono', monospace; font-size: 0.94rem; color: var(--md-sys-color-primary);
             word-break: break-all; display: block;
         }
-        .pay-hint { font-size: 0.82rem; color: var(--md-sys-color-on-surface-variant); margin-top: 2px; display: block; }
+        .pay-hint { font-size: 0.82rem; color: var(--md-sys-color-on-surface-variant); margin-top: 3px; display: block; }
         .copy-btn {
             min-height: 44px; padding: 0 18px; border-radius: 14px; border: 1px solid rgba(208,188,255,0.25);
             background: rgba(208,188,255,0.1); color: var(--md-sys-color-primary);
@@ -170,7 +190,7 @@
             .menu-toggle { display: inline-flex; }
             .btn-github { padding: 10px; min-width: 44px; min-height: 44px; justify-content: center; border-radius: 14px; }
             .btn-github .github-label { display: none; }
-            .group-card { padding: 24px 18px; }
+            .group-card { padding: 20px 18px; }
             .copy-btn { width: 100%; justify-content: center; }
         }
     </style>
@@ -217,11 +237,11 @@
     <section class="page-hero">
         <div class="page-hero-content">
             <h1>Support Developer</h1>
-            <p>Thank you for supporting MSi Music! Choose any convenient method below—Bangladesh mobile banking, Cryptocurrency, or Saudi Arabia (KSA) local bank transfer. Tap Copy to copy any account number, wallet ID, or IBAN instantly.</p>
+            <p>Thank you for supporting MSi Music! Expand any region below—Bangladesh, Saudi Arabia (KSA), or Global &amp; Crypto—and tap Copy to copy any account number, card number, IBAN, or wallet address instantly.</p>
             <div class="badge-row">
-                <a class="jump-pill" href="#bd-banking">Bangladesh Mobile Banking</a>
-                <a class="jump-pill" href="#crypto">Cryptocurrency</a>
-                <a class="jump-pill" href="#ksa-bank">KSA Local Bank</a>
+                <a class="jump-pill" href="#bd-banking">Bangladesh (4)</a>
+                <a class="jump-pill" href="#ksa-bank">Saudi Arabia KSA (2)</a>
+                <a class="jump-pill" href="#crypto">Global &amp; Crypto (7)</a>
             </div>
         </div>
     </section>
@@ -229,176 +249,257 @@
     <section class="section">
         <div class="container">
             <div class="notice">
-                <strong>Note:</strong> Placeholder wallet IDs, mobile numbers, and IBANs are currently listed below. The developer will update them directly in <code>support/index.html</code> with verified personal details. Please double-check the recipient name and network before sending.
+                <strong>Verification Notice:</strong> Please verify the account holder name (<strong>MD Sirajul Islam</strong>) and the selected blockchain network (<strong>BEP20</strong>, <strong>TRC20</strong>, <strong>ERC20</strong>, or <strong>Bitcoin Mainnet</strong>) before sending any transfer.
             </div>
 
-            <!-- 1. Bangladesh Mobile Banking -->
+            <!-- 1. Bangladesh -->
             <section id="bd-banking" class="group-card">
-                <div class="group-head">
-                    <h2>Bangladesh Mobile Banking</h2>
-                    <span class="tag">Personal Accounts</span>
-                </div>
-                <div class="payment-list">
-                    <!-- REPLACE data-copy & text with your real bKash Personal number -->
-                    <div class="payment-row">
-                        <div class="payment-meta">
-                            <div class="brand-badge bkash">bK</div>
-                            <div>
-                                <div class="pay-title-line">
-                                    <span class="pay-name">bKash</span>
-                                    <span class="mini-badge">Personal</span>
-                                </div>
-                                <span class="pay-value">01XXXXXXXXX</span>
-                                <span class="pay-hint">Send Money • Personal Number</span>
-                            </div>
-                        </div>
-                        <button type="button" class="copy-btn" data-label="bKash Personal" data-copy="01XXXXXXXXX">Copy Number</button>
+                <button type="button" class="group-toggle" aria-expanded="true" aria-controls="bd-list">
+                    <div class="group-title-wrap">
+                        <h2>Bangladesh</h2>
+                        <span class="group-subtitle">bKash, Nagad, Rocket &amp; Dual Currency Card</span>
                     </div>
-
-                    <!-- REPLACE data-copy & text with your real Nagad Personal number -->
-                    <div class="payment-row">
-                        <div class="payment-meta">
-                            <div class="brand-badge nagad">Ng</div>
-                            <div>
-                                <div class="pay-title-line">
-                                    <span class="pay-name">Nagad</span>
-                                    <span class="mini-badge">Personal</span>
-                                </div>
-                                <span class="pay-value">01XXXXXXXXX</span>
-                                <span class="pay-hint">Send Money • Personal Number</span>
-                            </div>
-                        </div>
-                        <button type="button" class="copy-btn" data-label="Nagad Personal" data-copy="01XXXXXXXXX">Copy Number</button>
+                    <div class="group-right">
+                        <span class="tag">4 options</span>
+                        <span class="chevron" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
+                        </span>
                     </div>
-
-                    <!-- REPLACE data-copy & text with your real Rocket Personal number -->
-                    <div class="payment-row">
-                        <div class="payment-meta">
-                            <div class="brand-badge rocket">Rk</div>
-                            <div>
-                                <div class="pay-title-line">
-                                    <span class="pay-name">Rocket</span>
-                                    <span class="mini-badge">Personal</span>
+                </button>
+                <div class="group-body" id="bd-list">
+                    <div class="payment-list">
+                        <div class="payment-row">
+                            <div class="payment-meta">
+                                <div class="brand-badge bkash">bK</div>
+                                <div>
+                                    <div class="pay-title-line">
+                                        <span class="pay-name">bKash</span>
+                                        <span class="mini-badge">Personal</span>
+                                    </div>
+                                    <span class="pay-value">+880 1629-744516</span>
+                                    <span class="pay-hint">Send Money &bull; Personal Account</span>
                                 </div>
-                                <span class="pay-value">01XXXXXXXXX</span>
-                                <span class="pay-hint">Send Money • Personal Number</span>
                             </div>
+                            <button type="button" class="copy-btn" data-label="bKash Personal" data-copy="+880 1629-744516">Copy Number</button>
                         </div>
-                        <button type="button" class="copy-btn" data-label="Rocket Personal" data-copy="01XXXXXXXXX">Copy Number</button>
-                    </div>
-                </div>
-            </section>
 
-            <!-- 2. Cryptocurrency -->
-            <section id="crypto" class="group-card">
-                <div class="group-head">
-                    <h2>Cryptocurrency</h2>
-                    <span class="tag">Global &bull; Fast</span>
-                </div>
-                <div class="payment-list">
-                    <!-- REPLACE with your real Binance Pay ID -->
-                    <div class="payment-row">
-                        <div class="payment-meta">
-                            <div class="brand-badge crypto">BN</div>
-                            <div>
-                                <div class="pay-title-line">
-                                    <span class="pay-name">Binance Pay ID</span>
-                                    <span class="mini-badge">USDT / BTC / Any</span>
+                        <div class="payment-row">
+                            <div class="payment-meta">
+                                <div class="brand-badge nagad">Ng</div>
+                                <div>
+                                    <div class="pay-title-line">
+                                        <span class="pay-name">Nagad</span>
+                                        <span class="mini-badge">Personal</span>
+                                    </div>
+                                    <span class="pay-value">+880 1629-744516</span>
+                                    <span class="pay-hint">Send Money &bull; Personal Account</span>
                                 </div>
-                                <span class="pay-value">YOUR_BINANCE_PAY_ID</span>
-                                <span class="pay-hint">Zero-fee transfer inside Binance</span>
                             </div>
+                            <button type="button" class="copy-btn" data-label="Nagad Personal" data-copy="+880 1629-744516">Copy Number</button>
                         </div>
-                        <button type="button" class="copy-btn" data-label="Binance Pay ID" data-copy="YOUR_BINANCE_PAY_ID">Copy Pay ID</button>
-                    </div>
 
-                    <!-- REPLACE with your real Bybit UID -->
-                    <div class="payment-row">
-                        <div class="payment-meta">
-                            <div class="brand-badge crypto">BY</div>
-                            <div>
-                                <div class="pay-title-line">
-                                    <span class="pay-name">Bybit UID</span>
-                                    <span class="mini-badge">USDT / BTC / Internal</span>
+                        <div class="payment-row">
+                            <div class="payment-meta">
+                                <div class="brand-badge rocket">Rk</div>
+                                <div>
+                                    <div class="pay-title-line">
+                                        <span class="pay-name">Rocket</span>
+                                        <span class="mini-badge">Personal</span>
+                                    </div>
+                                    <span class="pay-value">+880 1629-744516</span>
+                                    <span class="pay-hint">Send Money &bull; Personal Account</span>
                                 </div>
-                                <span class="pay-value">YOUR_BYBIT_UID</span>
-                                <span class="pay-hint">Internal transfer via Bybit UID</span>
                             </div>
+                            <button type="button" class="copy-btn" data-label="Rocket Personal" data-copy="+880 1629-744516">Copy Number</button>
                         </div>
-                        <button type="button" class="copy-btn" data-label="Bybit UID" data-copy="YOUR_BYBIT_UID">Copy UID</button>
-                    </div>
 
-                    <!-- REPLACE with your real USDT Wallet Address -->
-                    <div class="payment-row">
-                        <div class="payment-meta">
-                            <div class="brand-badge usdt">USDT</div>
-                            <div>
-                                <div class="pay-title-line">
-                                    <span class="pay-name">USDT Wallet Address</span>
-                                    <span class="mini-badge">TRC20 / BEP20</span>
+                        <div class="payment-row">
+                            <div class="payment-meta">
+                                <div class="brand-badge card-bd">DC</div>
+                                <div>
+                                    <div class="pay-title-line">
+                                        <span class="pay-name">Dual Currency Card</span>
+                                        <span class="mini-badge">Visa / Mastercard</span>
+                                    </div>
+                                    <span class="pay-value">4938755433742770</span>
+                                    <span class="pay-hint">Card Holder: MD Sirajul Islam</span>
                                 </div>
-                                <span class="pay-value">YOUR_USDT_WALLET_ADDRESS</span>
-                                <span class="pay-hint">Verify network (TRC20 or BEP20) before sending</span>
                             </div>
+                            <button type="button" class="copy-btn" data-label="Dual Currency Card" data-copy="4938755433742770">Copy Card</button>
                         </div>
-                        <button type="button" class="copy-btn" data-label="USDT Wallet" data-copy="YOUR_USDT_WALLET_ADDRESS">Copy Address</button>
-                    </div>
-
-                    <!-- REPLACE with your real Bitcoin Wallet Address -->
-                    <div class="payment-row">
-                        <div class="payment-meta">
-                            <div class="brand-badge btc">BTC</div>
-                            <div>
-                                <div class="pay-title-line">
-                                    <span class="pay-name">Bitcoin (BTC)</span>
-                                    <span class="mini-badge">Bitcoin Network</span>
-                                </div>
-                                <span class="pay-value">YOUR_BTC_WALLET_ADDRESS</span>
-                                <span class="pay-hint">Send BTC via Bitcoin mainnet only</span>
-                            </div>
-                        </div>
-                        <button type="button" class="copy-btn" data-label="Bitcoin Wallet" data-copy="YOUR_BTC_WALLET_ADDRESS">Copy Address</button>
                     </div>
                 </div>
             </section>
 
-            <!-- 3. Saudi Arabia (KSA) Local Bank Accounts -->
+            <!-- 2. Saudi Arabia (KSA) -->
             <section id="ksa-bank" class="group-card">
-                <div class="group-head">
-                    <h2>Saudi Arabia (KSA) Local Bank Transfer</h2>
-                    <span class="tag">SAR &bull; IBAN</span>
-                </div>
-                <div class="payment-list">
-                    <!-- REPLACE with your real Al Rajhi Bank Account & IBAN -->
-                    <div class="payment-row">
-                        <div class="payment-meta">
-                            <div class="brand-badge bank">AR</div>
-                            <div>
-                                <div class="pay-title-line">
-                                    <span class="pay-name">Al Rajhi Bank</span>
-                                    <span class="mini-badge">IBAN</span>
-                                </div>
-                                <span class="pay-value">SA00 8000 0000 0000 0000 0000</span>
-                                <span class="pay-hint">Account Holder: MSi Sirajul Islam • Account No: XXXXXXXXXXXXXXX</span>
-                            </div>
-                        </div>
-                        <button type="button" class="copy-btn" data-label="Al Rajhi IBAN" data-copy="SA0080000000000000000000">Copy IBAN</button>
+                <button type="button" class="group-toggle" aria-expanded="true" aria-controls="ksa-list">
+                    <div class="group-title-wrap">
+                        <h2>Saudi Arabia (KSA)</h2>
+                        <span class="group-subtitle">Al Rajhi Bank IBAN &amp; Account Transfer</span>
                     </div>
-
-                    <!-- REPLACE with your second KSA local bank (e.g. SNB / STC Bank) -->
-                    <div class="payment-row">
-                        <div class="payment-meta">
-                            <div class="brand-badge bank">KSA</div>
-                            <div>
-                                <div class="pay-title-line">
-                                    <span class="pay-name">Local KSA Bank (SNB / STC Bank)</span>
-                                    <span class="mini-badge">IBAN</span>
+                    <div class="group-right">
+                        <span class="tag">2 options</span>
+                        <span class="chevron" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
+                        </span>
+                    </div>
+                </button>
+                <div class="group-body" id="ksa-list">
+                    <div class="payment-list">
+                        <div class="payment-row">
+                            <div class="payment-meta">
+                                <div class="brand-badge bank">IB</div>
+                                <div>
+                                    <div class="pay-title-line">
+                                        <span class="pay-name">Al Rajhi Bank &mdash; IBAN</span>
+                                        <span class="mini-badge">SAR &bull; IBAN</span>
+                                    </div>
+                                    <span class="pay-value">SA57 8000 0867 6080 1335 5722</span>
+                                    <span class="pay-hint">Account Owner: MD Sirajul Islam</span>
                                 </div>
-                                <span class="pay-value">SA00 0000 0000 0000 0000 0000</span>
-                                <span class="pay-hint">Account Holder: MSi Sirajul Islam • Add bank &amp; account number here</span>
                             </div>
+                            <button type="button" class="copy-btn" data-label="Al Rajhi IBAN" data-copy="SA5780000867608013355722">Copy IBAN</button>
                         </div>
-                        <button type="button" class="copy-btn" data-label="KSA Bank IBAN" data-copy="SA0000000000000000000000">Copy IBAN</button>
+
+                        <div class="payment-row">
+                            <div class="payment-meta">
+                                <div class="brand-badge bank">AR</div>
+                                <div>
+                                    <div class="pay-title-line">
+                                        <span class="pay-name">Al Rajhi Bank &mdash; Account No</span>
+                                        <span class="mini-badge">Local Transfer</span>
+                                    </div>
+                                    <span class="pay-value">077080010006083355722</span>
+                                    <span class="pay-hint">Account Owner: MD Sirajul Islam</span>
+                                </div>
+                            </div>
+                            <button type="button" class="copy-btn" data-label="Al Rajhi Account Number" data-copy="077080010006083355722">Copy Account</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. Global & Crypto -->
+            <section id="crypto" class="group-card">
+                <button type="button" class="group-toggle" aria-expanded="true" aria-controls="global-list">
+                    <div class="group-title-wrap">
+                        <h2>Global &amp; Crypto</h2>
+                        <span class="group-subtitle">Binance, Bybit, BEP20, TRC20, ERC20, BTC &amp; BNB</span>
+                    </div>
+                    <div class="group-right">
+                        <span class="tag">7 options</span>
+                        <span class="chevron" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
+                        </span>
+                    </div>
+                </button>
+                <div class="group-body" id="global-list">
+                    <div class="payment-list">
+                        <div class="payment-row">
+                            <div class="payment-meta">
+                                <div class="brand-badge crypto">BN</div>
+                                <div>
+                                    <div class="pay-title-line">
+                                        <span class="pay-name">Binance UID</span>
+                                        <span class="mini-badge">Binance Pay</span>
+                                    </div>
+                                    <span class="pay-value">900261253</span>
+                                    <span class="pay-hint">Zero-fee transfer via Binance UID</span>
+                                </div>
+                            </div>
+                            <button type="button" class="copy-btn" data-label="Binance UID" data-copy="900261253">Copy UID</button>
+                        </div>
+
+                        <div class="payment-row">
+                            <div class="payment-meta">
+                                <div class="brand-badge crypto">BY</div>
+                                <div>
+                                    <div class="pay-title-line">
+                                        <span class="pay-name">Bybit UID</span>
+                                        <span class="mini-badge">Internal</span>
+                                    </div>
+                                    <span class="pay-value">591747363</span>
+                                    <span class="pay-hint">Internal transfer via Bybit UID</span>
+                                </div>
+                            </div>
+                            <button type="button" class="copy-btn" data-label="Bybit UID" data-copy="591747363">Copy UID</button>
+                        </div>
+
+                        <div class="payment-row">
+                            <div class="payment-meta">
+                                <div class="brand-badge crypto">BSC</div>
+                                <div>
+                                    <div class="pay-title-line">
+                                        <span class="pay-name">BEP20 Address</span>
+                                        <span class="mini-badge">BSC Network</span>
+                                    </div>
+                                    <span class="pay-value">0x81b0320b4bd9a7f7a7a1b8f8fd2577e442cf80d4</span>
+                                    <span class="pay-hint">BNB Smart Chain (USDT / BNB / Tokens)</span>
+                                </div>
+                            </div>
+                            <button type="button" class="copy-btn" data-label="BEP20 Address" data-copy="0x81b0320b4bd9a7f7a7a1b8f8fd2577e442cf80d4">Copy Address</button>
+                        </div>
+
+                        <div class="payment-row">
+                            <div class="payment-meta">
+                                <div class="brand-badge usdt">TRC</div>
+                                <div>
+                                    <div class="pay-title-line">
+                                        <span class="pay-name">TRC20 Address</span>
+                                        <span class="mini-badge">TRON Network</span>
+                                    </div>
+                                    <span class="pay-value">TChvSmbGg5L5dNbgCsMJemU3JfhGKod3Lw</span>
+                                    <span class="pay-hint">TRON Network (USDT TRC20)</span>
+                                </div>
+                            </div>
+                            <button type="button" class="copy-btn" data-label="TRC20 Address" data-copy="TChvSmbGg5L5dNbgCsMJemU3JfhGKod3Lw">Copy Address</button>
+                        </div>
+
+                        <div class="payment-row">
+                            <div class="payment-meta">
+                                <div class="brand-badge eth">ERC</div>
+                                <div>
+                                    <div class="pay-title-line">
+                                        <span class="pay-name">ERC20 Address</span>
+                                        <span class="mini-badge">Ethereum</span>
+                                    </div>
+                                    <span class="pay-value">0x81b0320b4bd9a7f7a7a1b8f8fd2577e442cf80d4</span>
+                                    <span class="pay-hint">Ethereum Mainnet (ETH / USDT ERC20)</span>
+                                </div>
+                            </div>
+                            <button type="button" class="copy-btn" data-label="ERC20 Address" data-copy="0x81b0320b4bd9a7f7a7a1b8f8fd2577e442cf80d4">Copy Address</button>
+                        </div>
+
+                        <div class="payment-row">
+                            <div class="payment-meta">
+                                <div class="brand-badge btc">BTC</div>
+                                <div>
+                                    <div class="pay-title-line">
+                                        <span class="pay-name">Bitcoin (BTC)</span>
+                                        <span class="mini-badge">Bitcoin Mainnet</span>
+                                    </div>
+                                    <span class="pay-value">1H3HdexmQreQpY2LPRTn75Tz4NoFWsaT7b</span>
+                                    <span class="pay-hint">Send BTC via Bitcoin Mainnet only</span>
+                                </div>
+                            </div>
+                            <button type="button" class="copy-btn" data-label="Bitcoin Address" data-copy="1H3HdexmQreQpY2LPRTn75Tz4NoFWsaT7b">Copy Address</button>
+                        </div>
+
+                        <div class="payment-row">
+                            <div class="payment-meta">
+                                <div class="brand-badge crypto">BNB</div>
+                                <div>
+                                    <div class="pay-title-line">
+                                        <span class="pay-name">BNB Address</span>
+                                        <span class="mini-badge">BEP20 / BSC</span>
+                                    </div>
+                                    <span class="pay-value">0x81b0320b4bd9a7f7a7a1b8f8fd2577e442cf80d4</span>
+                                    <span class="pay-hint">BNB Smart Chain (BEP20)</span>
+                                </div>
+                            </div>
+                            <button type="button" class="copy-btn" data-label="BNB Address" data-copy="0x81b0320b4bd9a7f7a7a1b8f8fd2577e442cf80d4">Copy Address</button>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -460,6 +561,27 @@
                             btn.textContent = originalText;
                         }, 2000);
                     });
+                });
+            });
+
+            document.querySelectorAll('.group-toggle').forEach(function (toggle) {
+                toggle.addEventListener('click', function () {
+                    var card = toggle.closest('.group-card');
+                    if (!card) return;
+                    var isCollapsed = card.classList.toggle('collapsed');
+                    toggle.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
+                });
+            });
+
+            document.querySelectorAll('.jump-pill').forEach(function (pill) {
+                pill.addEventListener('click', function () {
+                    var targetId = pill.getAttribute('href');
+                    if (!targetId) return;
+                    var card = document.querySelector(targetId);
+                    if (!card) return;
+                    card.classList.remove('collapsed');
+                    var toggle = card.querySelector('.group-toggle');
+                    if (toggle) toggle.setAttribute('aria-expanded', 'true');
                 });
             });
 
